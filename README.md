@@ -18,8 +18,9 @@ Settled:
 - the shape of a document
 - `sprite`
 - `composition`
+- `transformation`
 
-Open: `tilemap`, transforms (clip / flip / rotate / scaling), time
+Open: `tilemap`, more transformations (flip / rotate / scaling), time
 (timelines / animations), `timescale`, palette / colors.
 
 
@@ -109,10 +110,62 @@ Rules:
   by whatever renders it, not by the item.
 
 
+## `transformation`
+
+A picture derived from another by a sequence of operations.
+
+```jsonc
+{"type": "transformation", "name": "tail-clipped",
+ "tags": ["fancy"],
+ "item_name": "cat-tail",
+ "ops": [
+   {"op": "clip", "x": 0, "y": 0, "width": 2, "height": 1}
+ ]}
+```
+
+Members:
+
+- `name` (required) — a string; how the result is referred to.
+- `item_name` (required) — the picture the operations are applied to.
+- `ops` (required) — the operations, applied in order. An empty list is
+  allowed and gives the picture unchanged.
+- `tags` (optional, default empty) — as for `sprite`.
+
+Rules:
+
+- `item_name` may refer to a `sprite`, a `composition` or another
+  `transformation`. A transformation that (directly or indirectly) refers to
+  itself is an error.
+- Each element of `ops` is an object whose `op` member names the operation;
+  a key the operation does not define is an error, as for items.
+- The result is a picture like any other: it may be placed in a composition
+  or transformed again.
+
+
+### `clip`
+
+```jsonc
+{"op": "clip", "x": 0, "y": 0, "width": 2, "height": 1}
+```
+
+Keeps the rectangle of the picture and nothing else.
+
+- `x`, `y` (required) — the top-left corner of the rectangle, in cells;
+  neither may be negative.
+- `width`, `height` (required) — the size of the rectangle in cells; either
+  may be 0.
+
+Rules:
+
+- The rectangle must lie within the picture: `x + width` must not exceed the
+  picture's width, and `y + height` its height. Going outside is an error.
+- The result is `width` by `height`.
+
+
 ## Not decided yet
 
 - `tilemap`
-- transforms: clipping a referenced picture, flipping, rotating, scaling
+- more transformations (flip / rotate / scaling)
 - time: timelines and animations
 - `timescale`
 - palette / colors
