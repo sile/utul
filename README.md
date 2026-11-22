@@ -75,8 +75,8 @@ Several pictures overlaid in space into one picture.
 {"type": "composition", "name": "cat", "width": 16, "height": 16,
  "tags": ["character"],
  "items": [
-   {"item_name": "cat-body"},
-   {"item_name": "cat-tail", "x": 3, "y": 2}
+   {"item": "cat-body"},
+   {"item": "cat-tail", "x": 3, "y": 2}
  ]}
 ```
 
@@ -89,7 +89,7 @@ Members:
 
 Each element of `items` is an object:
 
-- `item_name` (required) — the name of the picture to place.
+- `item` (required) — the name of the picture to place.
 - `x`, `y` (optional, default 0) — where to place it, in cells, measured from
   the top-left corner of the canvas. Either may be **negative**, which puts
   the picture partly or wholly outside the canvas.
@@ -103,8 +103,8 @@ Rules:
 - `width` or `height` may be 0; an empty composition is a canvas that draws
   nothing.
 - The same picture may be placed any number of times.
-- `item_name` may refer to a `sprite` or to another `composition`. A
-  composition that (directly or indirectly) refers to itself is an error.
+- `item` may refer to a `sprite` or to another `composition`. A composition
+  that (directly or indirectly) refers to itself is an error.
 - There is no upper bound on the size.
 - As with `sprite`, whether a blank cell is transparent or painted is decided
   by whatever renders it, not by the item.
@@ -117,7 +117,7 @@ A picture derived from another by a sequence of operations.
 ```jsonc
 {"type": "transformation", "name": "tail-clipped",
  "tags": ["fancy"],
- "item_name": "cat-tail",
+ "item": "cat-tail",
  "ops": [
    {"op": "clip", "x": 0, "y": 0, "width": 2, "height": 1}
  ]}
@@ -126,14 +126,14 @@ A picture derived from another by a sequence of operations.
 Members:
 
 - `name` (required) — a string; how the result is referred to.
-- `item_name` (required) — the picture the operations are applied to.
+- `item` (required) — the picture the operations are applied to.
 - `ops` (required) — the operations, applied in order. An empty list is
   allowed and gives the picture unchanged.
 - `tags` (optional, default empty) — as for `sprite`.
 
 Rules:
 
-- `item_name` may refer to a `sprite`, a `composition` or another
+- `item` may refer to a `sprite`, a `composition` or another
   `transformation`. A transformation that (directly or indirectly) refers to
   itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
