@@ -17,9 +17,10 @@ Settled:
 
 - the shape of a document
 - `sprite`
+- `composition`
 
-Open: `tilemap`, spatial composition, offsets/anchors, time (timelines /
-animations), `timescale`, palette / colors.
+Open: `tilemap`, transforms (clip / flip / rotate / scaling), time
+(timelines / animations), `timescale`, palette / colors.
 
 
 ## A document
@@ -65,11 +66,53 @@ Rules:
   renders the sprite (the tool), not by the sprite.
 
 
+## `composition`
+
+Several pictures overlaid in space into one picture.
+
+```jsonc
+{"type": "composition", "name": "cat", "width": 16, "height": 16,
+ "tags": ["character"],
+ "items": [
+   {"item_name": "cat-body"},
+   {"item_name": "cat-tail", "x": 3, "y": 2}
+ ]}
+```
+
+Members:
+
+- `name` (required) — a string; how the composition is referred to.
+- `width`, `height` (required) — the size of the canvas, in cells.
+- `items` (optional, default empty) — the pictures overlaid, in order.
+- `tags` (optional, default empty) — as for `sprite`; a repeated tag is ignored.
+
+Each element of `items` is an object:
+
+- `item_name` (required) — the name of the picture to place.
+- `x`, `y` (optional, default 0) — where to place it, in cells, measured from
+  the top-left corner of the canvas. Either may be **negative**, which puts
+  the picture partly or wholly outside the canvas.
+
+Rules:
+
+- Elements are drawn in order: the last one is on top.
+- The canvas is the visible area: whatever an element puts outside it is
+  clipped away. A nested composition is clipped by its own size first, then
+  by the enclosing one.
+- `width` or `height` may be 0; an empty composition is a canvas that draws
+  nothing.
+- The same picture may be placed any number of times.
+- `item_name` may refer to a `sprite` or to another `composition`. A
+  composition that (directly or indirectly) refers to itself is an error.
+- There is no upper bound on the size.
+- As with `sprite`, whether a blank cell is transparent or painted is decided
+  by whatever renders it, not by the item.
+
+
 ## Not decided yet
 
 - `tilemap`
-- spatial composition (overlaying items)
-- offsets / anchors
+- transforms: clipping a referenced picture, flipping, rotating, scaling
 - time: timelines and animations
 - `timescale`
 - palette / colors
