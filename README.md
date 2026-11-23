@@ -19,9 +19,11 @@ Settled:
 - `sprite`
 - `composition`
 - `transformation`
+- `alias`
+- `tilemap`
 
-Open: `tilemap`, more transformations (flip / rotate / scaling), time
-(timelines / animations), `timescale`, palette / colors.
+Open: more transformations (flip / rotate / scaling), time (timelines /
+animations), `timescale`, palette / colors, empty cells in a tilemap.
 
 
 ## A document
@@ -103,8 +105,9 @@ Rules:
 - `width` or `height` may be 0; an empty composition is a canvas that draws
   nothing.
 - The same picture may be placed any number of times.
-- `item` may refer to a `sprite` or to another `composition`. A composition
-  that (directly or indirectly) refers to itself is an error.
+- `item` may refer to a `sprite` or to another `composition`, or to an
+  alias. A composition that (directly or indirectly) refers to itself is an
+  error.
 - There is no upper bound on the size.
 - As with `sprite`, whether a blank cell is transparent or painted is decided
   by whatever renders it, not by the item.
@@ -134,8 +137,8 @@ Members:
 Rules:
 
 - `item` may refer to a `sprite`, a `composition` or another
-  `transformation`. A transformation that (directly or indirectly) refers to
-  itself is an error.
+  `transformation`, or to an alias. A transformation that (directly or
+  indirectly) refers to itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
   a key the operation does not define is an error, as for items.
 - The result is a picture like any other: it may be placed in a composition
@@ -162,10 +165,69 @@ Rules:
 - The result is `width` by `height`.
 
 
+## `alias`
+
+Another name for an item.
+
+```jsonc
+{"type": "alias", "name": "g", "item": "grass"}
+```
+
+Members:
+
+- `name` (required) — the new name.
+- `item` (required) — what it stands for.
+
+Rules:
+
+- An alias refers to any item: a `sprite`, a `composition`, a
+  `transformation` or another `alias`. Wherever an item may be referred to by
+  name, an alias of it may be used instead.
+- The original name keeps working; the alias adds a second name.
+- A cycle of aliases (`a` to `b` to `a`) is an error.
+- An alias has no `tags`.
+- The alias name shares the one namespace: it must not clash with any other
+  item's name.
+
+
+## `tilemap`
+
+A picture built by tiling pictures on a grid.
+
+```jsonc
+{"type": "tilemap", "name": "field",
+ "tags": ["background"],
+ "tiles": [
+   ["grass", "grass", "road"],
+   ["grass", "road",  "road"]
+ ]}
+```
+
+Members:
+
+- `name` (required) — a string; how the tilemap is referred to.
+- `tiles` (required) — an array of rows, each an array of item names, top to
+  bottom.
+- `tags` (optional, default empty) — as for `sprite`.
+
+Rules:
+
+- Every cell names a picture: a `sprite`, a `composition`, a `transformation`
+  or an alias of one. There is no empty cell: every cell must name a picture.
+- **All pictures used as tiles have the same size**, and that size is the cell
+  size. If the pictures differ in size, it is an error.
+- **All rows have the same length**: rows that differ in length are an error.
+- An empty tilemap (`"tiles": []`) is allowed; it is a picture 0 wide and 0
+  tall.
+- The result is `cells across x cell width` by `cells down x cell height`.
+- The result is a picture like any other: it may be placed in a composition,
+  transformed, or used as a tile of another tilemap.
+
+
 ## Not decided yet
 
-- `tilemap`
 - more transformations (flip / rotate / scaling)
+- empty cells in a tilemap (a `null` cell?)
 - time: timelines and animations
 - `timescale`
 - palette / colors
