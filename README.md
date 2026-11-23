@@ -336,5 +336,8 @@ Rules:
 ## Not decided yet
 
 - more transformations (flip / rotate / scaling)
+- an op for time: slowing / resampling a timeline, so a timeline can be
+  written at its natural granularity and brought to another tempo when it is
+  combined with others (an idea only; details not settled)
 - empty cells in a tilemap (a `null` cell?)
 - palette / colors
