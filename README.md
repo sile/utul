@@ -16,6 +16,7 @@ sections below say what is settled and what is still open.
 Settled:
 
 - the shape of a document
+- referring to other documents (`name@path`)
 - `sprite`
 - `composition`
 - `transformation`
@@ -38,9 +39,40 @@ A document is a single JSONC file: an array of items.
 - References do **not** depend on definition order: an item may refer to an
   item defined later in the file. Every name is resolved after the whole file
   is read.
-- There is **one namespace shared by all items**: every item has a name, and a
-  name must be unique across the whole document. Defining the same name twice
-  is an error.
+- Within a document there is **one namespace shared by all items**: every
+  item has a name, and a name must be unique across the whole document.
+  Defining the same name twice is an error. A name never contains `@`.
+
+
+## Other documents
+
+A reference may name an item in another document, by putting `@` and a path
+after the name:
+
+```jsonc
+{"type": "composition", "name": "scene", "width": 16, "height": 16,
+ "items": [{"item": "grass@common.jsonc"}]}
+```
+
+Rules:
+
+- In `name@path`, the name is everything before the **first** `@`, and the
+  path is everything after it. The path may itself contain `@`.
+- The path is relative to the document that writes the reference. An
+  absolute path, or a path starting with `./` or `../`, is an error.
+- Wherever an item may be referred to by name, `name@path` may be written
+  instead. An alias may give such an item a local name, but it is not
+  required.
+- The two documents have **separate namespaces**: a name in one does not
+  clash with a name in the other. A name reachable only through `@` is not
+  part of this document's namespace.
+- Every item of the other document is visible from outside; nothing is
+  hidden. Its items refer to each other by their bare names inside their own
+  namespace; those inner references are not visible from this document, but
+  they still count when the item is drawn.
+- The same document reached by two different references is the same document:
+  its items are not duplicated.
+- A document that (directly or indirectly) refers to itself is an error.
 
 
 ## `sprite`
@@ -142,8 +174,9 @@ Members:
 Rules:
 
 - `item` may refer to a `sprite`, a `composition`, a `transformation` or a
-  `timeline`, or to an alias of one. A transformation that (directly or
-  indirectly) refers to itself is an error.
+  `timeline`, or to an alias of one. A name may carry `@path` (see *Other
+  documents*). A transformation that (directly or indirectly) refers to
+  itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
   a key the operation does not define is an error, as for items.
 - The result is a picture like any other: it may be placed in a composition
@@ -186,8 +219,10 @@ Members:
 Rules:
 
 - An alias refers to any item: a `sprite`, a `composition`, a
-  `transformation` or another `alias`. Wherever an item may be referred to by
-  name, an alias of it may be used instead.
+  `transformation`, a `timeline` or another `alias`. Wherever an item may be
+  referred to by name, an alias of it may be used instead.
+- `item` may name an item in another document as `name@path` (see *Other
+  documents*); this gives that item a name in the current document.
 - The original name keeps working; the alias adds a second name.
 - A cycle of aliases (`a` to `b` to `a`) is an error.
 - An alias has no `tags`.
