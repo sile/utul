@@ -21,9 +21,11 @@ Settled:
 - `transformation`
 - `alias`
 - `tilemap`
+- `timeline`
+- how time combines (LCM)
 
-Open: more transformations (flip / rotate / scaling), time (timelines /
-animations), `timescale`, palette / colors, empty cells in a tilemap.
+Open: more transformations (flip / rotate / scaling), palette / colors,
+empty cells in a tilemap.
 
 
 ## A document
@@ -105,9 +107,12 @@ Rules:
 - `width` or `height` may be 0; an empty composition is a canvas that draws
   nothing.
 - The same picture may be placed any number of times.
-- `item` may refer to a `sprite` or to another `composition`, or to an
-  alias. A composition that (directly or indirectly) refers to itself is an
-  error.
+- `item` may refer to a `sprite`, a `composition`, a `transformation`, a
+  `timeline`, or an alias of one. A composition that (directly or
+  indirectly) refers to itself is an error.
+- An element may be a picture that has time (a `timeline`, or a composition
+  that does); `x` and `y` still apply, and the composition then has time too.
+  Its length is the rule below.
 - There is no upper bound on the size.
 - As with `sprite`, whether a blank cell is transparent or painted is decided
   by whatever renders it, not by the item.
@@ -136,8 +141,8 @@ Members:
 
 Rules:
 
-- `item` may refer to a `sprite`, a `composition` or another
-  `transformation`, or to an alias. A transformation that (directly or
+- `item` may refer to a `sprite`, a `composition`, a `transformation` or a
+  `timeline`, or to an alias of one. A transformation that (directly or
   indirectly) refers to itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
   a key the operation does not define is an error, as for items.
@@ -221,13 +226,80 @@ Rules:
   tall.
 - The result is `cells across x cell width` by `cells down x cell height`.
 - The result is a picture like any other: it may be placed in a composition,
-  transformed, or used as a tile of another tilemap.
+  transformed, used as a tile of another tilemap, or put in a timeline.
+- Tiles may have time (a `timeline`, or a picture that has one). The result
+  then has time too; its length is the rule below.
+
+
+## Time
+
+Every item loops. Where a loop stops is decided when it is rendered, not
+here; the language only says how long one turn of each picture is.
+
+A picture that has no time of its own (a `sprite`, or a composition or
+`tilemap` built only from such pictures) counts as **1 unit** long.
+
+### Length of a combination
+
+When a `composition` or a `tilemap` combines pictures that have time, its
+length is the **least common multiple (LCM)** of the lengths of its elements.
+
+- Elements of length 0 (a `timeline` whose `duration`s add up to 0) are left
+  out of the LCM: they are never drawn anyway.
+- If nothing has time, the length is 1.
+- The same rule applies in both a `composition` and a `tilemap`.
+
+
+## `timeline`
+
+Pictures shown one after another in time.
+
+```jsonc
+{"type": "timeline", "name": "walk",
+ "tags": ["animation"],
+ "frames": [
+   {"item": "walk-1", "duration": 2},
+   {"item": "idle", "start": 1, "duration": 3},
+   {"item": "walk-2"}
+ ]}
+```
+
+Members:
+
+- `name` (required) — a string; how the timeline is referred to.
+- `frames` (required) — the pictures shown, in order.
+- `tags` (optional, default empty) — as for `sprite`.
+
+Each element of `frames` is an object:
+
+- `item` (required) — the name of the picture to show. It may refer to a
+  `sprite`, a `composition`, a `transformation`, another `timeline`, or an
+  alias of one: a picture with or without time of its own.
+- `start` (optional, default 0) — where in the referred picture playback
+  begins, in units. It may not be negative, and it may not be as long as or
+  longer than the referred picture, which is an error. A picture without time
+  of its own is 1 unit long and cannot be started anywhere but its beginning,
+  so `start` on it is an error.
+- `duration` (optional, default 1) — how long it is shown, in units. It may
+  be 0, which shows nothing. There is no upper bound; a `duration` longer than
+  the referred picture loops it round.
+
+Rules:
+
+- A unit is a plain count; how many seconds a unit lasts is decided when it
+  is rendered.
+- A picture with no time of its own counts as 1 unit when put in a frame.
+- An empty timeline (`"frames": []`) is allowed; its length is 0.
+- **The length of a timeline is the sum of its elements' `duration`s.**
+- **All pictures referred to by the frames must have the same size.** If they
+  differ, it is an error. The result has that size.
+- A timeline that (directly or indirectly) refers to itself is an error.
+- The result is a picture like any other: it may be placed in a composition,
+  transformed, used as a tile of a tilemap, or put in another timeline.
 
 
 ## Not decided yet
 
 - more transformations (flip / rotate / scaling)
 - empty cells in a tilemap (a `null` cell?)
-- time: timelines and animations
-- `timescale`
 - palette / colors
