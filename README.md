@@ -24,6 +24,7 @@ Settled:
 - `tilemap`
 - `timeline`
 - how time combines (LCM)
+- `palette`
 
 Open: more transformations (flip / rotate / scaling), palette / colors,
 empty cells in a tilemap.
@@ -331,6 +332,59 @@ Rules:
 - A timeline that (directly or indirectly) refers to itself is an error.
 - The result is a picture like any other: it may be placed in a composition,
   transformed, used as a tile of a tilemap, or put in another timeline.
+
+
+## `palette`
+
+What colours the two kinds of cell (ink and blank) take.
+
+```jsonc
+{"type": "palette", "name": "warm",
+ "tags": ["theme"],
+ "colors": [
+   {"name": "cat", "ink": "#f80"},
+   {"tag": "body", "ink": "#c33", "blank": "#fff0"},
+   {"ink": "#000"}
+ ]}
+```
+
+Members:
+
+- `name` (required) — a string; how the palette is referred to.
+- `colors` (required) — which colour each kind of cell takes, in order; an
+  empty list is allowed.
+- `tags` (optional, default empty) — as for `sprite`.
+
+Each element of `colors` is an object:
+
+- `name` (optional) — the name of a sprite to colour. It may carry `@path`
+  (see *Other documents*).
+- `tag` (optional) — a tag of a sprite to colour.
+- `ink` (optional) — the colour of an ink cell.
+- `blank` (optional) — the colour of a blank cell.
+
+Rules:
+
+- A colour is a string `#rrggbb` or `#rrggbbaa`; `#rrggbb` means alpha 255.
+- `ink` defaults to black, `blank` to fully transparent (`#00000000`).
+- An element with neither `name` nor `tag` matches every sprite; it is how a
+  palette gives its overall colours. An element with neither `ink` nor
+  `blank` is allowed and sets nothing.
+- An element with both `name` and `tag` matches a sprite only if it has that
+  name **and** one of its tags is that tag. An element with only `tag`
+  matches a sprite with that tag among its tags.
+- Only `sprite` is coloured. A `composition`, `tilemap` or `timeline` is not
+  matched, though the sprites inside it are: its pixels are theirs, so
+  colouring the sprites colours what it shows.
+- A sprite is matched by its own `name` and `tags` only; the names and tags
+  of the items that place it do not reach it.
+- When several elements match the same sprite, the **last** one wins, but
+  only for the parts it sets: an element that sets only `ink` leaves
+  `blank` to the elements before it.
+
+A palette does not recolour anything by itself: whatever renders is told to
+use it. Which palette is used, whether a sprite may take one colour here and
+another there, is a rendering matter and is not settled here.
 
 
 ## Not decided yet
