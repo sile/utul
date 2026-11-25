@@ -25,6 +25,7 @@ Settled:
 - `timeline`
 - how time combines (LCM)
 - `palette`
+- `defaults`
 
 Open: more transformations (flip / rotate / scaling), palette / colors,
 empty cells in a tilemap.
@@ -43,6 +44,7 @@ A document is a single JSONC file: an array of items.
 - Within a document there is **one namespace shared by all items**: every
   item has a name, and a name must be unique across the whole document.
   Defining the same name twice is an error. A name never contains `@`.
+- The one exception is `defaults`, which has no name (see below).
 
 
 ## Other documents
@@ -385,6 +387,36 @@ Rules:
 A palette does not recolour anything by itself: whatever renders is told to
 use it. Which palette is used, whether a sprite may take one colour here and
 another there, is a rendering matter and is not settled here.
+
+
+## `defaults`
+
+Document-wide settings the other items fall back on.
+
+```jsonc
+{"type": "defaults", "palette": "warm", "timescale": 8}
+```
+
+Members:
+
+- `palette` (optional) — the palette used by default. It may carry `@path`
+  (see *Other documents*).
+- `timescale` (optional, default 8) — how many units make one second: one
+  unit lasts `1 / timescale` seconds.
+
+Rules:
+
+- `defaults` has **no name** and cannot be referred to.
+- A document holds **at most one** `defaults`; a second one is an error.
+- It may be written anywhere in the array; its position does not matter.
+- An omitted `palette` means no palette is chosen and the renderer's own
+  colours are used.
+- `timescale` is a non-zero 16-bit integer (1 to 65535): 8 is eight frames
+  a second. An omitted `timescale` is 8.
+- The renderer may choose a different palette than `defaults` says; then the
+  renderer's choice wins.
+- Another document's `defaults`, reached by `name@path`, is ignored: a
+  document's `defaults` says nothing about this one.
 
 
 ## Not decided yet
