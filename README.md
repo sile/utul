@@ -27,8 +27,8 @@ Settled:
 - `palette`
 - `defaults`
 
-Open: more transformations (flip / rotate / scaling), palette / colors,
-empty cells in a tilemap.
+Open: more transformations (flip / rotate / scaling), the colour model
+beyond ink/blank, empty cells in a tilemap.
 
 
 ## A document
@@ -83,15 +83,17 @@ Rules:
 The smallest unit of drawing: a grid of cells.
 
 ```jsonc
-{"type": "sprite", "name": "cat-tail", "tags": ["body"], "pixels": ["⬛⬛"]}
+{"type": "sprite", "name": "cat-tail", "classes": ["body"], "pixels": ["⬛⬛"]}
 ```
 
 Members:
 
 - `name` (required) — a string; how the sprite is referred to.
 - `pixels` (required) — an array of strings, one per row, top to bottom.
-- `tags` (optional, default empty) — an array of strings. The language does
-  not interpret them; they are for the tool (e.g. utu) to use.
+- `classes` (optional, default empty) — an array of strings. The language
+  does not interpret them, except that a palette may match a sprite by them
+  (see `palette`). A repeated class is ignored. Only a `sprite` has
+  `classes`; no other item does.
 
 Rules:
 
@@ -112,7 +114,6 @@ Several pictures overlaid in space into one picture.
 
 ```jsonc
 {"type": "composition", "name": "cat", "width": 16, "height": 16,
- "tags": ["character"],
  "items": [
    {"item": "cat-body"},
    {"item": "cat-tail", "x": 3, "y": 2}
@@ -124,7 +125,6 @@ Members:
 - `name` (required) — a string; how the composition is referred to.
 - `width`, `height` (required) — the size of the canvas, in cells.
 - `items` (optional, default empty) — the pictures overlaid, in order.
-- `tags` (optional, default empty) — as for `sprite`; a repeated tag is ignored.
 
 Each element of `items` is an object:
 
@@ -159,7 +159,6 @@ A picture derived from another by a sequence of operations.
 
 ```jsonc
 {"type": "transformation", "name": "tail-clipped",
- "tags": ["fancy"],
  "item": "cat-tail",
  "ops": [
    {"op": "clip", "x": 0, "y": 0, "width": 2, "height": 1}
@@ -172,7 +171,6 @@ Members:
 - `item` (required) — the picture the operations are applied to.
 - `ops` (required) — the operations, applied in order. An empty list is
   allowed and gives the picture unchanged.
-- `tags` (optional, default empty) — as for `sprite`.
 
 Rules:
 
@@ -228,7 +226,7 @@ Rules:
   documents*); this gives that item a name in the current document.
 - The original name keeps working; the alias adds a second name.
 - A cycle of aliases (`a` to `b` to `a`) is an error.
-- An alias has no `tags`.
+- An alias has no `classes`.
 - The alias name shares the one namespace: it must not clash with any other
   item's name.
 
@@ -239,7 +237,6 @@ A picture built by tiling pictures on a grid.
 
 ```jsonc
 {"type": "tilemap", "name": "field",
- "tags": ["background"],
  "tiles": [
    ["grass", "grass", "road"],
    ["grass", "road",  "road"]
@@ -251,7 +248,6 @@ Members:
 - `name` (required) — a string; how the tilemap is referred to.
 - `tiles` (required) — an array of rows, each an array of item names, top to
   bottom.
-- `tags` (optional, default empty) — as for `sprite`.
 
 Rules:
 
@@ -294,7 +290,6 @@ Pictures shown one after another in time.
 
 ```jsonc
 {"type": "timeline", "name": "walk",
- "tags": ["animation"],
  "frames": [
    {"item": "walk-1", "duration": 2},
    {"item": "idle", "start": 1, "duration": 3},
@@ -306,7 +301,6 @@ Members:
 
 - `name` (required) — a string; how the timeline is referred to.
 - `frames` (required) — the pictures shown, in order.
-- `tags` (optional, default empty) — as for `sprite`.
 
 Each element of `frames` is an object:
 
@@ -342,10 +336,9 @@ What colours the two kinds of cell (ink and blank) take.
 
 ```jsonc
 {"type": "palette", "name": "warm",
- "tags": ["theme"],
  "colors": [
    {"name": "cat", "ink": "#f80"},
-   {"tag": "body", "ink": "#c33", "blank": "#fff0"},
+   {"class": "body", "ink": "#c33", "blank": "#fff0"},
    {"ink": "#000"}
  ]}
 ```
@@ -355,13 +348,12 @@ Members:
 - `name` (required) — a string; how the palette is referred to.
 - `colors` (required) — which colour each kind of cell takes, in order; an
   empty list is allowed.
-- `tags` (optional, default empty) — as for `sprite`.
 
 Each element of `colors` is an object:
 
-- `name` (optional) — the name of a sprite to colour. It may carry `@path`
-  (see *Other documents*).
-- `tag` (optional) — a tag of a sprite to colour.
+- `name` (optional) — the name of an item whose sprites are to be coloured.
+  It may carry `@path` (see *Other documents*).
+- `class` (optional) — a class of a sprite to colour.
 - `ink` (optional) — the colour of an ink cell.
 - `blank` (optional) — the colour of a blank cell.
 
@@ -369,17 +361,20 @@ Rules:
 
 - A colour is a string `#rrggbb` or `#rrggbbaa`; `#rrggbb` means alpha 255.
 - `ink` defaults to black, `blank` to fully transparent (`#00000000`).
-- An element with neither `name` nor `tag` matches every sprite; it is how a
-  palette gives its overall colours. An element with neither `ink` nor
+- An element with neither `name` nor `class` matches every sprite; it is how
+  a palette gives its overall colours. An element with neither `ink` nor
   `blank` is allowed and sets nothing.
-- An element with both `name` and `tag` matches a sprite only if it has that
-  name **and** one of its tags is that tag. An element with only `tag`
-  matches a sprite with that tag among its tags.
-- Only `sprite` is coloured. A `composition`, `tilemap` or `timeline` is not
-  matched, though the sprites inside it are: its pixels are theirs, so
-  colouring the sprites colours what it shows.
-- A sprite is matched by its own `name` and `tags` only; the names and tags
-  of the items that place it do not reach it.
+- An element with both `name` and `class` matches a sprite only if it is
+  reached by that name **and** has that class. An element with only `class`
+  matches every sprite that has that class.
+- `name` may name any item, not just a sprite. Naming a `sprite` colours that
+  sprite's cells. Naming a `composition`, `tilemap`, `timeline`, or an alias
+  colours the sprites it is built from, however deeply: it is one name for a
+  whole character, not only for one sprite. This is how the same shape may be
+  coloured two ways without writing the pixels twice.
+- Below that, a sprite is matched by its own `name` and `classes` only: the
+  names of the items that place it do not reach it unless they are written in
+  `name`.
 - When several elements match the same sprite, the **last** one wins, but
   only for the parts it sets: an element that sets only `ink` leaves
   `blank` to the elements before it.
