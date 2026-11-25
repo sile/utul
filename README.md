@@ -337,7 +337,7 @@ What colours the two kinds of cell (ink and blank) take.
 ```jsonc
 {"type": "palette", "name": "warm",
  "colors": [
-   {"name": "cat", "ink": "#f80"},
+   {"root": "cat", "ink": "#f80"},
    {"class": "body", "ink": "#c33", "blank": "#fff0"},
    {"ink": "#000"}
  ]}
@@ -351,7 +351,7 @@ Members:
 
 Each element of `colors` is an object:
 
-- `name` (optional) — the name of an item whose sprites are to be coloured.
+- `root` (optional) — the name of an item whose sprites are to be coloured.
   It may carry `@path` (see *Other documents*).
 - `class` (optional) — a class of a sprite to colour.
 - `ink` (optional) — the colour of an ink cell.
@@ -361,20 +361,20 @@ Rules:
 
 - A colour is a string `#rrggbb` or `#rrggbbaa`; `#rrggbb` means alpha 255.
 - `ink` defaults to black, `blank` to fully transparent (`#00000000`).
-- An element with neither `name` nor `class` matches every sprite; it is how
+- An element with neither `root` nor `class` matches every sprite; it is how
   a palette gives its overall colours. An element with neither `ink` nor
   `blank` is allowed and sets nothing.
-- An element with both `name` and `class` matches a sprite only if it is
-  reached by that name **and** has that class. An element with only `class`
+- An element with both `root` and `class` matches a sprite only if it is
+  reached by that root **and** has that class. An element with only `class`
   matches every sprite that has that class.
-- `name` may name any item, not just a sprite. Naming a `sprite` colours that
+- `root` may name any item, not just a sprite. Naming a `sprite` colours that
   sprite's cells. Naming a `composition`, `tilemap`, `timeline`, or an alias
   colours the sprites it is built from, however deeply: it is one name for a
   whole character, not only for one sprite. This is how the same shape may be
   coloured two ways without writing the pixels twice.
 - Below that, a sprite is matched by its own `name` and `classes` only: the
   names of the items that place it do not reach it unless they are written in
-  `name`.
+  `root`.
 - When several elements match the same sprite, the **last** one wins, but
   only for the parts it sets: an element that sets only `ink` leaves
   `blank` to the elements before it.
