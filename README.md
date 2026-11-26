@@ -25,7 +25,7 @@ Settled:
 - `timeline`
 - how time combines (LCM)
 - `palette`
-- `tinted`
+- `tint`
 - `defaults`
 
 Open: more transformations (flip / rotate / scaling), the colour model
@@ -144,7 +144,7 @@ Rules:
   nothing.
 - The same picture may be placed any number of times.
 - `item` may refer to a `sprite`, a `composition`, a `transformation`, a
-  `tilemap`, a `timeline`, a `tinted`, or an alias of one. A composition that
+  `tilemap`, a `timeline`, a `tint`, or an alias of one. A composition that
   (directly or indirectly) refers to itself is an error.
 - An element may be a picture that has time (a `timeline`, or a composition
   that does); `x` and `y` still apply, and the composition then has time too.
@@ -176,7 +176,7 @@ Members:
 Rules:
 
 - `item` may refer to a `sprite`, a `composition`, a `transformation`, a
-  `tilemap`, a `timeline`, a `tinted`, or to an alias of one. A name may
+  `tilemap`, a `timeline`, a `tint`, or to an alias of one. A name may
   carry `@path` (see *Other documents*). A transformation that (directly or
   indirectly) refers to itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
@@ -221,7 +221,7 @@ Members:
 Rules:
 
 - An alias refers to any item: a `sprite`, a `composition`, a
-  `transformation`, a `tilemap`, a `timeline`, a `tinted` or another `alias`.
+  `transformation`, a `tilemap`, a `timeline`, a `tint` or another `alias`.
   Wherever an item may be referred to by name, an alias of it may be used
   instead.
 - `item` may name an item in another document as `name@path` (see *Other
@@ -254,7 +254,7 @@ Members:
 Rules:
 
 - Every cell names a picture: a `sprite`, a `composition`, a `transformation`,
-  a `tinted`, or an alias of one. There is no empty cell: every cell must
+  a `tint`, or an alias of one. There is no empty cell: every cell must
   name a picture.
 - **All pictures used as tiles have the same size**, and that size is the cell
   size. If the pictures differ in size, it is an error.
@@ -308,7 +308,7 @@ Members:
 Each element of `frames` is an object:
 
 - `item` (required) — the name of the picture to show. It may refer to a
-  `sprite`, a `composition`, a `transformation`, a `tilemap`, a `tinted`,
+  `sprite`, a `composition`, a `transformation`, a `tilemap`, a `tint`,
   another `timeline`, or an alias of one: a picture with or without time of
   its own.
 - `start` (optional, default 0) — where in the referred picture playback
@@ -355,8 +355,8 @@ Members:
 
 Each element of `colors` is an object:
 
-- `tint` (optional) — a tint, given to sprites by a `tinted` item (see
-  `tinted`).
+- `tint` (optional) — the name of a `tint` item; matches every sprite inside
+  that mark (see `tint`).
 - `class` (optional) — a class of a sprite to colour.
 - `ink` (optional) — the colour of an ink cell.
 - `blank` (optional) — the colour of a blank cell.
@@ -377,52 +377,75 @@ Rules:
   earlier one. An element paints only the parts it sets: one that sets only
   `ink` leaves `blank` as the elements before it left it.
 - A `sprite` takes its colour from the elements that match it, wherever it
-  is placed. Two placements of one sprite look the same unless a `tinted`
+  is placed. Two placements of one sprite look the same unless a `tint`
   marks one of them apart.
 
 A palette does not recolour anything by itself: whatever renders is told to
 use it. Which palette is used is a rendering matter and is not settled here.
 A sprite takes a different colour only through a different tint (see
-`tinted`), and never because of where it is placed.
+`tint`), and never because of where it is placed.
 
 
-## `tinted`
+## `tint`
 
 The same picture, marked out as part of the colour space, so that a palette
 may colour it differently from the rest.
 
 ```jsonc
-{"type": "tinted", "name": "cat-red", "item": "cat", "tint": "red"}
+{"type": "tint", "name": "cat-red", "item": "cat"}
 ```
 
 Members:
 
-- `name` (required) — a string; how the tinted picture is referred to.
+- `name` (required) — a string; the mark itself. A palette selects it with
+  `tint` to colour the picture's sprites by it.
 - `item` (required) — the picture to mark.
-- `tint` (required) — a string, the mark to give.
 
 Rules:
 
+- `name` lives in the same namespace as every other item, so a mark can be
+  referred to like any other item and two of one name are an error.
 - `item` may refer to a `sprite`, `composition`, `transformation`, `tilemap`,
   `timeline`, or an alias of one, and may carry `@path` (see *Other
   documents*).
 - Every sprite the picture is built from, however deeply, is inside this
-  tint. A `sprite` itself has no tint member; a `tinted` is the only thing
-  that gives one.
-- `tinted` pictures may be nested. Each `tinted` marks its own part of the
-  picture: a sprite inside two of them is inside both, and a palette's rules
-  decide which one colours it (see `palette`). There is no inheritance to
-  settle: the marks are simply all there, and the palette paints over them
-  in order.
+  mark. A `sprite` itself has no tint; a `tint` item is the only thing that
+  gives one.
+- `tint` items may be nested. Each marks its own part of the picture: a
+  sprite inside two of them is inside both, and the palette's rules decide
+  which one colours it (see `palette`). There is no inheritance to settle:
+  the marks are simply all there, and the palette paints over them in order.
 - A mark is not a colour but a name the palette may know. A mark the palette
   has no rule for changes nothing, just as an unknown class changes nothing.
 - The result is `item` unchanged: same size, same time. It is a picture like
   any other.
-- A palette does not recolour anything by itself, so a `tinted` alone does
-  not change any pixel either; the palette gives the mark its colours.
+- A palette does not recolour anything by itself, so a `tint` item alone
+  does not change any pixel either; the palette gives the mark its colours.
 - This is how one shape takes two colours without writing the pixels twice:
-  mark it twice with two `tinted` items and let the palette give each mark
-  its own colours.
+  mark it twice with two `tint` items and let the palette give each mark its
+  own colours.
+
+A red cat whose tail alone is dark. The cat is marked red, which covers the
+whole of it; the tail sits inside that mark, and is marked dark as well. The
+palette paints red first and dark after it, so the tail ends up dark.
+
+```jsonc
+[
+  {"type": "sprite", "name": "tail", "pixels": ["⬛⬛", "⬛⬛"]},
+  {"type": "sprite", "name": "body", "pixels": ["⬛⬛", "⬛⬛", "⬛⬛"]},
+  {"type": "tint", "name": "dark", "item": "tail"},
+  {"type": "composition", "name": "cat-shape", "width": 2, "height": 5,
+   "items": [
+     {"item": "body"},
+     {"item": "dark", "y": 3}
+   ]},
+  {"type": "tint", "name": "red", "item": "cat-shape"},
+  {"type": "palette", "name": "p", "colors": [
+    {"tint": "red", "ink": "#cc3333"},
+    {"tint": "dark", "ink": "#882222"}
+  ]}
+]
+```
 
 
 ## `defaults`
