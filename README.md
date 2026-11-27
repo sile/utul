@@ -27,17 +27,21 @@ Settled:
 - `palette`
 - `tint`
 - `defaults`
+- the version header
 
 Open: more transformations (flip / rotate / scaling), the colour model
-beyond ink/blank, empty cells in a tilemap.
+beyond ink/blank, empty cells in a tilemap, how versions from `1.0` on are
+read.
 
 
 ## A document
 
 A document is a single JSONC file: an array of items.
 
-- Each item is an **object**, and its `type` member names what kind of item it
-  is.
+- The **first** element is the header: an object holding nothing but `utul`,
+  the version of the format the document is written in (see *Version*).
+- Every other item is an **object**, and its `type` member names what kind of
+  item it is.
 - A key an item does not define is an **error**, never silently ignored.
 - References do **not** depend on definition order: an item may refer to an
   item defined later in the file. Every name is resolved after the whole file
@@ -45,7 +49,35 @@ A document is a single JSONC file: an array of items.
 - Within a document there is **one namespace shared by all items**: every
   item has a name, and a name must be unique across the whole document.
   Defining the same name twice is an error. A name never contains `@`.
-- The one exception is `defaults`, which has no name (see below).
+- The one exception is `defaults`, which has no name (see below). The header
+  has no name either.
+
+
+## Version
+
+The first element of a document says which version of utul it is written in:
+
+```jsonc
+[{"utul": "0.1"}, ...]
+```
+
+Rules:
+
+- The version is a string of the form `major.minor`: two dot-separated
+  decimal runs of digits, nothing else. `"0"`, `"0.1.2"` and `"0.1a"` are
+  errors.
+- The header must hold `utul` and nothing else. A document whose first
+  element has any other key is an error.
+- The header is required: a document whose first element is not a header, or
+  which is empty, is an error.
+- No other item may have an `utul` key.
+- The version is matched exactly: an implementation of the format reads the
+  documents it knows the version of, and refuses any other version as an
+  error. The format is at `0.1` while it is being designed.
+- The header has no name and is not part of the namespace; nothing can refer
+  to it.
+- How versions after `1.0` are to be read is not settled yet: until then,
+  only an exact match is read.
 
 
 ## Other documents
