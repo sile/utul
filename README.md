@@ -385,6 +385,13 @@ use it. Which palette is used is a rendering matter and is not settled here.
 A sprite takes a different colour only through a different tint (see
 `tint`), and never because of where it is placed.
 
+More than one palette may be used at once. They are then laid end to end:
+the renderer is given a list of palettes, and their `colors` are joined in
+that order into one painting order, as if they were one long `colors` list.
+So a later palette paints over an earlier one, and a palette that sets only
+`ink` leaves the `blank` of the palettes before it alone. This is how one
+palette may give the base colours and another only a few touches.
+
 
 ## `tint`
 
@@ -453,13 +460,13 @@ palette paints red first and dark after it, so the tail ends up dark.
 Document-wide settings the other items fall back on.
 
 ```jsonc
-{"type": "defaults", "palette": "warm", "timescale": 8}
+{"type": "defaults", "palettes": ["warm"], "timescale": 8}
 ```
 
 Members:
 
-- `palette` (optional) — the palette used by default. It may carry `@path`
-  (see *Other documents*).
+- `palettes` (optional) — the palettes used by default, in order. Each may
+  carry `@path` (see *Other documents*).
 - `timescale` (optional, default 8) — how many units make one second: one
   unit lasts `1 / timescale` seconds.
 
@@ -468,11 +475,13 @@ Rules:
 - `defaults` has **no name** and cannot be referred to.
 - A document holds **at most one** `defaults`; a second one is an error.
 - It may be written anywhere in the array; its position does not matter.
-- An omitted `palette` means no palette is chosen and the renderer's own
-  colours are used.
+- The palettes are used together, joined end to end as described under
+  `palette`.
+- An omitted `palettes`, or an empty one, means no palette is chosen and the
+  renderer's own colours are used.
 - `timescale` is a non-zero 16-bit integer (1 to 65535): 8 is eight frames
   a second. An omitted `timescale` is 8.
-- The renderer may choose a different palette than `defaults` says; then the
+- The renderer may choose palettes other than `defaults` says; then the
   renderer's choice wins.
 - Another document's `defaults`, reached by `name@path`, is ignored: a
   document's `defaults` says nothing about this one.
