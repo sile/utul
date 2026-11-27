@@ -58,7 +58,10 @@ A document is a single JSONC file: an array of items.
 The first element of a document says which version of utul it is written in:
 
 ```jsonc
-[{"utul": "0.1"}, ...]
+[
+  {"utul": "0.1"},
+  {"type": "sprite", "name": "dot", "pixels": ["⬛"]}
+]
 ```
 
 Rules:
@@ -213,8 +216,8 @@ Rules:
   indirectly) refers to itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
   a key the operation does not define is an error, as for items.
-- The result is a picture like any other: it may be placed in a composition
-  or transformed again.
+- The result is a picture like any other: it may be placed in a composition,
+  transformed again, used as a tile of a tilemap, or put in a timeline.
 
 
 ### `clip`
@@ -286,8 +289,8 @@ Members:
 Rules:
 
 - Every cell names a picture: a `sprite`, a `composition`, a `transformation`,
-  a `tint`, or an alias of one. There is no empty cell: every cell must
-  name a picture.
+  a `timeline`, a `tint`, or an alias of one. There is no empty cell: every
+  cell must name a picture.
 - **All pictures used as tiles have the same size**, and that size is the cell
   size. If the pictures differ in size, it is an error.
 - **All rows have the same length**: rows that differ in length are an error.
@@ -388,7 +391,7 @@ Members:
 Each element of `colors` is an object:
 
 - `tint` (optional) — the name of a `tint` item; matches every sprite inside
-  that mark (see `tint`).
+  it (see `tint`).
 - `class` (optional) — a class of a sprite to colour.
 - `ink` (optional) — the colour of an ink cell.
 - `blank` (optional) — the colour of a blank cell.
@@ -427,8 +430,8 @@ palette may give the base colours and another only a few touches.
 
 ## `tint`
 
-The same picture, marked out as part of the colour space, so that a palette
-may colour it differently from the rest.
+The same picture, set apart in the colour space, so that a palette may
+colour it differently from the rest.
 
 ```jsonc
 {"type": "tint", "name": "cat-red", "item": "cat"}
@@ -436,36 +439,36 @@ may colour it differently from the rest.
 
 Members:
 
-- `name` (required) — a string; the mark itself. A palette selects it with
-  `tint` to colour the picture's sprites by it.
-- `item` (required) — the picture to mark.
+- `name` (required) — a string; the tint's own name. A palette selects it
+  with `tint` to colour the picture's sprites by it.
+- `item` (required) — the picture to tint.
 
 Rules:
 
-- `name` lives in the same namespace as every other item, so a mark can be
+- `name` lives in the same namespace as every other item, so a tint can be
   referred to like any other item and two of one name are an error.
 - `item` may refer to a `sprite`, `composition`, `transformation`, `tilemap`,
   `timeline`, or an alias of one, and may carry `@path` (see *Other
   documents*).
 - Every sprite the picture is built from, however deeply, is inside this
-  mark. A `sprite` itself has no tint; a `tint` item is the only thing that
+  tint. A `sprite` itself has no tint; a `tint` item is the only thing that
   gives one.
-- `tint` items may be nested. Each marks its own part of the picture: a
+- `tint` items may be nested. Each tints its own part of the picture: a
   sprite inside two of them is inside both, and the palette's rules decide
   which one colours it (see `palette`). There is no inheritance to settle:
-  the marks are simply all there, and the palette paints over them in order.
-- A mark is not a colour but a name the palette may know. A mark the palette
+  the tints are simply all there, and the palette paints over them in order.
+- A tint is not a colour but a name the palette may know. A tint the palette
   has no rule for changes nothing, just as an unknown class changes nothing.
 - The result is `item` unchanged: same size, same time. It is a picture like
   any other.
 - A palette does not recolour anything by itself, so a `tint` item alone
-  does not change any pixel either; the palette gives the mark its colours.
+  does not change any pixel either; the palette gives the tint its colours.
 - This is how one shape takes two colours without writing the pixels twice:
-  mark it twice with two `tint` items and let the palette give each mark its
+  tint it twice with two `tint` items and let the palette give each tint its
   own colours.
 
-A red cat whose tail alone is dark. The cat is marked red, which covers the
-whole of it; the tail sits inside that mark, and is marked dark as well. The
+A red cat whose tail alone is dark. The cat is tinted red, which covers the
+whole of it; the tail sits inside that tint, and is tinted dark as well. The
 palette paints red first and dark after it, so the tail ends up dark.
 
 ```jsonc
@@ -526,4 +529,4 @@ Rules:
   written at its natural granularity and brought to another tempo when it is
   combined with others (an idea only; details not settled)
 - empty cells in a tilemap (a `null` cell?)
-- palette / colors
+- how versions from `1.0` on are read
