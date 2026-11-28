@@ -20,15 +20,21 @@ pixels: palettes, tints, classes, positions, clipping and looping all as
 `SPEC.md` says. The same rendering and time give the same pixels every time.
 - Writing a picture (a PNG, a window) stays outside the crate.
 
-The three `rfc` items still open in `backlog/open/` are not part of this: what
-this plan covers is what `SPEC.md` says today, and an accepted proposal is
-another step added when it is settled.
+What this plan covers is what `SPEC.md` says today, and a proposal that is
+accepted later is another step added when it is settled. The two proposals
+this plan already waits on are named in its steps:
+[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+for steps 1 and 5, and
+[20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md)
+for step 8. Their designs are decided after this plan is written, so these
+steps are written against what the proposals say, and are rewritten if one of
+them is turned down.
 
 ## Steps
 
-- [ ] Settle the public API of the crate, including which functions take a
-reader for other documents and how errors are reported (see this plan's
-Notes, step 1).
+- [ ] Wait for
+  [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+to be accepted, then build the crate's modules on the API it decides.
 - [ ] Depend on `nojson` for the text and no other crate, add the project
 defaults of the conventions (`#![warn(missing_docs)]`,
 `#![forbid(unsafe_code)]`, `include`, `.cargo/config.toml`), and have
@@ -41,14 +47,18 @@ and `clip`, `alias`, `tilemap`, `timeline`, `palette`, `tint`, `rendering`.
 Each item type has the members and the validation of its section of `SPEC.md`.
 - [ ] Resolve names into references: `name@path` split at the first `@`, the
 namespace as written in the document, and every reference followed through
-`alias` chains with cycles reported as errors.
+`alias` chains with cycles reported as errors, in the form the API item
+([20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md))
+decides.
 - [ ] Read other documents: call the caller's reader for each path, cache a
 document read once, and report a document that reaches itself as an error.
 - [ ] Compute what a picture is: its size and its length for every item type,
 including the LCM of a composition and of a tilemap, the length-0 rule, and
 whether `start` is allowed on a picture in a timeline.
-- [ ] Settle the form of the frame buffer: its size, its pixel type and the
-state a drawn frame is in (see this plan's Notes, step 8).
+- [ ] Wait for
+  [20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md)
+to be accepted, then give the crate the frame type it decides and write the
+tests that go with it.
 - [ ] Draw a `sprite` into a frame: the ink/blank cell, the palette painting
 order, and the colours of a palette that is not given.
 - [ ] Draw over space: a composition's positions, the negative ones, clipping
@@ -83,15 +93,13 @@ into the same frame.
 The general pieces are finished before the first pixel is drawn: no step
 in this plan draws before the picture's size and length are known.
 
-1. **The public API** is settled in an item of its own. The open questions
-   are: is a `Document` a value that owns its items, or a builder? How does
-   a caller say which document is which, when the same path might be read
-   from two documents? Is the reader `Fn(&str) -> Option<String>` always, or
-   also a trait the caller implements? Does an error carry the place it was
-   found (the item's name, the op, the path, the key)?
-   The conventions ask that a library leave policy to the caller, so a
-   reader supplied by the caller and no filesystem in the crate is the
-   default position; a helper for files belongs to the tool.
+1. **The public API** is
+   [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md):
+   the shape of `Document`, how a caller hands over other documents, and
+   what an error carries. What this plan needs from it is only that the crate
+takes no policy of its own: a caller supplies the text of another
+document and no filesystem lives in the crate. A helper for files belongs
+to the tool.
 2. **`nojson`** is the only dependency, for the text: comments, the array,
    `⬛` in a string, and errors that say where. Nothing else is added: the
    LCM is a few lines, the palette's order is a `Vec`, and a pixel is four
@@ -113,11 +121,11 @@ in this plan draws before the picture's size and length are known.
    parser and the evaluator on their own are worth shipping, and a tool can
    draw what the crate knows, slowly, until the frame comes. Cutting it is a
    new plan that cites this one, not a closed step.
-8. **The frame form** is settled in an item of its own. The open questions
-   are: `width x height` with the rendering's picture size, `[u8; 4]` in RGBA
-   and the background or not, or a `Vec<u8>` of one channel?
-   The convention against a hidden policy says: no palette is no colours
-   chosen, so the frame must say what an unset pixel looks like rather than
-   pick one.
+8. **The frame form** is
+   [20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md):
+   its size, its pixel type, and the state of a pixel nothing has painted.
+   The convention against a hidden policy is what it has to answer: no
+   palette is no colours chosen, so the frame must say what an unpainted
+   pixel is rather than pick a colour.
 
 ## Outcome
