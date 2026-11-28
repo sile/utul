@@ -26,7 +26,7 @@ Settled:
 - how time combines (LCM)
 - `palette`
 - `tint`
-- `defaults`
+- `rendering`
 - the version header
 
 Open: more transformations (flip / rotate / scaling), the colour model
@@ -49,8 +49,7 @@ A document is a single JSONC file: an array of items.
 - Within a document there is **one namespace shared by all items**: every
   item has a name, and a name must be unique across the whole document.
   Defining the same name twice is an error. A name never contains `@`.
-- The one exception is `defaults`, which has no name (see below). The header
-  has no name either.
+- The one exception is the header, which has no name (see *Version*).
 
 
 ## Version
@@ -415,13 +414,13 @@ Rules:
   is placed. Two placements of one sprite look the same unless a `tint`
   marks one of them apart.
 
-A palette does not recolour anything by itself: whatever renders is told to
-use it. Which palette is used is a rendering matter and is not settled here.
-A sprite takes a different colour only through a different tint (see
-`tint`), and never because of where it is placed.
+A palette does not recolour anything by itself: a `rendering` says which
+palettes to use, and without one no palette is used. A sprite takes a
+different colour only through a different tint (see `tint`), and never
+because of where it is placed.
 
 More than one palette may be used at once. They are then laid end to end:
-the renderer is given a list of palettes, and their `colors` are joined in
+a `rendering` gives a list of palettes, and their `colors` are joined in
 that order into one painting order, as if they were one long `colors` list.
 So a later palette paints over an earlier one, and a palette that sets only
 `ink` leaves the `blank` of the palettes before it alone. This is how one
@@ -490,36 +489,49 @@ palette paints red first and dark after it, so the tail ends up dark.
 ```
 
 
-## `defaults`
+## `rendering`
 
-Document-wide settings the other items fall back on.
+A picture with the settings it is meant to be drawn with.
 
 ```jsonc
-{"type": "defaults", "palettes": ["warm"], "timescale": 8}
+{"type": "rendering", "name": "main", "item": "scene",
+ "palettes": ["warm"], "timescale": 8}
 ```
 
 Members:
 
-- `palettes` (optional) — the palettes used by default, in order. Each may
-  carry `@path` (see *Other documents*).
+- `name` (required) — a string; how the rendering is referred to.
+- `item` (required) — the picture to draw. It may refer to a `sprite`, a
+  `composition`, a `transformation`, a `tilemap`, a `timeline`, a `tint`,
+  or an alias of one, and may carry `@path` (see *Other documents*).
+- `palettes` (optional) — the palettes to draw it with, in order. Each may
+  carry `@path`.
 - `timescale` (optional, default 8) — how many units make one second: one
   unit lasts `1 / timescale` seconds.
 
 Rules:
 
-- `defaults` has **no name** and cannot be referred to.
-- A document holds **at most one** `defaults`; a second one is an error.
-- It may be written anywhere in the array; its position does not matter.
+- A `rendering` is not a picture: it cannot be placed in a composition, put
+  in a timeline, used as a tile, transformed, or tinted. Its only job is to
+  say what to draw and how.
+- A document may hold **any number** of renderings, each with its own name.
 - The palettes are used together, joined end to end as described under
   `palette`.
 - An omitted `palettes`, or an empty one, means no palette is chosen and the
   renderer's own colours are used.
 - `timescale` is a non-zero 16-bit integer (1 to 65535): 8 is eight frames
   a second. An omitted `timescale` is 8.
-- The renderer may choose palettes other than `defaults` says; then the
-  renderer's choice wins.
-- Another document's `defaults`, reached by `name@path`, is ignored: a
-  document's `defaults` says nothing about this one.
+- The name `main` is the one the renderer draws when it is not told
+  otherwise. This is a convention, not a rule of the language: a document
+  need not have a rendering called `main`, and one that has none is not an
+  error.
+- The renderer may be told to draw a rendering of any name.
+- Because a rendering has a name like any item, an `alias` can give another
+  rendering the name `main` when needed.
+- Writing a rendered picture to a file is the tool's business, not the
+  language's: a rendering says what may be drawn, not where it goes.
+- Another document's renderings, reached by `name@path`, are just items of
+  that document: they say nothing about this one.
 
 
 ## Not decided yet
