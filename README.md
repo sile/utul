@@ -30,8 +30,7 @@ Settled:
 - the version header
 
 Open: more transformations (flip / rotate / scaling), the colour model
-beyond ink/blank, empty cells in a tilemap, how versions from `1.0` on are
-read.
+beyond ink/blank, how versions from `1.0` on are read.
 
 
 ## A document
@@ -546,5 +545,4 @@ Rules:
 - an op for time: slowing / resampling a timeline, so a timeline can be
   written at its natural granularity and brought to another tempo when it is
   combined with others (an idea only; details not settled)
-- empty cells in a tilemap (a `null` cell?)
 - how versions from `1.0` on are read
