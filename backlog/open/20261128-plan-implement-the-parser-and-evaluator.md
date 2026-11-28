@@ -39,7 +39,7 @@ to be accepted, then build the crate's modules on the API it decides.
 defaults of the conventions (`#![warn(missing_docs)]`,
 `#![forbid(unsafe_code)]`, `include`, `.cargo/config.toml`), and have
 `cargo build` pass.
-- [ ] Parse the document itself: the JSONC array, the version header and its
+- [ ] Parse the document itself: the JSON array, the version header and its
 rules, the object with a `type`, unknown keys as errors, one namespace, and
 why a name may not hold `@`.
 - [ ] Parse every item and every op: `sprite`, `composition`, `transformation`
