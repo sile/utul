@@ -3,7 +3,7 @@
 ## Summary
 
 A document is plain JSON and has no comments (see
-[20261128-rfc-make-a-document-plain-json](20261128-rfc-make-a-document-plain-json.md)).
+[20261128-rfc-make-a-document-plain-json](../closed/20261128-rfc-make-a-document-plain-json.md)).
 This RFC gives a note a place to live in the data: a `note` member, a
 string, on every item. Nothing reads it -- not the drawing, not the size, not
 the time -- and a document with a note draws exactly as the same document

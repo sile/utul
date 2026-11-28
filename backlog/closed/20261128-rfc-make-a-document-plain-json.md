@@ -47,9 +47,9 @@ naming it, which is the thing the rest of the format is built on avoiding.
 - No comment substitute is added now: what a comment was saying moves into
   the prose around the example, since `SPEC.md` states every rule in prose
   already. A member for a note of a reader's own is
-  [20261128-rfc-give-an-item-a-note](20261128-rfc-give-an-item-a-note.md),
-  which this RFC does not depend on: a document with no comment is a
-  document whether or not a note member ever arrives.
+  `20261128-rfc-give-an-item-a-note`, which this RFC does not depend on: a
+  document with no comment is a document whether or not a note member ever
+  arrives.
 - An item member for a note is left to a later proposal, named above. The
   format is at `0.1` and is not released, so such a member is an addition to
   a breaking-release format, not a break in a published one.
@@ -65,8 +65,8 @@ first adds no picture either one can draw.
 **Plain JSON plus a note member on every item.** This is where the question
 of a note goes, but it is a separate question from the one this RFC asks --
 which is what a comment is -- and it is proposed apart, in
-[20261128-rfc-give-an-item-a-note](20261128-rfc-give-an-item-a-note.md), so
-that a reader can turn one down without turning down the other. Putting it
+`20261128-rfc-give-an-item-a-note`, so that a reader can turn one down
+without turning down the other. Putting it
 off costs nothing while no document is in the wild: the later proposal adds
 it by editing `SPEC.md`, which is how every other item member arrived.
 
@@ -81,6 +81,13 @@ reads is the one that does not hold the notes. What the notes say can go in
 prose next to the document, like a test's expected values, when it is worth
 keeping.
 
+The answers found while this RFC was open:
+
+- A file is plain JSON, and the extension is `.json` in the examples; a
+  document read from memory or from standard input is the same document.
+- A duplicate key is an error, so `SPEC.md` says so in *A document*.
+
+
 ## Open questions
 
 - Does a `.json` document hold anything about its own extension? No: the
@@ -94,3 +101,8 @@ keeping.
   it is the other proposal's question.
 
 ## Outcome
+
+Accepted. `SPEC.md` reads a document as plain JSON and says so in *A
+document*, with the duplicate key rule; its examples are fenced as `json`
+and a path in one of them names `common.json`; the README says JSON rather
+than JSONC. Implemented by `Read a document as plain JSON`.
