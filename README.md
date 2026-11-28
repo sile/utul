@@ -139,8 +139,8 @@ Rules:
 - There is no upper bound on the size.
 - A sprite has no size of its own beyond its cells; its width and height come
   from the grid.
-- Whether a blank cell is transparent or painted is decided by whatever
-  renders the sprite (the tool), not by the sprite.
+- Whether a blank cell shows at all is not the sprite's business: the
+  palette gives it its colour, alpha included (see `palette`).
 
 
 ## `composition`
@@ -184,8 +184,8 @@ Rules:
   that does); `x` and `y` still apply, and the composition then has time too.
   Its length is the rule below.
 - There is no upper bound on the size.
-- As with `sprite`, whether a blank cell is transparent or painted is decided
-  by whatever renders it, not by the item.
+- As with `sprite`, what a blank cell looks like comes from the palette,
+  not from the item.
 
 
 ## `transformation`
@@ -304,8 +304,9 @@ Rules:
 
 ## Time
 
-Every item loops. Where a loop stops is decided when it is rendered, not
-here; the language only says how long one turn of each picture is.
+A picture says how long one turn of itself is, and nothing more. Whether it
+is drawn once and stopped, or drawn round and round, is said by the
+`rendering` that draws it (its `repeat`), not by the picture.
 
 A picture that has no time of its own (a `sprite`, or a composition or
 `tilemap` built only from such pictures) counts as **1 unit** long.
@@ -356,8 +357,8 @@ Each element of `frames` is an object:
 
 Rules:
 
-- A unit is a plain count; how many seconds a unit lasts is decided when it
-  is rendered.
+- A unit is a plain count; how many seconds a unit lasts is decided by the
+  `timescale` of the `rendering` that draws it.
 - A picture with no time of its own counts as 1 unit when put in a frame.
 - An empty timeline (`"frames": []`) is allowed; its length is 0.
 - **The length of a timeline is the sum of its elements' `duration`s.**
@@ -495,7 +496,7 @@ A picture with the settings it is meant to be drawn with.
 
 ```jsonc
 {"type": "rendering", "name": "main", "item": "scene",
- "palettes": ["warm"], "timescale": 8}
+ "palettes": ["warm"], "timescale": 8, "repeat": true}
 ```
 
 Members:
@@ -508,6 +509,11 @@ Members:
   carry `@path`.
 - `timescale` (optional, default 8) — how many units make one second: one
   unit lasts `1 / timescale` seconds.
+- `repeat` (optional, default `false`) — whether to draw the picture over
+  and over. When `false`, one turn of the picture is drawn (as long as the
+  picture's length, see *Time*) and it stops there. When `true`, it starts
+  again from the beginning as it ends, until whatever draws it decides to
+  stop.
 
 Rules:
 
