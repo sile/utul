@@ -2,7 +2,7 @@
 
 A language / file format for describing pixel art.
 
-- JSONC (JSON with comments): a document is an array of *items*.
+- JSON: a document is an array of *items*.
 - Every item is an object whose `type` names it.
 - Items are named and referred to by name.
 - Edited and rendered with `utu` (the tool that lives outside this crate).

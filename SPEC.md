@@ -7,12 +7,15 @@ once it is settled.
 
 ## A document
 
-A document is a single JSONC file: an array of items.
+A document is a single JSON file: an array of items.
 
 - The **first** element is the header: an object holding nothing but `utul`,
   the version of the format the document is written in (see *Version*).
 - Every other item is an **object**, and its `type` member names what kind of
   item it is.
+- A document is read as JSON (RFC 8259). A comment, a trailing comma, a
+  single-quoted string and an unquoted key are errors, as JSON has it.
+- An object with the same key twice is an error.
 - A key an item does not define is an **error**, never silently ignored.
 - References do **not** depend on definition order: an item may refer to an
   item defined later in the file. Every name is resolved after the whole file
@@ -27,7 +30,7 @@ A document is a single JSONC file: an array of items.
 
 The first element of a document says which version of utul it is written in:
 
-```jsonc
+```json
 [
   {"utul": "0.1"},
   {"type": "sprite", "name": "dot", "pixels": ["⬛"]}
@@ -57,9 +60,9 @@ Rules:
 A reference may name an item in another document, by putting `@` and a path
 after the name:
 
-```jsonc
+```json
 {"type": "composition", "name": "scene", "width": 16, "height": 16,
- "items": [{"item": "grass@common.jsonc"}]}
+ "items": [{"item": "grass@common.json"}]}
 ```
 
 Rules:
@@ -87,7 +90,7 @@ Rules:
 
 The smallest unit of drawing: a grid of cells.
 
-```jsonc
+```json
 {"type": "sprite", "name": "cat-tail", "classes": ["body"], "pixels": ["⬛⬛"]}
 ```
 
@@ -117,7 +120,7 @@ Rules:
 
 Several pictures overlaid in space into one picture.
 
-```jsonc
+```json
 {"type": "composition", "name": "cat", "width": 16, "height": 16,
  "items": [
    {"item": "cat-body"},
@@ -162,7 +165,7 @@ Rules:
 
 A picture derived from another by a sequence of operations.
 
-```jsonc
+```json
 {"type": "transformation", "name": "tail-clipped",
  "item": "cat-tail",
  "ops": [
@@ -191,7 +194,7 @@ Rules:
 
 ### `clip`
 
-```jsonc
+```json
 {"op": "clip", "x": 0, "y": 0, "width": 2, "height": 1}
 ```
 
@@ -213,7 +216,7 @@ Rules:
 
 Another name for an item.
 
-```jsonc
+```json
 {"type": "alias", "name": "g", "item": "grass"}
 ```
 
@@ -241,7 +244,7 @@ Rules:
 
 A picture built by tiling pictures on a grid.
 
-```jsonc
+```json
 {"type": "tilemap", "name": "field",
  "tiles": [
    ["grass", "grass", "road"],
@@ -296,7 +299,7 @@ length is the **least common multiple (LCM)** of the lengths of its elements.
 
 Pictures shown one after another in time.
 
-```jsonc
+```json
 {"type": "timeline", "name": "walk",
  "frames": [
    {"item": "walk-1", "duration": 2},
@@ -343,7 +346,7 @@ Rules:
 
 What colours the two kinds of cell (ink and blank) take.
 
-```jsonc
+```json
 {"type": "palette", "name": "warm",
  "colors": [
    {"tint": "red", "ink": "#c33"},
@@ -403,7 +406,7 @@ palette may give the base colours and another only a few touches.
 The same picture, set apart in the colour space, so that a palette may
 colour it differently from the rest.
 
-```jsonc
+```json
 {"type": "tint", "name": "cat-red", "item": "cat"}
 ```
 
@@ -441,7 +444,7 @@ A red cat whose tail alone is dark. The cat is tinted red, which covers the
 whole of it; the tail sits inside that tint, and is tinted dark as well. The
 palette paints red first and dark after it, so the tail ends up dark.
 
-```jsonc
+```json
 [
   {"utul": "0.1"},
   {"type": "sprite", "name": "tail", "pixels": ["⬛⬛", "⬛⬛"]},
@@ -466,7 +469,7 @@ palette paints red first and dark after it, so the tail ends up dark.
 
 A picture with the settings it is meant to be drawn with.
 
-```jsonc
+```json
 {"type": "rendering", "name": "main", "item": "scene",
  "palettes": ["warm"], "timescale": 8, "repeat": true}
 ```
