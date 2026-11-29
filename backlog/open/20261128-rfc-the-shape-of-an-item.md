@@ -27,17 +27,49 @@ walks the tree, and the crate would hand out the very thing it just checked.
 
 ## Design
 
-To be settled, one part at a time. The questions the shape has to answer:
+Settled so far: **one enum, and a type of its own per item type**. An item is
+handed out as `utul::Item`, an enum with one variant per item type, and each
+variant carries that type's own struct:
 
-- Is an item reached by name, by position, or both?
-- Is an item handed out as a type of its own, or as one enumerated type with
-  a variant per item type?
+```rust
+pub enum Item {
+    Sprite(Sprite),
+    Composition(Composition),
+    Transformation(Transformation),
+    Tilemap(Tilemap),
+    Timeline(Timeline),
+    Alias(Alias),
+    Palette(Palette),
+    Tint(Tint),
+    Rendering(Rendering),
+}
+```
+
+- The enum is not marked `#[non_exhaustive]`: a caller that handles every
+  kind of item should get a compile error when a kind is added, so the new
+  kind is handled rather than falling through a wildcard arm.
+- The structs live at the crate root next to `Item`, re-exported like
+  `Frame` and `Rgba` are, so a caller writes `utul::Sprite`, not
+  `utul::item::Sprite`.
+- What each struct holds is settled here too, one struct at a time; the
+  questions still open are listed below.
+
+Still to settle:
+
 - Are an item's members read as fields or through accessors?
 - What does an editor see of a reference -- the name as written, or where it
   leads?
 - Does an item carry the position in the source it was written at?
+- Does the version header get a type of its own, or is it outside the
+  items? (`SPEC.md` says it is outside the namespace, so it is probably not
+  an `Item` at all.)
 
 ## Alternatives
+
+**A type of its own per item, with no enum over them.** Rejected: the caller
+that wants to know what kind an item is -- an editor colouring a list, or a
+painter switching on it -- would need a trait object or a chain of downcasts,
+and a new kind would not break a caller that ignores it.
 
 **The JSON element as written.** Rejected in Motivation: it ties every caller
 to the written form, and hands out what the crate just checked.
@@ -47,8 +79,9 @@ is the caller this shape is settled for.
 
 ## Open questions
 
-- Does a document handed its items out as one set, or does it keep the
-  document a name came from?
+- How a `Document` hands its items out -- by name, by position, as one set,
+  and whether an item keeps the document a name came from -- is the public
+  API's question, not this RFC's.
 - Does an item know its own name, or is the name only the key it is found
   under?
 
