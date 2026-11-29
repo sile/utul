@@ -3,11 +3,14 @@
 ## Summary
 
 Settle the parts `utul` hands its callers and what each one is for: a
-`Document` that is one file and reads its items by name, a `Loader` the
-caller supplies so that `name@path` is read without the crate touching the
-filesystem, a `Material` that says how big and how long each rendering is, a
-`Frame` the caller makes and a `Rendering` that paints into it, and a
-`DocumentError` that says where it failed.
+`Document` that is one file and reads its items by name, a `Material` that
+says how big and how long each rendering is, a `Frame` the caller makes and a
+`Rendering` that paints into it, and a `DocumentError` that says where it
+failed.
+
+The crate does no I/O and defines no trait of its own for a caller to
+implement: a document is read from text the caller has, and a document it
+depends on is read by the caller and handed in too.
 
 What is settled here is the composition: which parts there are, what each one
 stands for, and which part does which job. The signatures, fields and
@@ -41,13 +44,15 @@ first thing the tool has to do is argue with it.
   the items in it, and for nothing beyond that: an item named `name@path` in
   another file is not part of it. A reference to another document is a name
   the document uses, not an item it holds.
-- **`Loader`** is the caller's window onto other files. The document writes a
-  path and the crate asks the loader for the text at that path; the runtime
-  never opens a file. What a path means is the caller's to decide.
-- **`Material`** is what a document amounts to once its references are met:
-  every picture in it with its size and its length, and the renderings it
-  holds. It is made from one `Document` plus a `Loader`, and it is where the
-  checks that reach beyond one file happen.
+- **The documents a document depends on** are read by the caller and handed
+  in as documents, not as text and not as a way to get text. The crate never
+  reads a file, and it has no trait a caller implements to let it: what a
+  path means, and which document answers to one, is decided before the crate
+  is called.
+- **`Material`** is what one document amounts to once the documents it
+  depends on are in hand: every picture in it with its size and its length,
+  and the renderings it holds. It is made from a `Document`, and it is where
+  the checks that reach across files happen.
 - **`Rendering`** is one rendering of a material, ready to paint: a picture,
   the palettes that paint it, and the two settings that decide how a screen
   shows it, `timescale` and `repeat`.
@@ -67,17 +72,16 @@ until a caller needs them.
 A document is used in three stages, and each hands the next what it needs:
 
 1. **Text to `Document`.** The text of one file is read and checked for
-   everything one file can show: the header, the JSON, the members of every
-   item, unknown keys, the one namespace and duplicate names, the shape of
-   `name@path`, and a cycle among the names of this document. What cannot be
-   checked here -- a name defined in another file, and whether the other file
-   exists -- is left to the second stage.
-2. **`Document` and `Loader` to `Material`.** Every picture the document
-   holds gets its size and its length, every reference is checked against a
-   definition, every path is asked of the loader once, and each other
-   document is checked as the first one was. What comes out is the document
-   with nothing left open: its renderings, each with a size, a length, and
-   what is needed to paint it.
+   everything one file can show, and for nothing that needs a second file:
+   the header, the JSON, the members of every item, unknown keys, the one
+   namespace and duplicate names, and the shape of `name@path`. The documents
+   it depends on are handed in beside the text, already parsed. A cycle among
+   the names of this one document is found here.
+2. **`Document` to `Material`.** Every picture the document holds gets its
+   size and its length, and every reference is checked against a definition
+   -- one of this document, or one of the documents handed to `parse`. What
+   comes out is the document with nothing left open: its renderings, each
+   with a size, a length, and what is needed to paint it.
 3. **`Material`, a name and a `Frame` to pixels.** One rendering is chosen by
    name and painted into a frame at a unit of its own length. The crate does
    not choose `main`: it lists the renderings it found and the caller picks.
@@ -91,18 +95,21 @@ how the error messages read.
 
 ### What the composition keeps
 
-- The crate never reads a file. What a path means, and where a document is
-  kept, is the caller's: the loader may serve text from memory, from a
-  directory, or not at all.
-- A loader is required, not optional. A document with `@path` has no other
-  way to be met, and a shape in which such a document can be read but not
-  drawn is the one case the shape should make visible.
-- A path is passed on exactly as it was written: the crate does not read it
-  as a path of the filesystem, so a caller may map it to a key of its own.
-- What a loader is asked for is the set of paths the material needs, each
-  once within one material: a document named twice is read once, and a
-  document nothing is reached through is never read. Whether a second
-  material reads again is the loader's to decide.
+- The crate does no I/O: not for the first document, and not for the ones
+  it depends on. A document reaches the crate as text, and so does every
+  document it names.
+- The crate defines no trait for a caller to implement. What a document
+  depends on is handed in as documents, which is what a caller has anyway
+  once it has read them.
+- A path is kept exactly as it was written. The crate does not read it as a
+  path of the filesystem; it is a key that the caller and the crate agree
+  on, so a caller may map it to a name of its own.
+- **Documents do not depend on each other**: the caller reads the whole set,
+  in the order it likes, and hands the dependencies of a document to it when
+  it is parsed. So no cycle can run through a file, and the crate is never
+  asked to read a document reached from one it is parsing.
+- A document that names a file it was not handed is an error when it is
+  materialized, and the error names the document it expected.
 - A drawn frame is the caller's to keep, and what is drawn is clipped to it:
   a picture larger than the frame loses the part outside, and a smaller one
   leaves the rest as it was.
@@ -133,10 +140,10 @@ crate would read a file twice -- once to check it and once to draw it.
 **A `Document` that holds the documents it reaches.** `name@path` lands
 inside the document it was written in rather than in a document of its own,
 so one `Document` stands for a group of files. Rejected: it hides the
-loader, which is the caller's window, and one file -- the one an editor is
+reading of other files, and one file -- the one an editor is
 editing -- is no longer a thing to be read on its own.
 
-**A single call.** `build(source, loader, name, at) -> Frame` in one step.
+**A single call.** `build(source, dependencies, name, at) -> Frame` in one step.
 Rejected as a convenience to add later, not as the API: the tool writes a
 file and a person looks at it, and both want the same document parsed once
 and drawn at many times, which one call cannot express.
@@ -148,11 +155,12 @@ is the one with a directory. It is also the case a caller may not have:
 pixels and the documents behind them may come from somewhere that is not a
 file.
 
-**A `HashMap` of documents instead of a `Loader` trait.** Rejected: it
-solves the one case of a tool with all documents in hand, and leaves the
-case of reading them lazily -- every document read before the first frame,
-which is the whole point of a table separate from the text. A trait with a
-reference implementation gives both.
+**A `Loader` trait**, by which the crate asks the caller for the text behind
+a path. Rejected: it is a trait of the crate's own for a caller to
+implement, which a crate that does no I/O has no use for, and it makes the
+crate the one that decides when a document is read. Documents handed in
+beside the text keep both decisions outside: a caller that has read them
+hands them over, and a caller that has not is the one that says so.
 
 **A frame the crate makes for you**, `renderer.render(at) -> Frame`, so the
 caller cannot pick the area or reuse a buffer. Rejected: drawing into a frame
@@ -176,19 +184,19 @@ noticing, where a type hierarchy is a change to every match arm.
   an editor in the middle of a reference it has not written yet would have
   nothing to show.
 - Is a `Material` made from a `Document`, or does a `Document` hold it? From
-  a `Document`: one document may be made into a material more than once, and
-  a material is the document plus what the loader gave, which is not the
-  document's own.
-- Does `Loader` keep what it read, or does the crate? The crate does not: a
-  loader asked twice about one path may read twice, and a caller that wants
-  one reading keeps it itself.
+  a `Document`: one document may be made into a material more than once.
+- How are the documents a document depends on handed in? This RFC settles
+  only that `parse` takes them beside the text. Whether they are a map from
+  path to document, a list, or a small type built for it is the shape of an
+  item's references, which is
+  [20261128-rfc-the-shape-of-an-item](20261128-rfc-the-shape-of-an-item.md).
 - Does `Document` own its text? No: the text is only needed at parse time,
   and keeping it would make a document a copy of the file rather than a table
   of items.
 - Is a rendering looked up by name, or held as a value? By name: a document
   may hold any number of them, so a caller names the one it wants, and the
   name is what the stages pass along.
-- May one document be made into a material twice? Yes, and whether the
-  second reading asks the loader again is the loader's to decide.
+- May one document be made into a material twice? Yes: a document holds what
+  it was given, and making a material reads nothing.
 
 ## Outcome
