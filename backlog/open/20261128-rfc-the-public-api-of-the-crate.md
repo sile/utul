@@ -4,9 +4,8 @@
 
 Settle the parts `utul` hands its callers and what each one is for: a
 `Document` that is one file and reads its items by name, the check that
-reaches across files, the thing that check hands back with a size and a
-length for every rendering, a `Frame` the caller makes and a `Rendering` that
-paints into it, and a `DocumentError` that says where it failed.
+reaches across files, the frame the caller makes and asks a document to paint
+into, and a `DocumentError` that says where it failed.
 
 The crate does no I/O and defines no trait of its own for a caller to
 implement: a document is read from text the caller has, and a document it
@@ -50,21 +49,22 @@ first thing the tool has to do is argue with it.
   path means, and which document answers to one, is decided before the crate
   is called. A `Document` is told about them after it is parsed, not while it
   is: parsing never waits for a second file.
-- **The check across documents** is its own step, separate from parsing: a
-  document and the documents it needs, given together, are checked for what
-  one document cannot show -- every reference met, and no cycle through a
-  file. It is where the size and length of every picture are added up too.
-  The type this check produces is not settled here, and whether it is one
-  part or two is left open.
-- **`Material`** (a working name, not yet adopted) is what one document
-  amounts to once the documents it depends on are in hand: every picture in
-  it with its size and its length, and the renderings it holds.
-- **`Rendering`** is one rendering of a checked document, ready to paint: a picture,
-  the palettes that paint it, and the two settings that decide how a screen
-  shows it, `timescale` and `repeat`.
+- **A painting** is what a caller asks a document for: a document, the
+  documents it depends on, the name of one rendering, and the frame to paint
+  into. Everything that has to be added up for it -- the size of every
+  picture, the length of every timeline -- is worked out while painting, and
+  nothing is kept between two paintings. Two paintings of one document do the
+  same arithmetic twice, on purpose: a picture is a few hundred pixels and
+  the work is over in less than a frame, so nothing is cached before a
+  measurement says a cache is needed.
 - **`Frame`** is the caller's: a rectangle of pixels the caller allocates and
-  hands to a rendering to be painted into. The crate never makes a frame the
+  hands to a document to be painted into. The crate never makes a frame the
   caller did not ask for.
+- **A rendering** as a thing in a document -- a picture, the palettes that
+  paint it, `timescale` and `repeat` -- is a member of a document and is read
+  through it. Whether the crate hands one out as a value of its own is
+  [20261128-rfc-the-shape-of-an-item](20261128-rfc-the-shape-of-an-item.md),
+  which settles what an editor reads and edits.
 - **`DocumentError`** is every failure the crate reports, from the text to
   the drawing: what went wrong, and where -- a position in a source, the path
   of the document it was found in, or both.
@@ -89,21 +89,19 @@ A document is used in three stages, and each hands the next what it needs:
    require them to have been read. This is what a caller collects before it
    reads anything else, and it is also what an editor asks while a person
    types.
-3. **Documents together to a checked whole.** The document and the documents
-   it depends on, gathered by the caller, are checked across files: every
-   reference met, no cycle through a file, and every picture's size and
-   length. What comes out is the document with nothing left open: its
-   renderings, each with a size, a length, and what is needed to paint it.
-4. **A name and a `Frame` to pixels.** One rendering is chosen by name and
-   painted into a frame at a unit of its own length. The crate does not
-   choose `main`: it lists the renderings it found and the caller picks. The
-   same unit gives the same pixels every time, and a frame may be painted any
-   number of times.
+3. **A name and a `Frame` to pixels.** The document, the documents it
+   depends on, the name of one rendering and a frame are given together, and
+   the frame is painted at a unit of that rendering's own length. What the
+   second and third steps would have kept is worked out here and thrown
+   away: every reference checked, every size and length added up. The crate
+   does not choose `main`: it lists the renderings it found and the caller
+   picks. The same unit gives the same pixels every time, and a frame may be
+   painted any number of times.
 
 An editor is why the first stage stands alone: while a person types, the file
 being edited is checked without reading the others, and only a frame asks for
-the second stage. The stages are kept apart for that reason, and not only for
-how the error messages read.
+the others. The stages are kept apart for that reason, and not only for how
+the error messages read.
 
 ### What the composition keeps
 
@@ -117,14 +115,14 @@ how the error messages read.
   path of the filesystem; it is a key that the caller and the crate agree
   on, so a caller may map it to a name of its own.
 - Parsing does not depend on any other file, so a caller reads documents in
-  whatever order it likes, and each one is checked on its own before the set
-  is checked together.
+  whatever order it likes, and each one is checked on its own before anything
+  is painted.
 - **A cycle through files is an error**, checked with the documents in hand:
   a document that, directly or through others, needs itself is rejected.
   Cycles within one document are found at parse time; the ones that cross
-  files are found when the set is checked.
-- A document that names a file that was not handed in is an error when the
-  set is checked, and the error names the document it expected.
+  files are found when a frame is asked for.
+- A document that names a file that was not handed in is an error when a
+  frame is asked for, and the error names the document it expected.
 - A drawn frame is the caller's to keep, and what is drawn is clipped to it:
   a picture larger than the frame loses the part outside, and a smaller one
   leaves the rest as it was.
@@ -158,10 +156,16 @@ so one `Document` stands for a group of files. Rejected: it hides the
 reading of other files, and one file -- the one an editor is
 editing -- is no longer a thing to be read on its own.
 
-**A single call.** `build(source, dependencies, name, at) -> Frame` in one step.
-Rejected as a convenience to add later, not as the API: the tool writes a
-file and a person looks at it, and both want the same document parsed once
-and drawn at many times, which one call cannot express.
+**A single call.** `build(source, dependencies, name, at) -> Frame` in one
+step. Rejected as a convenience to add later, not as the API: the tool writes
+a file and a person looks at it, and both want a document checked as it is
+typed and painted at many times, which one call cannot express.
+
+**A checked document kept between paintings**, a type built once and painted
+from many times. Rejected for now: it is a part, a lifetime, and a rule about
+when it may be made, in exchange for arithmetic that a picture of a few
+hundred pixels does not make worth the space. A measurement can ask for it
+later; the shape of a painting does not forbid one.
 
 **Reading the filesystem from the crate**, with a root directory the caller
 passes. Rejected because it puts a policy in the library: what a relative
@@ -193,19 +197,18 @@ noticing, where a type hierarchy is a change to every match arm.
 
 ## Open questions
 
-- How many stages are there? Four: a document is parsed, then says what it
-  needs, then is checked with what it needs, then draws. Parsing is alone
-  because an editor checks one file while it is typed; the second stage is
-  alone because it is what a caller reads before it reads anything else.
+- How many stages are there? Three: a document is parsed, then says what it
+  needs, then is painted with what it needs. Parsing is alone because an
+  editor checks one file while it is typed; the second stage is alone
+  because it is what a caller reads before it reads anything else.
+- Is there a checked form of a document, kept between paintings? No: what
+  the check finds is worked out inside the painting and thrown away. Keeping
+  it is what a measurement would ask for, and no measurement has been taken
+  yet.
 - Does parsing take the documents it depends on? No: it takes only the text.
   A second argument would make parsing wait for other files, and an editor
   mid-typing would have nothing to show.
-- Is a `Material` made from a `Document`, or does a `Document` hold it? From
-  a `Document`: one document may be made into a material more than once.
-- What is the type the check across documents produces, and is the name
-  `Material` the one to keep? Not settled: the step is settled, the type it
-  hands back is not.
-- How is the set of documents handed to the check? As documents, not text.
+- How is the set of documents handed to a painting? As documents, not text.
   Whether they are a map from path to document or a list with the path on
   each is left to
   [20261128-rfc-the-shape-of-an-item](20261128-rfc-the-shape-of-an-item.md),
@@ -216,7 +219,8 @@ noticing, where a type hierarchy is a change to every match arm.
 - Is a rendering looked up by name, or held as a value? By name: a document
   may hold any number of them, so a caller names the one it wants, and the
   name is what the stages pass along.
-- May the check run twice on one document? Yes: a document holds what it was
-  given, and the check reads nothing.
+- May one document be painted twice? Yes, and the second painting does the
+  same arithmetic again. Nothing read is read again: a document holds what it
+  was given.
 
 ## Outcome
