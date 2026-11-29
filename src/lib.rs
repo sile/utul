@@ -1,14 +1,8 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! A pixel-art language: documents, pictures, and the frames they paint.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+mod frame;
+
+pub use frame::{Frame, Rgba};
