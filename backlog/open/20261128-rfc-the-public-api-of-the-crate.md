@@ -67,7 +67,7 @@ first thing the tool has to do is argue with it.
   allocates and hands back, sized to the rendering's picture. A caller that
   wants one area of it keeps what it needs, and a caller that wants to draw
   into its own buffer is
-  [20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md)'s
+  [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)'s
   to argue for.
 - **A rendering** as a thing in a document -- a picture, the palettes that
   paint it, `timescale` and `repeat` -- is a member of a document and is read
@@ -140,7 +140,7 @@ the error messages read.
 - No error is a panic: every failure is a `DocumentError`, and the crate has
   no failure that says nothing.
 - A `Frame` is
-  [20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md):
+  [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md):
   transparent until something paints it, and a rendering with no palette
   leaves its pixels as they are rather than guessing colours.
 - How a `Document` lets its items be read -- the shape of one item and the

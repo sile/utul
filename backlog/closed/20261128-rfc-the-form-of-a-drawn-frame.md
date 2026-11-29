@@ -6,7 +6,7 @@ A drawn frame is a rectangle of non-premultiplied 8-bit RGBA pixels, in row
 order. The crate makes it, fills it with what a rendering paints, and hands
 it back; the caller only reads it. Its size is the size of the rendering's
 picture, and a pixel nothing painted is `[0, 0, 0, 0]`. It is part of
-[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md):
+`20261128-rfc-the-public-api-of-the-crate`:
 that RFC names the type, this one settles what a frame is made of.
 
 ## Motivation
@@ -96,9 +96,18 @@ boundary the caller would have to work around to write a pixel.
 
 ## Open questions
 
-- Does the frame carry the rendering's time as well, or only its pixels?
-  This RFC settles only the rectangle.
 - When the frame is written to a file is not this RFC's question: writing a
   file is the tool's, as `SPEC.md` says of a rendering.
+- Does a frame carry the moment it was drawn at? Left to
+  `20261128-rfc-how-time-is-asked-for`; this RFC settles only the rectangle.
 
 ## Outcome
+
+Adopted. A frame is `utul::Frame` with public `width`, `height` and `pixels`
+fields and no methods, holding a `Vec<utul::Rgba>` in row order. A pixel is
+`utul::Rgba { r, g, b, a }`, non-premultiplied. The crate makes the frame
+and hands it back at the picture's own size; a pixel nothing painted is
+`[0, 0, 0, 0]`. The caller may read and write the fields freely, and crops,
+backgrounds and premultiplication are its own work. `Rgba` carries no
+helpers yet. Whether a frame carries the moment it was drawn at is left to
+`20261128-rfc-how-time-is-asked-for`.

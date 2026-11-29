@@ -36,6 +36,10 @@ a moment past its length, and one with `repeat` on.
 - Is a rendering marked as still or moving at all? A document does not say:
   a rendering names a picture, and the picture's length says whether it
   moves. A caller that wants to know reads the length and finds it one.
+- Does the frame carry the moment it was drawn at, or only its pixels?
+  [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)
+  settles the rectangle; a frame that moves may want to say which moment it
+  is.
 
 ## Alternatives
 

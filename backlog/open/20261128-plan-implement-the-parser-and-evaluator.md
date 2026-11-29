@@ -25,7 +25,7 @@ accepted later is another step added when it is settled. The two proposals
 this plan already waits on are named in its steps:
 [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
 for steps 1 and 5, and
-[20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md)
+[20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)
 for step 8. Their designs are decided after this plan is written, so these
 steps are written against what the proposals say, and are rewritten if one of
 them is turned down.
@@ -56,7 +56,7 @@ document read once, and report a document that reaches itself as an error.
 including the LCM of a composition and of a tilemap, the length-0 rule, and
 whether `start` is allowed on a picture in a timeline.
 - [ ] Wait for
-  [20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md)
+  [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)
 to be accepted, then give the crate the frame type it decides and write the
 tests that go with it.
 - [ ] Draw a `sprite` into a frame: the ink/blank cell, the palette painting
@@ -122,7 +122,7 @@ to the tool.
    draw what the crate knows, slowly, until the frame comes. Cutting it is a
    new plan that cites this one, not a closed step.
 8. **The frame form** is
-   [20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md):
+   [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md):
    its size, its pixel type, and the state of a pixel nothing has painted.
    The convention against a hidden policy is what it has to answer: no
    palette is no colours chosen, so the frame must say what an unpainted
