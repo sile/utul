@@ -50,16 +50,25 @@ first thing the tool has to do is argue with it.
   is called. A `Document` is told about them after it is parsed, not while it
   is: parsing never waits for a second file.
 - **A painting** is what a caller asks a document for: a document, the
-  documents it depends on, the name of one rendering, and the frame to paint
-  into. Everything that has to be added up for it -- the size of every
-  picture, the length of every timeline -- is worked out while painting, and
-  nothing is kept between two paintings. Two paintings of one document do the
-  same arithmetic twice, on purpose: a picture is a few hundred pixels and
-  the work is over in less than a frame, so nothing is cached before a
-  measurement says a cache is needed.
-- **`Frame`** is the caller's: a rectangle of pixels the caller allocates and
-  hands to a document to be painted into. The crate never makes a frame the
-  caller did not ask for.
+  documents it depends on, the name of one rendering, and the frame that
+  comes back. Everything that has to be added up for it is worked out while
+  painting, and nothing is kept between two paintings. Two paintings of one
+  document do the same arithmetic twice, on purpose: a picture is a few
+  hundred pixels and the work is over in less than a frame, so nothing is
+  cached before a measurement says a cache is needed.
+- **A painting is of a still picture.** This RFC settles the shape of one
+  frame, drawn once: the document, the rendering, and the pixels. What a
+  picture that lasts several turns does -- which turn to show, how a turn
+  passes, what `repeat` and `timescale` do to it -- is time, and time is
+  [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md).
+  A picture that is still is a picture whose length is one, so a still
+  painting is not a special case of a moving one: it is the same call.
+- **`Frame`** is what a painting makes: a rectangle of pixels the crate
+  allocates and hands back, sized to the rendering's picture. A caller that
+  wants one area of it keeps what it needs, and a caller that wants to draw
+  into its own buffer is
+  [20261128-rfc-the-form-of-a-drawn-frame](20261128-rfc-the-form-of-a-drawn-frame.md)'s
+  to argue for.
 - **A rendering** as a thing in a document -- a picture, the palettes that
   paint it, `timescale` and `repeat` -- is a member of a document and is read
   through it. Whether the crate hands one out as a value of its own is
@@ -89,14 +98,13 @@ A document is used in three stages, and each hands the next what it needs:
    require them to have been read. This is what a caller collects before it
    reads anything else, and it is also what an editor asks while a person
    types.
-3. **A name and a `Frame` to pixels.** The document, the documents it
-   depends on, the name of one rendering and a frame are given together, and
-   the frame is painted at a unit of that rendering's own length. What the
-   second and third steps would have kept is worked out here and thrown
-   away: every reference checked, every size and length added up. The crate
-   does not choose `main`: it lists the renderings it found and the caller
-   picks. The same unit gives the same pixels every time, and a frame may be
-   painted any number of times.
+3. **A name to pixels.** The document, the documents it depends on and the
+   name of one rendering are given together, and a frame comes back. What an
+   earlier step would have kept is worked out here and thrown away: every
+   reference checked, every size added up. The crate does not choose `main`:
+   it lists the renderings it found and the caller picks. The same document
+   gives the same pixels every time, and a frame may be asked for any number
+   of times.
 
 An editor is why the first stage stands alone: while a person types, the file
 being edited is checked without reading the others, and only a frame asks for
@@ -123,9 +131,8 @@ the error messages read.
   files are found when a frame is asked for.
 - A document that names a file that was not handed in is an error when a
   frame is asked for, and the error names the document it expected.
-- A drawn frame is the caller's to keep, and what is drawn is clipped to it:
-  a picture larger than the frame loses the part outside, and a smaller one
-  leaves the rest as it was.
+- A frame is as big as the drawing, and no bigger: there is no frame to
+  clip into, so nothing is cut off and nothing is left over.
 - Nothing is guessed: no rendering is picked by name, no colour is invented
   for a palette that sets none, and no default name is assumed.
 - Errors are reported, not warned about: a document is read entirely or not
@@ -197,6 +204,12 @@ noticing, where a type hierarchy is a change to every match arm.
 
 ## Open questions
 
+- Does a rendering say whether it is still or moving? A document does not,
+  today: a rendering names a picture, and the picture's length is one or it
+  is more. Whether that is enough -- for a caller, and for an editor that
+  should show which renderings move -- is
+  [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md),
+  since it is time either way.
 - How many stages are there? Three: a document is parsed, then says what it
   needs, then is painted with what it needs. Parsing is alone because an
   editor checks one file while it is typed; the second stage is alone

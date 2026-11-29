@@ -1,0 +1,54 @@
+# RFC: How time is asked for
+
+## Summary
+
+Settle how a caller gets the frame of a picture that lasts more than one
+turn. It is split off
+[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+because that RFC settles a still painting -- a document, a rendering and the
+pixels -- and a picture that moves raises questions a still one does not.
+
+## Motivation
+
+A document holds pictures of any length: a sprite lasts one turn, a timeline
+is as long as the turns it holds, and a composition is as long as the longest
+thing in it. So "the frame" is not one thing: the same rendering at two
+moments is two pictures. A caller drawing a screen has to say which moment
+it wants, and the shape of a still painting has no place to say it.
+
+The questions are entangled: a moment cannot be named before it is settled
+whether time is counted in turns or in seconds, and `repeat` decides whether
+a moment past the end means anything at all.
+
+## Design
+
+To be settled. The questions:
+
+- Is a moment named by the caller, or counted by the crate? A caller may
+  hand in the time passed since the last frame, or the crate may keep a
+  clock.
+- In what unit? A turn, as every length in the language is counted, or a
+  second, which is what `timescale` converts to.
+- What happens past the end? A rendering with `repeat` off that is asked for
+a moment past its length, and one with `repeat` on.
+- Does a still picture take the same call as a moving one, with nothing to
+  say about time, or does it have a shape of its own?
+- Is a rendering marked as still or moving at all? A document does not say:
+  a rendering names a picture, and the picture's length says whether it
+  moves. A caller that wants to know reads the length and finds it one.
+
+## Alternatives
+
+**Passing a moment to every painting**, so that a still frame and a moving
+one are one call. Rejected in
+[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md):
+a still picture has no moment to speak of, and a call with a parameter that
+is always the same is a call that is wrong for its commonest use.
+
+## Open questions
+
+- Should the language say that a rendering is still or moving, rather than
+  leaving it to be read from the length?
+- Does `repeat` belong to the rendering, or to whatever draws it?
+
+## Outcome
