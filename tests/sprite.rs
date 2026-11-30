@@ -1,0 +1,65 @@
+fn parse(text: &str) -> nojson::RawJsonOwned {
+    nojson::RawJsonOwned::parse(text).expect("the test document is valid JSON")
+}
+
+#[test]
+fn a_sprite_is_read_from_its_grid() {
+    let json = parse(r#"{"name": "cat", "pixels": ["⬛⬜", "⬜⬛"]}"#);
+    let sprite = utul::Sprite::try_from(json.value()).expect("the grid is valid");
+
+    assert_eq!(sprite.name.as_str(), "cat");
+    assert_eq!(sprite.pixels.width(), 2);
+    assert_eq!(sprite.pixels.height(), 2);
+    assert_eq!(
+        sprite.pixels.lines()[0].pixels(),
+        [utul::SpritePixel::Ink, utul::SpritePixel::Blank]
+    );
+    assert!(sprite.classes.is_empty());
+}
+
+#[test]
+fn a_cell_that_is_not_ink_or_blank_is_an_error() {
+    let json = parse(r#"{"name": "cat", "pixels": ["⬛x"]}"#);
+    let err = utul::Sprite::try_from(json.value()).expect_err("`x` is not a cell");
+
+    assert!(err.to_string().contains('x'), "{err}");
+}
+
+#[test]
+fn rows_of_different_lengths_are_an_error() {
+    let json = parse(r#"{"name": "cat", "pixels": ["⬛⬜", "⬛"]}"#);
+    let err = utul::Sprite::try_from(json.value()).expect_err("the rows differ in length");
+
+    assert!(err.to_string().contains('1'), "{err}");
+}
+
+#[test]
+fn an_empty_grid_is_allowed() {
+    let json = parse(r#"{"name": "cat", "pixels": []}"#);
+    let sprite = utul::Sprite::try_from(json.value()).expect("an empty grid is a sprite");
+
+    assert_eq!(sprite.pixels.width(), 0);
+    assert_eq!(sprite.pixels.height(), 0);
+}
+
+#[test]
+fn a_repeated_class_is_kept_once() {
+    let json = parse(r#"{"name": "cat", "classes": ["body", "body", "tail"], "pixels": ["⬛"]}"#);
+    let sprite = utul::Sprite::try_from(json.value()).expect("the classes are valid");
+
+    let classes: Vec<&str> = sprite
+        .classes
+        .iter()
+        .map(utul::ClassName::as_str)
+        .collect();
+    assert_eq!(classes, ["body", "tail"]);
+}
+
+#[test]
+fn a_sprite_is_written_back_as_it_was_read() {
+    let text = r#"{"name":"cat","pixels":["⬛⬜","⬜⬛"],"classes":["body"]}"#;
+    let json = parse(text);
+    let sprite = utul::Sprite::try_from(json.value()).expect("the grid is valid");
+
+    assert_eq!(nojson::json(|f| f.value(&sprite)).to_string(), text);
+}
