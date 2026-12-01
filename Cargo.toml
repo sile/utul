@@ -4,4 +4,4 @@ version = "0.0.1"
 edition = "2024"
 
 [dependencies]
-nojson = "0.3.15"
+nojson = "0.3.16"
