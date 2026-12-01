@@ -160,13 +160,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpritePixels {
 
 impl nojson::DisplayJson for SpritePixels {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        // todo: f.value(&self.0) demo ikesou
-        f.array(|f| {
-            for line in &self.0 {
-                f.element(line)?;
-            }
-            Ok(())
-        })
+        f.value(&self.0)
     }
 }
 
