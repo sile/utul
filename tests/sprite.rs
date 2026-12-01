@@ -52,6 +52,16 @@ fn a_repeated_class_is_kept_once() {
 }
 
 #[test]
+fn the_order_of_classes_carries_no_meaning() {
+    let one = parse(r#"{"name": "cat", "classes": ["body", "tail"], "pixels": ["⬛"]}"#);
+    let one = utul::Sprite::try_from(one.value()).expect("the classes are valid");
+    let other = parse(r#"{"name": "cat", "classes": ["tail", "body"], "pixels": ["⬛"]}"#);
+    let other = utul::Sprite::try_from(other.value()).expect("the classes are valid");
+
+    assert_eq!(one, other);
+}
+
+#[test]
 fn a_sprite_is_written_back_as_it_was_read() {
     let text = r#"{"name":"cat","classes":["body"],"pixels":["⬛⬜","⬜⬛"]}"#;
     let json = parse(text);

@@ -1,5 +1,7 @@
 //! A sprite: a grid of ink and blank cells.
 
+use std::collections::BTreeSet;
+
 use crate::ClassName;
 use crate::ItemName;
 
@@ -169,8 +171,8 @@ impl nojson::DisplayJson for SpritePixels {
 pub struct Sprite {
     /// The name the sprite is defined under.
     pub name: ItemName,
-    /// The classes the sprite carries, in the order written, without repeats.
-    pub classes: Vec<ClassName>,
+    /// The classes the sprite carries. The order carries no meaning.
+    pub classes: BTreeSet<ClassName>,
     /// The sprite's rows.
     pub pixels: SpritePixels,
 }
@@ -181,14 +183,10 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Sprite {
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
         let name = value.to_member("name")?.required()?.try_into()?;
 
-        let mut classes: Vec<ClassName> = Vec::new();
+        let mut classes = BTreeSet::new();
         if let Some(member) = value.to_member("classes")?.optional() {
             for class in member.to_array()? {
-                let class = ClassName::try_from(class)?;
-                // todo: unique wo torunara btreemap tokawo tukaubeki. or junjo wo iji suru nara senyou no kata wo teigi suruka
-                if !classes.contains(&class) {
-                    classes.push(class);
-                }
+                classes.insert(ClassName::try_from(class)?);
             }
         }
         let pixels = value.to_member("pixels")?.required()?.try_into()?;

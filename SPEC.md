@@ -101,7 +101,8 @@ Members:
 - `classes` (optional, default empty) — an array of strings. The language
   does not interpret them, except that a palette may match a sprite by them
   (see `palette`). A repeated class is ignored. Only a `sprite` has
-  `classes`; no other item does.
+  `classes`; no other item does. The order of classes carries no meaning;
+  a sprite that lists them in another order is the same sprite.
 
 Rules:
 
