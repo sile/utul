@@ -6,10 +6,9 @@ use crate::ItemName;
 /// One cell of a sprite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpritePixel {
-    // todo: colour -> color
-    /// `⬛`; a palette gives it its colour.
+    /// `⬛`; a palette gives it its color.
     Ink,
-    /// `⬜`; the palette decides its colour and whether it shows at all.
+    /// `⬜`; the palette decides its color and whether it shows at all.
     Blank,
 }
 
