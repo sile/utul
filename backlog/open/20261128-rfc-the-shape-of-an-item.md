@@ -54,6 +54,25 @@ pub enum Item {
 - What each struct holds is settled here too, one struct at a time; the
   questions still open are listed below.
 
+Two things learned from writing `Sprite`: a member with no order to it is
+held in a type that has no order, and a member with a rule to it keeps the
+rule in the type.
+
+A sprite's `classes` carry no meaning in any order -- a palette asks
+whether a sprite has a class, not where the class is listed -- so they are
+held in a `BTreeSet<ClassName>`, not a `Vec`. A `Vec` would let a caller
+build a `Sprite` by hand with a class twice, which the language says is the
+same as once; the set cannot.
+
+A sprite's rows must be the same length, and a name must not contain `@`.
+Both are held in private fields, made only by a `new` that returns `None`
+or through `TryFrom`, so that nothing -- neither the parser nor a caller
+building an item by hand -- can make one that breaks the rule.
+
+A member that is optional and empty is left out when the item is written
+back: a sprite with no `classes` is written without the member, so that a
+document read and written is the same text.
+
 Still to settle:
 
 - Are an item's members read as fields or through accessors?
