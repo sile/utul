@@ -36,8 +36,5 @@ fn a_class_name_is_read_and_written_back() {
     let class = utul::ClassName::try_from(value).expect("a string is a class name");
 
     assert_eq!(class.as_str(), "cat");
-    assert_eq!(
-        nojson::json(|f| f.value(&class)).to_string(),
-        r#""cat""#
-    );
+    assert_eq!(nojson::json(|f| f.value(&class)).to_string(), r#""cat""#);
 }

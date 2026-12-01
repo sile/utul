@@ -32,8 +32,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for ItemName {
 
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
         let name = value.to_unquoted_string_str()?;
-        Self::new(name.as_ref())
-            .ok_or_else(|| value.invalid("an item name must not contain `@`"))
+        Self::new(name.as_ref()).ok_or_else(|| value.invalid("an item name must not contain `@`"))
     }
 }
 

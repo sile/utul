@@ -47,17 +47,13 @@ fn a_repeated_class_is_kept_once() {
     let json = parse(r#"{"name": "cat", "classes": ["body", "body", "tail"], "pixels": ["⬛"]}"#);
     let sprite = utul::Sprite::try_from(json.value()).expect("the classes are valid");
 
-    let classes: Vec<&str> = sprite
-        .classes
-        .iter()
-        .map(utul::ClassName::as_str)
-        .collect();
+    let classes: Vec<&str> = sprite.classes.iter().map(utul::ClassName::as_str).collect();
     assert_eq!(classes, ["body", "tail"]);
 }
 
 #[test]
 fn a_sprite_is_written_back_as_it_was_read() {
-    let text = r#"{"name":"cat","pixels":["⬛⬜","⬜⬛"],"classes":["body"]}"#;
+    let text = r#"{"name":"cat","classes":["body"],"pixels":["⬛⬜","⬜⬛"]}"#;
     let json = parse(text);
     let sprite = utul::Sprite::try_from(json.value()).expect("the grid is valid");
 

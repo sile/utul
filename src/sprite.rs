@@ -6,6 +6,7 @@ use crate::ItemName;
 /// One cell of a sprite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpritePixel {
+    // todo: colour -> color
     /// `⬛`; a palette gives it its colour.
     Ink,
     /// `⬜`; the palette decides its colour and whether it shows at all.
@@ -147,6 +148,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpritePixels {
 
 impl nojson::DisplayJson for SpritePixels {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+        // todo: f.value(&self.0) demo ikesou
         f.array(|f| {
             for line in &self.0 {
                 f.element(line)?;
@@ -161,10 +163,10 @@ impl nojson::DisplayJson for SpritePixels {
 pub struct Sprite {
     /// The name the sprite is defined under.
     pub name: ItemName,
-    /// The sprite's rows.
-    pub pixels: SpritePixels,
     /// The classes the sprite carries, in the order written, without repeats.
     pub classes: Vec<ClassName>,
+    /// The sprite's rows.
+    pub pixels: SpritePixels,
 }
 
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Sprite {
@@ -172,20 +174,22 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Sprite {
 
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
         let name = value.to_member("name")?.required()?.try_into()?;
-        let pixels = value.to_member("pixels")?.required()?.try_into()?;
+
         let mut classes: Vec<ClassName> = Vec::new();
         if let Some(member) = value.to_member("classes")?.optional() {
             for class in member.to_array()? {
                 let class = ClassName::try_from(class)?;
+                // todo: unique wo torunara btreemap tokawo tukaubeki. or junjo wo iji suru nara senyou no kata wo teigi suruka
                 if !classes.contains(&class) {
                     classes.push(class);
                 }
             }
         }
+        let pixels = value.to_member("pixels")?.required()?.try_into()?;
         Ok(Self {
             name,
-            pixels,
             classes,
+            pixels,
         })
     }
 }
@@ -194,15 +198,17 @@ impl nojson::DisplayJson for Sprite {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
         f.object(|f| {
             f.member("name", &self.name)?;
-            f.member("pixels", &self.pixels)?;
+
             if !self.classes.is_empty() {
                 f.member("classes", &self.classes)?;
             }
+            f.member("pixels", &self.pixels)?;
             Ok(())
         })
     }
 }
 
+// todo: ueni idou subeki
 impl nojson::DisplayJson for SpriteLine {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
         let mut text = String::with_capacity(self.0.len());
