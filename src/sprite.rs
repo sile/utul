@@ -77,6 +77,19 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpriteLine {
     }
 }
 
+impl nojson::DisplayJson for SpriteLine {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+        let mut text = String::with_capacity(self.0.len());
+        for pixel in &self.0 {
+            text.push(match pixel {
+                SpritePixel::Ink => '⬛',
+                SpritePixel::Blank => '⬜',
+            });
+        }
+        f.value(text)
+    }
+}
+
 /// The rows of a sprite, top to bottom.
 ///
 /// Every row has the same length. An empty grid is a sprite 0 wide and 0
@@ -204,19 +217,5 @@ impl nojson::DisplayJson for Sprite {
             f.member("pixels", &self.pixels)?;
             Ok(())
         })
-    }
-}
-
-// todo: ueni idou subeki
-impl nojson::DisplayJson for SpriteLine {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        let mut text = String::with_capacity(self.0.len());
-        for pixel in &self.0 {
-            text.push(match pixel {
-                SpritePixel::Ink => '⬛',
-                SpritePixel::Blank => '⬜',
-            });
-        }
-        f.value(text)
     }
 }
