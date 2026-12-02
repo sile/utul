@@ -1,5 +1,4 @@
-//! A reference to an item, and the path a reference into another document
-//! carries.
+//! A reference to an item, and the path to the document it names.
 
 use std::path::Path;
 
@@ -11,9 +10,9 @@ use crate::ItemName;
 /// `.` or `..`: it only names a file under the directory the referring
 /// document is written in. Only `/` separates parts, whatever the platform.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ItemPath(String);
+pub struct DocumentPath(String);
 
-impl ItemPath {
+impl DocumentPath {
     /// Makes a path from `path`, or returns `None` if it is empty, starts
     /// with `/`, or has a part that is `.` or `..`.
     pub fn new<S>(path: S) -> Option<Self>
@@ -44,7 +43,7 @@ impl ItemPath {
     }
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for ItemPath {
+impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for DocumentPath {
     type Error = nojson::JsonParseError;
 
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
@@ -54,7 +53,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for ItemPath {
     }
 }
 
-impl nojson::DisplayJson for ItemPath {
+impl nojson::DisplayJson for DocumentPath {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
         f.value(self.as_str())
     }
@@ -70,7 +69,7 @@ pub enum ItemRef {
         /// The name in the other document.
         name: ItemName,
         /// The path to the other document.
-        path: ItemPath,
+        path: DocumentPath,
     },
 }
 
@@ -84,7 +83,7 @@ impl ItemRef {
     }
 
     /// The document the item is written in, or `None` if it is this one.
-    pub fn path(&self) -> Option<&ItemPath> {
+    pub fn path(&self) -> Option<&DocumentPath> {
         match self {
             Self::Local(_) => None,
             Self::Remote { path, .. } => Some(path),
@@ -113,7 +112,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for ItemRef {
             }
             Some((name, path)) => {
                 let name = ItemName::new(name).expect("the string was split at the first `@`");
-                let path = ItemPath::new(path).ok_or_else(|| {
+                let path = DocumentPath::new(path).ok_or_else(|| {
                     value.invalid("a path must be relative, and must not use `.` or `..`")
                 })?;
                 Ok(Self::Remote { name, path })

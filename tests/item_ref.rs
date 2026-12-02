@@ -60,7 +60,7 @@ fn a_reference_is_written_back_as_it_was_read() {
 
 #[test]
 fn a_path_is_a_path() {
-    let path = utul::ItemPath::new("a/b.json").expect("the path stays in place");
+    let path = utul::DocumentPath::new("a/b.json").expect("the path stays in place");
 
     assert_eq!(path.as_path(), std::path::Path::new("a/b.json"));
 }

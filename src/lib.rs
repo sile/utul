@@ -9,6 +9,6 @@ mod name;
 mod sprite;
 
 pub use frame::{Frame, Rgba};
-pub use item_ref::{ItemPath, ItemRef};
+pub use item_ref::{DocumentPath, ItemRef};
 pub use name::{ClassName, ItemName};
 pub use sprite::{Sprite, SpriteLine, SpritePixel, SpritePixels};

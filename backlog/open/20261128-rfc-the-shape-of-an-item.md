@@ -55,8 +55,8 @@ pub enum Item {
   questions still open are listed below.
 
 A reference is `utul::ItemRef`, an enum of two: `Local(ItemName)` for a name
-in the same document, and `Remote { name: ItemName, path: ItemPath }` for
-one in another. The path is an `utul::ItemPath`, not a `String`: it is
+in the same document, and `Remote { name: ItemName, path: DocumentPath }` for
+one in another. The path is an `utul::DocumentPath`, not a `String`: it is
 never empty, never starts with `/`, and none of its parts is `.` or `..`,
 so that no path walks out of the directory it is written in. Only `new` and
 `TryFrom` make one, so a caller building an item by hand cannot make a path
