@@ -54,6 +54,15 @@ pub enum Item {
 - What each struct holds is settled here too, one struct at a time; the
   questions still open are listed below.
 
+A reference is `utul::ItemRef`, an enum of two: `Local(ItemName)` for a name
+in the same document, and `Remote { name: ItemName, path: ItemPath }` for
+one in another. The path is an `utul::ItemPath`, not a `String`: it is
+never empty, never starts with `/`, and none of its parts is `.` or `..`,
+so that no path walks out of the directory it is written in. Only `new` and
+`TryFrom` make one, so a caller building an item by hand cannot make a path
+that breaks the rule either. A `String` would let the path in -- and the
+language would have to check it again, where it would rather be sure.
+
 Two things learned from writing `Sprite`: a member with no order to it is
 held in a type that has no order, and a member with a rule to it keeps the
 rule in the type.
@@ -76,8 +85,6 @@ document read and written is the same text.
 Still to settle:
 
 - Are an item's members read as fields or through accessors?
-- What does an editor see of a reference -- the name as written, or where it
-  leads?
 - Does an item carry the position in the source it was written at?
 - Does the version header get a type of its own, or is it outside the
   items? (`SPEC.md` says it is outside the namespace, so it is probably not
