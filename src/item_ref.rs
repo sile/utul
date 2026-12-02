@@ -1,0 +1,129 @@
+//! A reference to an item, and the path a reference into another document
+//! carries.
+
+use std::path::Path;
+
+use crate::ItemName;
+
+/// A path to another document.
+///
+/// A path is never empty, never starts with `/`, and none of its parts is
+/// `.` or `..`: it only names a file under the directory the referring
+/// document is written in. Only `/` separates parts, whatever the platform.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ItemPath(String);
+
+impl ItemPath {
+    /// Makes a path from `path`, or returns `None` if it is empty, starts
+    /// with `/`, or has a part that is `.` or `..`.
+    pub fn new<S>(path: S) -> Option<Self>
+    where
+        S: Into<String>,
+    {
+        let path = path.into();
+        if path.is_empty() || path.starts_with('/') {
+            return None;
+        }
+        if path
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+        {
+            return None;
+        }
+        Some(Self(path))
+    }
+
+    /// The path as written.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// The path as a `std::path::Path`.
+    pub fn as_path(&self) -> &Path {
+        Path::new(&self.0)
+    }
+}
+
+impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for ItemPath {
+    type Error = nojson::JsonParseError;
+
+    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+        let path = value.to_unquoted_string_str()?;
+        Self::new(path.as_ref())
+            .ok_or_else(|| value.invalid("a path must be relative, and must not use `.` or `..`"))
+    }
+}
+
+impl nojson::DisplayJson for ItemPath {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+        f.value(self.as_str())
+    }
+}
+
+/// Where an item is written: in this document, or in another.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum ItemRef {
+    /// A name in the same document.
+    Local(ItemName),
+    /// A name in another document.
+    Remote {
+        /// The name in the other document.
+        name: ItemName,
+        /// The path to the other document.
+        path: ItemPath,
+    },
+}
+
+impl ItemRef {
+    /// The name the item is written under, in its own document.
+    pub fn name(&self) -> &ItemName {
+        match self {
+            Self::Local(name) => name,
+            Self::Remote { name, .. } => name,
+        }
+    }
+
+    /// The document the item is written in, or `None` if it is this one.
+    pub fn path(&self) -> Option<&ItemPath> {
+        match self {
+            Self::Local(_) => None,
+            Self::Remote { path, .. } => Some(path),
+        }
+    }
+
+    /// The reference as written.
+    pub fn as_str(&self) -> String {
+        match self {
+            Self::Local(name) => name.as_str().to_owned(),
+            Self::Remote { name, path } => format!("{}@{}", name.as_str(), path.as_str()),
+        }
+    }
+}
+
+impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for ItemRef {
+    type Error = nojson::JsonParseError;
+
+    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+        let text = value.to_unquoted_string_str()?;
+        match text.split_once('@') {
+            None => {
+                let name =
+                    ItemName::new(text.as_ref()).expect("a string without `@` is an item name");
+                Ok(Self::Local(name))
+            }
+            Some((name, path)) => {
+                let name = ItemName::new(name).expect("the string was split at the first `@`");
+                let path = ItemPath::new(path).ok_or_else(|| {
+                    value.invalid("a path must be relative, and must not use `.` or `..`")
+                })?;
+                Ok(Self::Remote { name, path })
+            }
+        }
+    }
+}
+
+impl nojson::DisplayJson for ItemRef {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+        f.value(self.as_str())
+    }
+}
