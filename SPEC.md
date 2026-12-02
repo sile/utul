@@ -62,7 +62,7 @@ after the name:
 
 ```json
 {"type": "composition", "name": "scene", "width": 16, "height": 16,
- "items": [{"item": "grass@common.json"}]}
+ "placements": [{"item": "grass@common.json"}]}
 ```
 
 Rules:
@@ -123,7 +123,7 @@ Several pictures overlaid in space into one picture.
 
 ```json
 {"type": "composition", "name": "cat", "width": 16, "height": 16,
- "items": [
+ "placements": [
    {"item": "cat-body"},
    {"item": "cat-tail", "x": 3, "y": 2}
  ]}
@@ -133,9 +133,10 @@ Members:
 
 - `name` (required) — a string; how the composition is referred to.
 - `width`, `height` (required) — the size of the canvas, in cells.
-- `items` (optional, default empty) — the pictures overlaid, in order.
+- `placements` (required) — the pictures overlaid, in order. It may be an
+  empty array, and is still written when it is.
 
-Each element of `items` is an object:
+Each element of `placements` is an object:
 
 - `item` (required) — the name of the picture to place.
 - `x`, `y` (optional, default 0) — where to place it, in cells, measured from
@@ -452,7 +453,7 @@ palette paints red first and dark after it, so the tail ends up dark.
   {"type": "sprite", "name": "body", "pixels": ["⬛⬛", "⬛⬛", "⬛⬛"]},
   {"type": "tint", "name": "dark", "item": "tail"},
   {"type": "composition", "name": "cat-shape", "width": 2, "height": 5,
-   "items": [
+   "placements": [
      {"item": "body"},
      {"item": "dark", "y": 3}
    ]},

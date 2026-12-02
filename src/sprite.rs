@@ -183,12 +183,10 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Sprite {
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
         let name = value.to_member("name")?.required()?.try_into()?;
 
-        let mut classes = BTreeSet::new();
-        if let Some(member) = value.to_member("classes")?.optional() {
-            for class in member.to_array()? {
-                classes.insert(ClassName::try_from(class)?);
-            }
-        }
+        let classes: BTreeSet<ClassName> = match value.to_member("classes")?.optional() {
+            Some(member) => member.try_into()?,
+            None => BTreeSet::new(),
+        };
         let pixels = value.to_member("pixels")?.required()?.try_into()?;
         Ok(Self {
             name,
