@@ -10,6 +10,7 @@ mod item_ref;
 mod json;
 mod name;
 mod sprite;
+mod tilemap;
 mod transformation;
 
 pub use alias::Alias;
@@ -19,4 +20,5 @@ pub use item_ref::{DocumentPath, ItemRef};
 pub use json::check_members;
 pub use name::{ClassName, ItemName};
 pub use sprite::{Sprite, SpriteLine, SpritePixel, SpritePixels};
+pub use tilemap::{TileLine, TileLines, Tilemap};
 pub use transformation::{Clip, Op, Transformation};
