@@ -11,6 +11,7 @@ mod json;
 mod name;
 mod sprite;
 mod tilemap;
+mod timeline;
 mod transformation;
 
 pub use alias::Alias;
@@ -21,4 +22,5 @@ pub use json::check_members;
 pub use name::{ClassName, ItemName};
 pub use sprite::{Sprite, SpriteLine, SpritePixel, SpritePixels};
 pub use tilemap::{TileLine, TileLines, Tilemap};
+pub use timeline::{Timeline, TimelineFrame};
 pub use transformation::{Clip, Op, Transformation};
