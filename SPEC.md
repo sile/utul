@@ -200,7 +200,8 @@ Rules:
 {"op": "clip", "x": 0, "y": 0, "width": 2, "height": 1}
 ```
 
-Keeps the rectangle of the picture and nothing else.
+Grabs a rectangle of the picture, with the picture's top-left corner at
+`(0, 0)`.
 
 - `x`, `y` (required) — the top-left corner of the rectangle, in cells;
   neither may be negative.
@@ -209,9 +210,12 @@ Keeps the rectangle of the picture and nothing else.
 
 Rules:
 
-- The rectangle must lie within the picture: `x + width` must not exceed the
-  picture's width, and `y + height` its height. Going outside is an error.
-- The result is `width` by `height`.
+- The result is `width` by `height`, whatever the picture's size.
+- A part of the rectangle that lies outside the picture is blank: nothing is
+  drawn there. So a rectangle larger than the picture pads it, and one that
+  starts past its edge is a blank picture of the rectangle's size.
+- `x` and `y` cannot be negative, so the rectangle never reaches left of or
+  above the picture.
 
 
 ## `alias`
