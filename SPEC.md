@@ -203,8 +203,9 @@ Rules:
 Grabs a rectangle of the picture, with the picture's top-left corner at
 `(0, 0)`.
 
-- `x`, `y` (required) — the top-left corner of the rectangle, in cells;
-  neither may be negative.
+- `x`, `y` (required) — the top-left corner of the rectangle, in cells.
+  Either may be **negative**, which puts the corner left of or above the
+  picture.
 - `width`, `height` (required) — the size of the rectangle in cells; either
   may be 0.
 
@@ -212,10 +213,9 @@ Rules:
 
 - The result is `width` by `height`, whatever the picture's size.
 - A part of the rectangle that lies outside the picture is blank: nothing is
-  drawn there. So a rectangle larger than the picture pads it, and one that
-  starts past its edge is a blank picture of the rectangle's size.
-- `x` and `y` cannot be negative, so the rectangle never reaches left of or
-  above the picture.
+  drawn there. So a rectangle larger than the picture pads it, one that
+  starts past its edge is a blank picture of the rectangle's size, and a
+  negative corner is the same by the other side.
 
 
 ## `alias`
