@@ -12,9 +12,9 @@ fn a_timeline_shows_pictures_one_after_another() {
     assert_eq!(timeline.name.as_str(), "walk");
     assert_eq!(timeline.frames.len(), 2);
     assert_eq!(timeline.frames[0].item.name().as_str(), "walk-1");
-    assert_eq!(timeline.frames[0].start, 0);
-    assert_eq!(timeline.frames[0].duration, 2);
-    assert_eq!(timeline.frames[1].duration, 1);
+    assert_eq!(timeline.frames[0].start, utul::Ticks::new(0));
+    assert_eq!(timeline.frames[0].duration, utul::Ticks::new(2));
+    assert_eq!(timeline.frames[1].duration, utul::Ticks::new(1));
 }
 
 #[test]
@@ -23,8 +23,8 @@ fn start_and_duration_may_be_written_out() {
         parse(r#"{"name": "walk", "frames": [{"item": "idle", "start": 1, "duration": 0}]}"#);
     let timeline = utul::Timeline::try_from(json.value()).expect("the timeline is valid");
 
-    assert_eq!(timeline.frames[0].start, 1);
-    assert_eq!(timeline.frames[0].duration, 0);
+    assert_eq!(timeline.frames[0].start.get(), 1);
+    assert_eq!(timeline.frames[0].duration.get(), 0);
 }
 
 #[test]

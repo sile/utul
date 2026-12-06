@@ -2,17 +2,17 @@
 
 use crate::ItemName;
 use crate::ItemRef;
+use crate::Ticks;
 
 /// One picture a timeline shows, and when.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TimelineFrame {
     /// The picture to show.
     pub item: ItemRef,
-    /// Where in the picture playback begins, in units. It is lower than the
-    /// length of the picture.
-    pub start: u32,
-    /// How long the picture is shown, in units. May be 0.
-    pub duration: u32,
+    /// Where in the picture playback begins. It is lower than the picture.
+    pub start: Ticks,
+    /// How long the picture is shown. May be 0.
+    pub duration: Ticks,
 }
 
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for TimelineFrame {
@@ -24,11 +24,11 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for TimelineFrame {
             item: value.to_member("item")?.required()?.try_into()?,
             start: match value.to_member("start")?.optional() {
                 Some(start) => start.try_into()?,
-                None => 0,
+                None => Ticks::new(0),
             },
             duration: match value.to_member("duration")?.optional() {
                 Some(duration) => duration.try_into()?,
-                None => 1,
+                None => Ticks::new(1),
             },
         })
     }
@@ -38,10 +38,10 @@ impl nojson::DisplayJson for TimelineFrame {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
         f.object(|f| {
             f.member("item", &self.item)?;
-            if self.start != 0 {
+            if self.start.get() != 0 {
                 f.member("start", self.start)?;
             }
-            if self.duration != 1 {
+            if self.duration.get() != 1 {
                 f.member("duration", self.duration)?;
             }
             Ok(())
