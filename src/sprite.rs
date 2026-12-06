@@ -181,6 +181,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Sprite {
     type Error = nojson::JsonParseError;
 
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+        crate::check_members(value, &["type", "name", "classes", "pixels"])?;
         let name = value.to_member("name")?.required()?.try_into()?;
 
         let classes: BTreeSet<ClassName> = match value.to_member("classes")?.optional() {

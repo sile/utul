@@ -48,6 +48,21 @@ fn a_negative_size_is_an_error() {
 }
 
 #[test]
+fn a_composition_may_not_hold_a_member_it_does_not_define() {
+    let json =
+        parse(r#"{"name": "cat", "width": 2, "height": 2, "placements": [], "classes": []}"#);
+    utul::Composition::try_from(json.value()).expect_err("a composition has no `classes`");
+}
+
+#[test]
+fn a_placement_may_not_hold_a_member_it_does_not_define() {
+    let json = parse(
+        r#"{"name": "cat", "width": 2, "height": 2, "placements": [{"item": "tail", "z": 1}]}"#,
+    );
+    utul::Composition::try_from(json.value()).expect_err("a placement has no `z`");
+}
+
+#[test]
 fn a_composition_is_written_back_as_it_was_read() {
     let text = r#"{"name":"cat","width":16,"height":8,"placements":[{"item":"body"},{"item":"tail","x":-2,"y":3}]}"#;
     let json = parse(text);

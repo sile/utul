@@ -39,6 +39,18 @@ fn an_alias_name_may_not_hold_an_at() {
 }
 
 #[test]
+fn an_alias_has_no_classes() {
+    let json = parse(r#"{"name": "g", "item": "grass", "classes": ["body"]}"#);
+    utul::Alias::try_from(json.value()).expect_err("an alias does not define classes");
+}
+
+#[test]
+fn an_alias_may_not_be_written_twice() {
+    let json = parse(r#"{"name": "g", "item": "grass", "item": "reed"}"#);
+    utul::Alias::try_from(json.value()).expect_err("`item` is written twice");
+}
+
+#[test]
 fn an_alias_is_written_back_as_it_was_read() {
     for text in [
         r#"{"name":"g","item":"grass"}"#,

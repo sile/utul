@@ -21,7 +21,10 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Op {
             .required()?
             .to_unquoted_string_str()?;
         match op.as_ref() {
-            "clip" => Ok(Self::Clip(Clip::try_from(value)?)),
+            "clip" => {
+                crate::check_members(value, &["op", "x", "y", "width", "height"])?;
+                Ok(Self::Clip(Clip::try_from(value)?))
+            }
             _ => Err(value.invalid(format!("`{op}` is not an operation"))),
         }
     }
@@ -92,6 +95,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Transformation 
     type Error = nojson::JsonParseError;
 
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+        crate::check_members(value, &["type", "name", "item", "ops"])?;
         Ok(Self {
             name: value.to_member("name")?.required()?.try_into()?,
             item: value.to_member("item")?.required()?.try_into()?,

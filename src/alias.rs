@@ -20,6 +20,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Alias {
     type Error = nojson::JsonParseError;
 
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+        crate::check_members(value, &["type", "name", "item"])?;
         Ok(Self {
             name: value.to_member("name")?.required()?.try_into()?,
             item: value.to_member("item")?.required()?.try_into()?,

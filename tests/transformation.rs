@@ -71,6 +71,20 @@ fn a_negative_clip_corner_is_allowed() {
 }
 
 #[test]
+fn a_clip_may_not_hold_a_member_it_does_not_define() {
+    let json = parse(
+        r#"{"name": "tail", "item": "cat-tail", "ops": [{"op": "clip", "x": 0, "y": 0, "width": 1, "height": 1, "angle": 90}]}"#,
+    );
+    utul::Transformation::try_from(json.value()).expect_err("a clip has no `angle`");
+}
+
+#[test]
+fn a_transformation_may_not_hold_a_member_it_does_not_define() {
+    let json = parse(r#"{"name": "tail", "item": "cat-tail", "ops": [], "classes": []}"#);
+    utul::Transformation::try_from(json.value()).expect_err("a transformation has no `classes`");
+}
+
+#[test]
 fn a_transformation_is_written_back_as_it_was_read() {
     let text = r#"{"name":"tail","item":"cat-tail","ops":[{"op":"clip","x":0,"y":0,"width":2,"height":1}]}"#;
     let json = parse(text);

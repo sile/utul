@@ -20,6 +20,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Placement {
     type Error = nojson::JsonParseError;
 
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+        crate::check_members(value, &["item", "x", "y"])?;
         let item = value.to_member("item")?.required()?.try_into()?;
         let x = match value.to_member("x")?.optional() {
             Some(member) => member.try_into()?,
@@ -66,6 +67,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Composition {
     type Error = nojson::JsonParseError;
 
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+        crate::check_members(value, &["type", "name", "width", "height", "placements"])?;
         let name = value.to_member("name")?.required()?.try_into()?;
         let width = value.to_member("width")?.required()?.try_into()?;
         let height = value.to_member("height")?.required()?.try_into()?;
