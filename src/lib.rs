@@ -3,6 +3,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod alias;
 mod composition;
 mod frame;
 mod item_ref;
@@ -10,6 +11,7 @@ mod name;
 mod sprite;
 mod transformation;
 
+pub use alias::Alias;
 pub use composition::{Composition, Placement};
 pub use frame::{Frame, Rgba};
 pub use item_ref::{DocumentPath, ItemRef};
