@@ -284,8 +284,9 @@ Rules:
 ## Time
 
 A picture says how long one turn of itself is, and nothing more. Whether it
-is drawn once and stopped, or drawn round and round, is said by the
-`rendering` that draws it (its `repeat`), not by the picture.
+is drawn once and stopped, or drawn round and round, is not part of the
+picture and not part of the `rendering` either: it is decided by whatever
+draws it, in what order it asks for turns.
 
 A picture that has no time of its own (a `sprite`, or a composition or
 `tilemap` built only from such pictures) counts as **1 unit** long.
@@ -477,7 +478,7 @@ A picture with the settings it is meant to be drawn with.
 
 ```json
 {"type": "rendering", "name": "main", "item": "scene",
- "palettes": ["warm"], "timescale": 8, "repeat": true}
+ "palettes": ["warm"], "timescale": 8}
 ```
 
 Members:
@@ -490,11 +491,6 @@ Members:
   carry `@path`.
 - `timescale` (optional, default 8) — how many units make one second: one
   unit lasts `1 / timescale` seconds.
-- `repeat` (optional, default `false`) — whether to draw the picture over
-  and over. When `false`, one turn of the picture is drawn (as long as the
-  picture's length, see *Time*) and it stops there. When `true`, it starts
-  again from the beginning as it ends, until whatever draws it decides to
-  stop.
 
 Rules:
 

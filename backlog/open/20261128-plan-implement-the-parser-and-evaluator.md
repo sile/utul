@@ -72,8 +72,8 @@ picture.
 - [ ] the timeline's own looping inside a composition.
 - [ ] Draw a `tint`: every sprite in the subtree carries the mark, and nested
 tints carry all their marks.
-- [ ] Draw a `rendering`: its `palettes` joined into one painting order, its
-`timescale`, and `repeat` true and false.
+- [ ] Draw a `rendering`: its `palettes` joined into one painting order, and
+its `timescale`.
 - [ ] Test the crate from `tests/`: a valid document for every item and every
 op; a document per error in `SPEC.md`; the worked example of `tint` in
 `SPEC.md` drawn pixel by pixel; and a document that writes, reads and writes

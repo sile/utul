@@ -17,8 +17,12 @@ moments is two pictures. A caller drawing a screen has to say which moment
 it wants, and the shape of a still painting has no place to say it.
 
 The questions are entangled: a moment cannot be named before it is settled
-whether time is counted in turns or in seconds, and `repeat` decides whether
-a moment past the end means anything at all.
+whether time is counted in turns or in seconds, and what happens past the
+end decides whether a moment past the end means anything at all.
+
+Whether a picture is drawn once or round and round is settled outside the
+language: a rendering no longer says (see `SPEC.md`, *`rendering`*). So this
+RFC settles it as part of who holds the clock.
 
 ## Design
 
@@ -29,8 +33,9 @@ To be settled. The questions:
   clock.
 - In what unit? A turn, as every length in the language is counted, or a
   second, which is what `timescale` converts to.
-- What happens past the end? A rendering with `repeat` off that is asked for
-a moment past its length, and one with `repeat` on.
+- What happens past the end? A call that is asked for a moment past the
+  picture's length: is it an error, the last turn over and over, or a turn
+  counted around again?
 - Does a still picture take the same call as a moving one, with nothing to
   say about time, or does it have a shape of its own?
 - Is a rendering marked as still or moving at all? A document does not say:
@@ -53,6 +58,7 @@ is always the same is a call that is wrong for its commonest use.
 
 - Should the language say that a rendering is still or moving, rather than
   leaving it to be read from the length?
-- Does `repeat` belong to the rendering, or to whatever draws it?
+- Does drawing a picture round and round belong to the crate (a switch of
+  its own), or to whatever draws it? The language says neither.
 
 ## Outcome

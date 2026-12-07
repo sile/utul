@@ -59,7 +59,8 @@ first thing the tool has to do is argue with it.
 - **A painting is of a still picture.** This RFC settles the shape of one
   frame, drawn once: the document, the rendering, and the pixels. What a
   picture that lasts several turns does -- which turn to show, how a turn
-  passes, what `repeat` and `timescale` do to it -- is time, and time is
+  passes, what `timescale` does to it, and whether it goes round and round
+  -- is time, and time is
   [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md).
   A picture that is still is a picture whose length is one, so a still
   painting is not a special case of a moving one: it is the same call.
@@ -70,7 +71,7 @@ first thing the tool has to do is argue with it.
   [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)'s
   to argue for.
 - **A rendering** as a thing in a document -- a picture, the palettes that
-  paint it, `timescale` and `repeat` -- is a member of a document and is read
+  paint it, and `timescale` -- is a member of a document and is read
   through it. Whether the crate hands one out as a value of its own is
   [20261128-rfc-the-shape-of-an-item](20261128-rfc-the-shape-of-an-item.md),
   which settles what an editor reads and edits.
