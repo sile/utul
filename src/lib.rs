@@ -15,6 +15,7 @@ mod sprite;
 mod ticks;
 mod tilemap;
 mod timeline;
+mod tint;
 mod transformation;
 
 pub use alias::Alias;
@@ -29,4 +30,5 @@ pub use sprite::{Sprite, SpriteLine, SpritePixel, SpritePixels};
 pub use ticks::Ticks;
 pub use tilemap::{TileLine, TileLines, Tilemap};
 pub use timeline::{Timeline, TimelineFrame};
+pub use tint::Tint;
 pub use transformation::{Clip, Op, Transformation};

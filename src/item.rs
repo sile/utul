@@ -6,6 +6,7 @@ use crate::Palette;
 use crate::Sprite;
 use crate::Tilemap;
 use crate::Timeline;
+use crate::Tint;
 use crate::Transformation;
 
 /// One item of a document, whichever kind it is.
@@ -25,6 +26,8 @@ pub enum Item {
     Alias(Alias),
     /// `palette`: the colors the two kinds of cell take.
     Palette(Palette),
+    /// `tint`: marks the pictures under it as part of a color space.
+    Tint(Tint),
 }
 
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Item {
@@ -43,6 +46,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Item {
             "timeline" => Ok(Self::Timeline(value.try_into()?)),
             "alias" => Ok(Self::Alias(value.try_into()?)),
             "palette" => Ok(Self::Palette(value.try_into()?)),
+            "tint" => Ok(Self::Tint(value.try_into()?)),
             _ => Err(value.invalid(format!("`{kind}` is not an item type"))),
         }
     }
@@ -79,6 +83,10 @@ impl nojson::DisplayJson for Item {
                 Self::Palette(palette) => {
                     f.member("type", "palette")?;
                     palette.fmt_members(f)?;
+                }
+                Self::Tint(tint) => {
+                    f.member("type", "tint")?;
+                    tint.fmt_members(f)?;
                 }
             }
             Ok(())
