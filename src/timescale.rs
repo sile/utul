@@ -24,6 +24,11 @@ impl Timescale {
         Self(ticks_per_second)
     }
 
+    /// The timescale a `rendering` has when it does not say: 8.
+    pub const fn default_val() -> Self {
+        Self(NonZeroU16::new(8).expect("8 is not 0"))
+    }
+
     /// How many ticks make one second.
     pub const fn get(self) -> u16 {
         self.0.get()

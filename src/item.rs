@@ -3,6 +3,7 @@
 use crate::Alias;
 use crate::Composition;
 use crate::Palette;
+use crate::Rendering;
 use crate::Sprite;
 use crate::Tilemap;
 use crate::Timeline;
@@ -28,6 +29,8 @@ pub enum Item {
     Palette(Palette),
     /// `tint`: marks the pictures under it as part of a color space.
     Tint(Tint),
+    /// `rendering`: a picture with the settings it is drawn with.
+    Rendering(Rendering),
 }
 
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Item {
@@ -47,6 +50,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Item {
             "alias" => Ok(Self::Alias(value.try_into()?)),
             "palette" => Ok(Self::Palette(value.try_into()?)),
             "tint" => Ok(Self::Tint(value.try_into()?)),
+            "rendering" => Ok(Self::Rendering(value.try_into()?)),
             _ => Err(value.invalid(format!("`{kind}` is not an item type"))),
         }
     }
@@ -87,6 +91,10 @@ impl nojson::DisplayJson for Item {
                 Self::Tint(tint) => {
                     f.member("type", "tint")?;
                     tint.fmt_members(f)?;
+                }
+                Self::Rendering(rendering) => {
+                    f.member("type", "rendering")?;
+                    rendering.fmt_members(f)?;
                 }
             }
             Ok(())

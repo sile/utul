@@ -33,6 +33,11 @@ fn from_non_zero_takes_what_a_non_zero_holds() {
 }
 
 #[test]
+fn the_default_timescale_is_eight() {
+    assert_eq!(utul::Timescale::default_val().get(), 8);
+}
+
+#[test]
 fn a_negative_timescale_is_an_error() {
     let json = parse("-1");
     utul::Timescale::try_from(json.value()).expect_err("a timescale is not negative");
