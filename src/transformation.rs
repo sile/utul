@@ -104,13 +104,18 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Transformation 
     }
 }
 
+impl Transformation {
+    /// Writes the transformation's members into `f`.
+    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
+        f.member("name", &self.name)?;
+        f.member("item", &self.item)?;
+        f.member("ops", &self.ops)?;
+        Ok(())
+    }
+}
+
 impl nojson::DisplayJson for Transformation {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| {
-            f.member("name", &self.name)?;
-            f.member("item", &self.item)?;
-            f.member("ops", &self.ops)?;
-            Ok(())
-        })
+        f.object(|f| self.fmt_members(f))
     }
 }

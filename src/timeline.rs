@@ -70,12 +70,17 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Timeline {
     }
 }
 
+impl Timeline {
+    /// Writes the timeline's members into `f`.
+    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
+        f.member("name", &self.name)?;
+        f.member("frames", &self.frames)?;
+        Ok(())
+    }
+}
+
 impl nojson::DisplayJson for Timeline {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| {
-            f.member("name", &self.name)?;
-            f.member("frames", &self.frames)?;
-            Ok(())
-        })
+        f.object(|f| self.fmt_members(f))
     }
 }

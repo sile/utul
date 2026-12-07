@@ -28,12 +28,17 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Alias {
     }
 }
 
+impl Alias {
+    /// Writes the alias' members into `f`.
+    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
+        f.member("name", &self.name)?;
+        f.member("item", &self.item)?;
+        Ok(())
+    }
+}
+
 impl nojson::DisplayJson for Alias {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| {
-            f.member("name", &self.name)?;
-            f.member("item", &self.item)?;
-            Ok(())
-        })
+        f.object(|f| self.fmt_members(f))
     }
 }

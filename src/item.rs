@@ -1,0 +1,87 @@
+//! One item of a document.
+
+use crate::Alias;
+use crate::Composition;
+use crate::Palette;
+use crate::Sprite;
+use crate::Tilemap;
+use crate::Timeline;
+use crate::Transformation;
+
+/// One item of a document, whichever kind it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Item {
+    /// `sprite`: a grid of ink and blank cells.
+    Sprite(Sprite),
+    /// `composition`: several pictures placed on one canvas.
+    Composition(Composition),
+    /// `transformation`: a picture derived from another by operations.
+    Transformation(Transformation),
+    /// `tilemap`: pictures tiled on a grid.
+    Tilemap(Tilemap),
+    /// `timeline`: pictures shown one after another in time.
+    Timeline(Timeline),
+    /// `alias`: a second name for an item.
+    Alias(Alias),
+    /// `palette`: the colors the two kinds of cell take.
+    Palette(Palette),
+}
+
+impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Item {
+    type Error = nojson::JsonParseError;
+
+    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+        let kind = value
+            .to_member("type")?
+            .required()?
+            .to_unquoted_string_str()?;
+        match kind.as_ref() {
+            "sprite" => Ok(Self::Sprite(value.try_into()?)),
+            "composition" => Ok(Self::Composition(value.try_into()?)),
+            "transformation" => Ok(Self::Transformation(value.try_into()?)),
+            "tilemap" => Ok(Self::Tilemap(value.try_into()?)),
+            "timeline" => Ok(Self::Timeline(value.try_into()?)),
+            "alias" => Ok(Self::Alias(value.try_into()?)),
+            "palette" => Ok(Self::Palette(value.try_into()?)),
+            _ => Err(value.invalid(format!("`{kind}` is not an item type"))),
+        }
+    }
+}
+
+impl nojson::DisplayJson for Item {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+        f.object(|f| {
+            match self {
+                Self::Sprite(sprite) => {
+                    f.member("type", "sprite")?;
+                    sprite.fmt_members(f)?;
+                }
+                Self::Composition(composition) => {
+                    f.member("type", "composition")?;
+                    composition.fmt_members(f)?;
+                }
+                Self::Transformation(transformation) => {
+                    f.member("type", "transformation")?;
+                    transformation.fmt_members(f)?;
+                }
+                Self::Tilemap(tilemap) => {
+                    f.member("type", "tilemap")?;
+                    tilemap.fmt_members(f)?;
+                }
+                Self::Timeline(timeline) => {
+                    f.member("type", "timeline")?;
+                    timeline.fmt_members(f)?;
+                }
+                Self::Alias(alias) => {
+                    f.member("type", "alias")?;
+                    alias.fmt_members(f)?;
+                }
+                Self::Palette(palette) => {
+                    f.member("type", "palette")?;
+                    palette.fmt_members(f)?;
+                }
+            }
+            Ok(())
+        })
+    }
+}
