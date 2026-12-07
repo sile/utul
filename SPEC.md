@@ -355,8 +355,8 @@ What colours the two kinds of cell (ink and blank) take.
 ```json
 {"type": "palette", "name": "warm",
  "colors": [
-   {"tint": "red", "ink": "#c33"},
-   {"class": "body", "ink": "#f80", "blank": "#fff0"},
+   {"tint": "red", "ink": "#cc3333"},
+   {"class": "body", "ink": "#ff8800", "blank": "#ffffff00"},
    {"ink": "#000"}
  ]}
 ```
