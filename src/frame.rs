@@ -1,5 +1,8 @@
 //! A drawn frame and the pixels it holds.
 
+use std::fmt;
+use std::str::FromStr;
+
 /// One pixel, with its channels not premultiplied.
 ///
 /// A palette writes `#rrggbbaa` as these four channels unchanged, and
@@ -14,6 +17,50 @@ pub struct Rgba {
     pub b: u8,
     /// The alpha channel; `255` is opaque.
     pub a: u8,
+}
+
+impl FromStr for Rgba {
+    type Err = &'static str;
+
+    /// Reads `#rrggbb` or `#rrggbbaa`, either case.
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let digits = text.strip_prefix('#').ok_or("a color starts with `#`")?;
+        if !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err("a color is written in hex digits");
+        }
+        let channel = |at: usize| {
+            u8::from_str_radix(&digits[at..at + 2], 16).expect("the digits were checked")
+        };
+        match digits.len() {
+            6 => Ok(Self {
+                r: channel(0),
+                g: channel(2),
+                b: channel(4),
+                a: 255,
+            }),
+            8 => Ok(Self {
+                r: channel(0),
+                g: channel(2),
+                b: channel(4),
+                a: channel(6),
+            }),
+            _ => Err("a color has 6 or 8 hex digits"),
+        }
+    }
+}
+
+impl fmt::Display for Rgba {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.a == 255 {
+            write!(f, "#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
+        } else {
+            write!(
+                f,
+                "#{:02x}{:02x}{:02x}{:02x}",
+                self.r, self.g, self.b, self.a
+            )
+        }
+    }
 }
 
 /// A rectangle of pixels a painting produced.
