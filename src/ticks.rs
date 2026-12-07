@@ -18,6 +18,37 @@ impl Ticks {
     pub const fn get(self) -> u32 {
         self.0
     }
+
+    /// The least common multiple of two lengths, or `None` if it does not
+    /// fit in a tick count.
+    ///
+    /// A composition or a tilemap is as long as the LCM of the lengths of
+    /// its elements: that is how long one turn takes before every element
+    /// has been seen a whole number of times.
+    pub fn lcm(self, other: Self) -> Option<Self> {
+        if self.0 == 0 || other.0 == 0 {
+            return Some(Self(0));
+        }
+        let gcd = gcd(self.0, other.0);
+        self.0.checked_div(gcd)?.checked_mul(other.0).map(Self)
+    }
+
+    /// The least common multiple of many, or `None` if it does not fit in a
+    /// tick count.
+    ///
+    /// A count of 0 says nothing about how long a combination lasts, so it
+    /// is left out rather than making the answer 0. With nothing left the
+    /// answer is 1.
+    pub fn lcm_all<I: IntoIterator<Item = Self>>(iter: I) -> Option<Self> {
+        iter.into_iter()
+            .filter(|ticks| ticks.0 != 0)
+            .try_fold(Self(1), Self::lcm)
+    }
+}
+
+/// The greatest common divisor of two counts, neither of them 0.
+const fn gcd(a: u32, b: u32) -> u32 {
+    if b == 0 { a } else { gcd(b, a % b) }
 }
 
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Ticks {
