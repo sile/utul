@@ -5,6 +5,7 @@
 
 mod alias;
 mod composition;
+mod document;
 mod frame;
 mod item;
 mod item_ref;
@@ -22,6 +23,7 @@ mod transformation;
 
 pub use alias::Alias;
 pub use composition::{Composition, Placement};
+pub use document::{Document, DocumentError};
 pub use frame::{Frame, Rgba};
 pub use item::Item;
 pub use item_ref::{DocumentPath, ItemRef};
