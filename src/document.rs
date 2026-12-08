@@ -8,12 +8,20 @@ pub enum DocumentError {
     /// The text is not JSON, or a value in it breaks one of the language's
     /// rules.
     Json(nojson::JsonParseError),
+    /// Two items are written under the same name.
+    DuplicateName {
+        /// The name both items are written under.
+        name: crate::ItemName,
+    },
 }
 
 impl std::fmt::Display for DocumentError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Json(error) => write!(f, "{error}"),
+            Self::DuplicateName { name } => {
+                write!(f, "`{}` is the name of two items", name.as_str())
+            }
         }
     }
 }
@@ -22,6 +30,7 @@ impl std::error::Error for DocumentError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Json(error) => Some(error),
+            Self::DuplicateName { .. } => None,
         }
     }
 }
@@ -53,6 +62,14 @@ impl Document {
             .map(Item::try_from)
             .collect::<Result<Vec<_>, _>>()
             .map_err(DocumentError::Json)?;
+        let mut names = std::collections::BTreeSet::new();
+        for item in &items {
+            if !names.insert(item.name()) {
+                return Err(DocumentError::DuplicateName {
+                    name: item.name().clone(),
+                });
+            }
+        }
         Ok(Self { items })
     }
 

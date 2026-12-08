@@ -33,6 +33,26 @@ pub enum Item {
     Rendering(Rendering),
 }
 
+impl Item {
+    /// The name the item is written under.
+    ///
+    /// Every item has one, and the names of a document are shared: no two
+    /// items in one document have the same name.
+    pub fn name(&self) -> &crate::ItemName {
+        match self {
+            Self::Sprite(sprite) => &sprite.name,
+            Self::Composition(composition) => &composition.name,
+            Self::Transformation(transformation) => &transformation.name,
+            Self::Tilemap(tilemap) => &tilemap.name,
+            Self::Timeline(timeline) => &timeline.name,
+            Self::Alias(alias) => &alias.name,
+            Self::Palette(palette) => &palette.name,
+            Self::Tint(tint) => &tint.name,
+            Self::Rendering(rendering) => &rendering.name,
+        }
+    }
+}
+
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Item {
     type Error = nojson::JsonParseError;
 

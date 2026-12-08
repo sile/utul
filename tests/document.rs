@@ -29,6 +29,39 @@ fn with_header(items: &str) -> String {
 }
 
 #[test]
+fn a_name_is_the_name_of_only_one_item() {
+    let text = with_header(&format!("{},{}", sprite("cat"), sprite("cat")));
+    let err = utul::Document::parse(&text).expect_err("`cat` is written twice");
+
+    let utul::DocumentError::DuplicateName { name } = &err else {
+        panic!("the name is written twice: {err}")
+    };
+    assert_eq!(name.as_str(), "cat");
+}
+
+#[test]
+fn items_of_different_kinds_may_not_share_a_name() {
+    let text = with_header(&format!(
+        r#"{},{{"type":"alias","name":"cat","item":"cat"}}"#,
+        sprite("cat")
+    ));
+    let err = utul::Document::parse(&text).expect_err("`cat` is written twice");
+
+    let utul::DocumentError::DuplicateName { name } = &err else {
+        panic!("the name is written twice: {err}")
+    };
+    assert_eq!(name.as_str(), "cat");
+}
+
+#[test]
+fn items_may_hold_different_names() {
+    let text = with_header(&format!("{},{}", sprite("cat"), sprite("dog")));
+    let document = utul::Document::parse(&text).expect("each name is its own");
+
+    assert_eq!(document.items().len(), 2);
+}
+
+#[test]
 fn text_that_is_not_json_is_an_error() {
     let err = utul::Document::parse("[{").expect_err("the text is cut short");
 
@@ -60,7 +93,9 @@ fn an_item_that_is_not_valid_is_an_error() {
 fn an_error_says_where_it_is() {
     let text = format!("[{HEADER},\n  {{\"type\":\"nope\"}}\n]");
     let err = utul::Document::parse(&text).expect_err("no such type");
-    let utul::DocumentError::Json(json) = &err;
+    let utul::DocumentError::Json(json) = &err else {
+        panic!("a type that is not known is a JSON error: {err}")
+    };
 
     let (line, _) = json
         .get_line_and_column_numbers(&text)
