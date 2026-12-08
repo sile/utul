@@ -43,10 +43,13 @@ impl Document {
     /// documents reads the same way whether they exist or not.
     pub fn parse(text: &str) -> Result<Self, DocumentError> {
         let json = nojson::RawJson::parse(text).map_err(DocumentError::Json)?;
-        let items = json
-            .value()
-            .to_array()
-            .map_err(DocumentError::Json)?
+        let mut elements = json.value().to_array().map_err(DocumentError::Json)?;
+        let header = elements
+            .next()
+            .ok_or_else(|| json.value().invalid("a document starts with a header"))
+            .map_err(DocumentError::Json)?;
+        read_header(header).map_err(DocumentError::Json)?;
+        let items = elements
             .map(Item::try_from)
             .collect::<Result<Vec<_>, _>>()
             .map_err(DocumentError::Json)?;
@@ -57,4 +60,31 @@ impl Document {
     pub fn items(&self) -> &[Item] {
         &self.items
     }
+}
+
+/// The version this crate reads.
+const VERSION: &str = "0.1";
+
+/// Checks the first element of a document: an object holding `utul` and
+/// nothing else, whose value is the version this crate reads.
+fn read_header(value: nojson::RawJsonValue<'_, '_>) -> Result<(), nojson::JsonParseError> {
+    crate::check_members(value, &["utul"])?;
+    let version = value.to_member("utul")?.required()?;
+    let text = version.to_unquoted_string_str()?;
+    let text: &str = text.as_ref();
+    let (major, minor) = text
+        .split_once('.')
+        .ok_or_else(|| version.invalid("the version is `major.minor`"))?;
+    if !is_digits(major) || !is_digits(minor) {
+        return Err(version.invalid("the version is `major.minor`"));
+    }
+    if text != VERSION {
+        return Err(version.invalid(format!("this crate reads version {VERSION}")));
+    }
+    Ok(())
+}
+
+/// Whether `text` is a run of decimal digits, non-empty.
+fn is_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }

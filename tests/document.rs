@@ -1,10 +1,12 @@
+const HEADER: &str = r#"{"utul":"0.1"}"#;
+
 fn sprite(name: &str) -> String {
     format!(r#"{{"type":"sprite","name":"{name}","pixels":["⬛⬜"]}}"#)
 }
 
 #[test]
 fn a_document_is_read_into_its_items() {
-    let text = format!("[{},{}]", sprite("cat"), sprite("dog"));
+    let text = with_header(&format!("{},{}", sprite("cat"), sprite("dog")));
     let document = utul::Document::parse(&text).expect("the document is valid");
 
     assert_eq!(document.items().len(), 2);
@@ -15,10 +17,15 @@ fn a_document_is_read_into_its_items() {
 }
 
 #[test]
-fn a_document_with_no_items_is_read() {
-    let document = utul::Document::parse("[]").expect("an empty array is a document");
+fn a_document_of_only_a_header_is_read() {
+    let text = format!("[{HEADER}]");
+    let document = utul::Document::parse(&text).expect("a header alone is a document");
 
     assert!(document.items().is_empty());
+}
+
+fn with_header(items: &str) -> String {
+    format!("[{HEADER},{items}]")
 }
 
 #[test]
@@ -39,23 +46,91 @@ fn text_that_is_not_an_array_is_an_error() {
 
 #[test]
 fn an_item_that_is_not_valid_is_an_error() {
-    let err = utul::Document::parse(r#"[{"type":"sprite","name":"cat"}]"#)
-        .expect_err("a sprite has pixels");
+    let text = with_header(r#"{"type":"sprite","name":"cat"}"#);
+    let err = utul::Document::parse(&text).expect_err("a sprite has pixels");
 
     assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
 
-    let err = utul::Document::parse("[1]").expect_err("an item is an object");
+    let text = format!("[{HEADER},1]");
+    let err = utul::Document::parse(&text).expect_err("an item is an object");
     assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
 }
 
 #[test]
 fn an_error_says_where_it_is() {
-    let text = "[\n  {\"type\":\"nope\"}\n]";
-    let err = utul::Document::parse(text).expect_err("no such type");
+    let text = format!("[{HEADER},\n  {{\"type\":\"nope\"}}\n]");
+    let err = utul::Document::parse(&text).expect_err("no such type");
     let utul::DocumentError::Json(json) = &err;
 
     let (line, _) = json
-        .get_line_and_column_numbers(text)
+        .get_line_and_column_numbers(&text)
         .expect("the position is in the text");
     assert_eq!(line.get(), 2);
+}
+
+#[test]
+fn an_empty_document_is_an_error() {
+    let err = utul::Document::parse("[]").expect_err("a document starts with a header");
+
+    assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
+}
+
+#[test]
+fn a_document_without_a_header_is_an_error() {
+    let text = format!("[{}]", sprite("cat"));
+    let err = utul::Document::parse(&text).expect_err("a sprite is not a header");
+
+    assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
+}
+
+#[test]
+fn a_header_holds_utul_and_nothing_else() {
+    let text = r#"[{"utul":"0.1","type":"sprite"}]"#;
+    let err = utul::Document::parse(text).expect_err("a header holds only `utul`");
+
+    assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
+}
+
+#[test]
+fn a_header_must_hold_utul() {
+    let err = utul::Document::parse("[{}]").expect_err("a header holds `utul`");
+
+    assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
+}
+
+#[test]
+fn a_header_may_not_hold_utul_twice() {
+    let text = r#"[{"utul":"0.1","utul":"0.1"}]"#;
+    let err = utul::Document::parse(text).expect_err("`utul` is written twice");
+
+    assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
+}
+
+#[test]
+fn a_version_is_major_dot_minor() {
+    for version in ["0", "0.1.2", "0.1a", "0.", ".1", "", "0.a", "a.1"] {
+        let text = format!(r#"[{{"utul":"{version}"}}]"#);
+        let err = utul::Document::parse(&text).expect_err("not `major.minor`");
+        assert!(
+            matches!(err, utul::DocumentError::Json(_)),
+            "{version}: {err}"
+        );
+    }
+}
+
+#[test]
+fn a_version_this_crate_does_not_read_is_an_error() {
+    let text = r#"[{"utul":"0.2"}]"#;
+    let err = utul::Document::parse(text).expect_err("this crate reads 0.1");
+
+    assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
+}
+
+#[test]
+fn only_the_header_may_hold_utul() {
+    let text =
+        format!(r#"[{HEADER},{{"type":"sprite","name":"cat","pixels":["⬛"],"utul":"0.1"}}]"#);
+    let err = utul::Document::parse(&text).expect_err("`utul` is not allowed here");
+
+    assert!(matches!(err, utul::DocumentError::Json(_)), "{err}");
 }
