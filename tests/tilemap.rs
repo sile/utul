@@ -22,7 +22,7 @@ fn a_tile_may_name_an_item_of_another_document() {
     let tile = &tilemap.tiles.lines()[0].tiles()[0];
 
     assert_eq!(tile.name().as_str(), "grass");
-    assert_eq!(tile.path().expect("it is remote").as_str(), "common.json");
+    assert_eq!(tile.path().expect("it is external").as_str(), "common.json");
 }
 
 #[test]

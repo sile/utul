@@ -36,13 +36,17 @@ fn a_rendering_may_name_a_picture_and_palettes_of_another_document() {
     let rendering = utul::Rendering::try_from(json.value()).expect("the rendering is valid");
 
     assert_eq!(
-        rendering.item.path().expect("a remote reference").as_str(),
+        rendering
+            .item
+            .path()
+            .expect("an external reference")
+            .as_str(),
         "room.json"
     );
     assert_eq!(
         rendering.palettes[0]
             .path()
-            .expect("a remote reference")
+            .expect("an external reference")
             .as_str(),
         "light.json"
     );

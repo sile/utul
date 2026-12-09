@@ -65,7 +65,7 @@ pub enum ItemRef {
     /// A name in the same document.
     Local(ItemName),
     /// A name in another document.
-    Remote {
+    External {
         /// The name in the other document.
         name: ItemName,
         /// The path to the other document.
@@ -78,7 +78,7 @@ impl ItemRef {
     pub fn name(&self) -> &ItemName {
         match self {
             Self::Local(name) => name,
-            Self::Remote { name, .. } => name,
+            Self::External { name, .. } => name,
         }
     }
 
@@ -86,7 +86,7 @@ impl ItemRef {
     pub fn path(&self) -> Option<&DocumentPath> {
         match self {
             Self::Local(_) => None,
-            Self::Remote { path, .. } => Some(path),
+            Self::External { path, .. } => Some(path),
         }
     }
 
@@ -94,7 +94,7 @@ impl ItemRef {
     pub fn as_str(&self) -> String {
         match self {
             Self::Local(name) => name.as_str().to_owned(),
-            Self::Remote { name, path } => format!("{}@{}", name.as_str(), path.as_str()),
+            Self::External { name, path } => format!("{}@{}", name.as_str(), path.as_str()),
         }
     }
 }
@@ -115,7 +115,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for ItemRef {
                 let path = DocumentPath::new(path).ok_or_else(|| {
                     value.invalid("a path must be relative, and must not use `.` or `..`")
                 })?;
-                Ok(Self::Remote { name, path })
+                Ok(Self::External { name, path })
             }
         }
     }

@@ -34,7 +34,7 @@ fn a_frame_may_name_a_picture_of_another_document() {
     let item = &timeline.frames[0].item;
 
     assert_eq!(item.name().as_str(), "walk-1");
-    assert_eq!(item.path().expect("it is remote").as_str(), "common.json");
+    assert_eq!(item.path().expect("it is external").as_str(), "common.json");
 }
 
 #[test]

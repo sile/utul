@@ -12,12 +12,12 @@ fn a_local_reference_is_just_a_name() {
 }
 
 #[test]
-fn a_remote_reference_splits_at_the_first_at() {
+fn a_external_reference_splits_at_the_first_at() {
     let json = parse(r#""cat@a/b@c.json""#);
     let item = utul::ItemRef::try_from(json.value()).expect("the path may hold `@`");
 
     assert_eq!(item.name().as_str(), "cat");
-    assert_eq!(item.path().expect("it is remote").as_str(), "a/b@c.json");
+    assert_eq!(item.path().expect("it is external").as_str(), "a/b@c.json");
 }
 
 #[test]

@@ -19,7 +19,7 @@ fn an_alias_may_name_an_item_of_another_document() {
 
     assert_eq!(alias.item.name().as_str(), "grass");
     assert_eq!(
-        alias.item.path().expect("it is remote").as_str(),
+        alias.item.path().expect("it is external").as_str(),
         "common.json"
     );
 }

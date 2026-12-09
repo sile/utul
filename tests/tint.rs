@@ -20,7 +20,7 @@ fn a_tint_may_mark_a_picture_in_another_document() {
     let tint = utul::Tint::try_from(json.value()).expect("the reference is valid");
 
     assert_eq!(
-        tint.item.path().expect("a remote reference").as_str(),
+        tint.item.path().expect("an external reference").as_str(),
         "pets.json"
     );
 }

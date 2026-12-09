@@ -123,6 +123,10 @@ the error messages read.
 - A path is kept exactly as it was written. The crate does not read it as a
   path of the filesystem; it is a key that the caller and the crate agree
   on, so a caller may map it to a name of its own.
+- What is outside one document goes by **external** everywhere: an item in
+  another document is `ItemRef::External`, and the paths a document names
+  are its `external_paths`. One word for one idea, so a reader does not have
+  to work out that "external" and "remote" are the same thing.
 - Parsing does not depend on any other file, so a caller reads documents in
   whatever order it likes, and each one is checked on its own before anything
   is painted.
