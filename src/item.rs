@@ -10,6 +10,16 @@ use crate::Timeline;
 use crate::Tint;
 use crate::Transformation;
 
+/// Adds the path `item_ref` names, if it names another document.
+fn add_path<'a>(
+    item_ref: &'a crate::ItemRef,
+    paths: &mut std::collections::BTreeSet<&'a crate::DocumentPath>,
+) {
+    if let Some(path) = item_ref.path() {
+        paths.insert(path);
+    }
+}
+
 /// One item of a document, whichever kind it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Item {
@@ -34,6 +44,47 @@ pub enum Item {
 }
 
 impl Item {
+    /// Adds the paths this item refers to into `paths`.
+    ///
+    /// Only the documents are collected, once each: a name in this document
+    /// is not a path, and an item naming the same document twice adds it
+    /// once.
+    pub(crate) fn add_paths<'a>(
+        &'a self,
+        paths: &mut std::collections::BTreeSet<&'a crate::DocumentPath>,
+    ) {
+        match self {
+            Self::Sprite(_) => {}
+            Self::Composition(composition) => {
+                for placement in &composition.placements {
+                    add_path(&placement.item, paths);
+                }
+            }
+            Self::Transformation(transformation) => add_path(&transformation.item, paths),
+            Self::Tilemap(tilemap) => {
+                for line in tilemap.tiles.lines() {
+                    for tile in line.tiles() {
+                        add_path(tile, paths);
+                    }
+                }
+            }
+            Self::Timeline(timeline) => {
+                for frame in &timeline.frames {
+                    add_path(&frame.item, paths);
+                }
+            }
+            Self::Alias(alias) => add_path(&alias.item, paths),
+            Self::Palette(_) => {}
+            Self::Tint(tint) => add_path(&tint.item, paths),
+            Self::Rendering(rendering) => {
+                add_path(&rendering.item, paths);
+                for palette in &rendering.palettes {
+                    add_path(palette, paths);
+                }
+            }
+        }
+    }
+
     /// The name the item is written under.
     ///
     /// Every item has one, and the names of a document are shared: no two

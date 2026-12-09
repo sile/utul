@@ -62,6 +62,42 @@ fn items_may_hold_different_names() {
 }
 
 #[test]
+fn a_document_lists_the_documents_it_refers_to() {
+    let text = with_header(
+        r#"{"type":"tint","name":"red","item":"cat@pets.json"},
+        {"type":"transformation","name":"cut","item":"dog@pets.json","ops":[]},
+        {"type":"alias","name":"cat","item":"fox@wild.json"}"#,
+    );
+    let document = utul::Document::parse(&text).expect("the document is valid");
+
+    let paths: Vec<&str> = document
+        .external_paths()
+        .map(|path| path.as_str())
+        .collect();
+    assert_eq!(paths, ["pets.json", "wild.json"]);
+}
+
+#[test]
+fn a_document_that_refers_to_nothing_lists_no_document() {
+    let text = with_header(&sprite("cat"));
+    let document = utul::Document::parse(&text).expect("the document is valid");
+
+    assert_eq!(document.external_paths().count(), 0);
+}
+
+#[test]
+fn a_name_in_this_document_is_not_a_document() {
+    let text = with_header(&format!(
+        r#"{},
+        {{"type":"alias","name":"cat2","item":"cat"}}"#,
+        sprite("cat")
+    ));
+    let document = utul::Document::parse(&text).expect("the document is valid");
+
+    assert_eq!(document.external_paths().count(), 0);
+}
+
+#[test]
 fn text_that_is_not_json_is_an_error() {
     let err = utul::Document::parse("[{").expect_err("the text is cut short");
 

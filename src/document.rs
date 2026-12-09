@@ -77,6 +77,19 @@ impl Document {
     pub fn items(&self) -> &[Item] {
         &self.items
     }
+
+    /// The paths to the documents outside this one, once each, in order.
+    ///
+    /// A name in this document is not a path, and a path written in more than
+    /// one item is listed once. The documents themselves are not read: a path
+    /// is listed whether or not the file it names exists.
+    pub fn external_paths(&self) -> impl Iterator<Item = &crate::DocumentPath> {
+        let mut paths = std::collections::BTreeSet::new();
+        for item in &self.items {
+            item.add_paths(&mut paths);
+        }
+        paths.into_iter()
+    }
 }
 
 /// The version this crate reads.
