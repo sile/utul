@@ -9,10 +9,13 @@ tool:
 - `utul::Document::parse` takes the text of a document and returns it as items,
 or the errors below; what it returns can be written back as the same
 document.
-- A document that another document names with `name@path` is read through a
-function the caller supplies, so the library never touches the filesystem.
-Everything that `SPEC.md` calls an error is reported as an error, and nothing
-it allows is refused.
+- A document that another document names with `name@path` is read by the
+caller and handed in as a document, so the library never touches the
+filesystem. Everything that `SPEC.md` calls an error is reported as an error,
+and nothing it allows is refused.
+- The check of the whole -- the document, the documents it names, every name
+defined, every cycle refused, every size and length agreeing -- is a call of
+its own, and asking for a frame runs it too.
 - The pictures of a document have the size and the length (in units) the
 specification gives them, including the LCM rule for a combination.
 - `utul::frame` draws a `rendering` at a given time into a buffer of RGBA
@@ -45,13 +48,17 @@ why a name may not hold `@`.
 - [ ] Parse every item and every op: `sprite`, `composition`, `transformation`
 and `clip`, `alias`, `tilemap`, `timeline`, `palette`, `tint`, `rendering`.
 Each item type has the members and the validation of its section of `SPEC.md`.
-- [ ] Resolve names into references: `name@path` split at the first `@`, the
-namespace as written in the document, and every reference followed through
-`alias` chains with cycles reported as errors, in the form the API item
+- [ ] Resolve names into references: `name@path` split at the first `@` as
+`ItemRef::External`, the namespace of one document as written, and a lookup
+that follows `alias` chains. The check of the whole follows every reference
+through the documents it was given and reports a name that is not there and
+a cycle as errors, in the form the API item
 ([20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md))
 decides.
-- [ ] Read other documents: call the caller's reader for each path, cache a
-document read once, and report a document that reaches itself as an error.
+- [ ] Check the whole: take the document and the documents it names, find the
+path a reference names among them, report a path that was not handed in, and
+report a document that reaches itself. The frame step calls this same check
+before it draws.
 - [ ] Compute what a picture is: its size and its length for every item type,
 including the LCM of a composition and of a tilemap, the length-0 rule, and
 whether `start` is allowed on a picture in a timeline.

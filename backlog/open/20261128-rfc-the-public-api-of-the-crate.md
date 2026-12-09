@@ -90,8 +90,8 @@ A document is used in three stages, and each hands the next what it needs:
 1. **Text to `Document`.** The text of one file is read and checked for
    everything one file can show, and for nothing that needs a second file:
    the header, the JSON, the members of every item, unknown keys, the one
-   namespace and duplicate names, and the shape of `name@path`. A cycle among
-   the names of this one document is found here. Nothing else is asked for:
+   namespace and duplicate names, and the shape of `name@path`. Nothing else
+   is asked for:
    parsing takes the text and no other argument, so a document with `@path`
    parses the same way whether the other file exists or not.
 2. **`Document` to what it needs.** The document says which documents it
@@ -106,6 +106,22 @@ A document is used in three stages, and each hands the next what it needs:
    it lists the renderings it found and the caller picks. The same document
    gives the same pixels every time, and a frame may be asked for any number
    of times.
+
+A fourth thing stands beside the three, and not between them: **a check of
+the whole** -- a `Document` and the documents it depends on, put together and
+asked whether every name is defined, whether every pair of documents is free
+of a cycle, and whether every size and length agrees. It takes what a frame
+takes and gives back nothing but whether it holds, so it is what a tool asks
+when a person saves and what an editor asks once the files it is next to are
+known. It is a call of its own rather than a stage the growing steps must go
+through: parsing a document stays possible with the others missing, which is
+the case an editor lives in.
+
+Asking for a frame runs the same check and then paints. It is done twice on
+purpose: a frame may be asked for by a caller that never called the check,
+so the frame does not lean on a step somebody else was to have taken. What is
+repeated is arithmetic over a few hundred pixels, and a measurement, not a
+guess, is what would change this.
 
 An editor is why the first stage stands alone: while a person types, the file
 being edited is checked without reading the others, and only a frame asks for
@@ -132,10 +148,13 @@ the error messages read.
   is painted.
 - **A cycle through files is an error**, checked with the documents in hand:
   a document that, directly or through others, needs itself is rejected.
-  Cycles within one document are found at parse time; the ones that cross
-  files are found when a frame is asked for.
-- A document that names a file that was not handed in is an error when a
-  frame is asked for, and the error names the document it expected.
+  Every cycle, within one document or across files, is found by the check of
+  the whole, which is the first step that has all the documents to look at.
+  Parsing does not look for one, because a cycle may pass through a document
+  that parsing has not been handed.
+- A document that names a file that was not handed in is an error of the
+  check of the whole, so it is reported by the check itself and by a frame,
+  and the error names the document it expected.
 - A frame is as big as the drawing, and no bigger: there is no frame to
   clip into, so nothing is cut off and nothing is left over.
 - Nothing is guessed: no rendering is picked by name, no colour is invented
@@ -212,6 +231,14 @@ whoever reads the files is the one that knows it: a caller that wants the
 path on each document says so with a type of its own, `(path, document)` or a
 map from path to document.
 
+**A checked document as a type of its own**, `check` returning a value that
+is the only thing a painting takes, so that a caller cannot paint what was
+never checked. Rejected for now: it holds what the check found between two
+paintings, which this RFC decided against until a measurement asks for it,
+and it brings a lifetime where the documents it borrows outlive it. The
+check stays a call that gives back nothing but whether it holds; the same
+logic moves inside such a type if a measurement ever asks for it.
+
 **Telling errors apart at the type level**, a type per item, or a generic
 `DocumentError<T>`. Rejected while `0.1` is designed: every rule is still
 moving, and one error type that says where is rewritten without a caller
@@ -236,6 +263,18 @@ noticing, where a type hierarchy is a change to every match arm.
 - Does parsing take the documents it depends on? No: it takes only the text.
   A second argument would make parsing wait for other files, and an editor
   mid-typing would have nothing to show.
+- Is the check of the whole a stage between parsing and painting, or a call
+  of its own? A call of its own. A stage would be one a painting has to go
+  through, and painting already checks; keeping it apart lets a caller ask
+  for the check when a person saves, without asking for a frame.
+- Does a frame lean on the check having been called first? No: asking for a
+  frame runs the check itself and then paints, so a caller that never called
+  the check gets the same answer, and no failure is reachable by forgetting a
+  step.
+- Does parsing find a cycle among the names of one document? No: a document
+  this one refers to by path may be part of the same cycle, and parsing has
+  not been handed it. Every cycle is found by the check of the whole, which
+  is the first place with the documents to look at.
 - How is the set of documents handed to a painting? As documents, not text.
   Whether they are a map from path to document or a list with the path on
   each is left to
