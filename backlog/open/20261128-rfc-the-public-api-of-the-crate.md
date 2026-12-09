@@ -198,6 +198,16 @@ per tick reuses the buffer instead of allocating one per tick.
 file path. Rejected in Motivation: it decides what a path means for every
 caller, and a document may not be in a file at all.
 
+**A `Document` that knows its own path**, holding the path it was read from
+beside its items. Rejected: a document's text and the path it sits at change
+for different reasons -- the same text is written at one path and edited
+before it is saved at another -- so a document that holds both cannot be the
+one value an editor hands around while a person types. The path belongs to
+the edge between two documents, which is what a reference already says, and
+whoever reads the files is the one that knows it: a caller that wants the
+path on each document says so with a type of its own, `(path, document)` or a
+map from path to document.
+
 **Telling errors apart at the type level**, a type per item, or a generic
 `DocumentError<T>`. Rejected while `0.1` is designed: every rule is still
 moving, and one error type that says where is rewritten without a caller
@@ -230,6 +240,13 @@ noticing, where a type hierarchy is a change to every match arm.
 - Does `Document` own its text? No: the text is only needed at parse time,
   and keeping it would make a document a copy of the file rather than a table
   of items.
+- Does `Document` know the path it was read from? No: parsing takes the text
+  and nothing else, and a path is a name the caller and the crate agree on,
+  not something the items of a document hold. A reference already says the
+  path it reaches through, from the document that writes it, so no other
+  place is needed for it. A caller that wants a path kept beside a document
+  keeps the two together itself, which also lets an editor check a document
+  that has no path yet.
 - Is a rendering looked up by name, or held as a value? By name: a document
   may hold any number of them, so a caller names the one it wants, and the
   name is what the stages pass along.
