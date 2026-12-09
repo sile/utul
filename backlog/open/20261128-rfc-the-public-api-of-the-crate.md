@@ -271,13 +271,20 @@ noticing, where a type hierarchy is a change to every match arm.
   frame runs the check itself and then paints, so a caller that never called
   the check gets the same answer, and no failure is reachable by forgetting a
   step.
+- What does the check of the whole take, and does it need a path for the
+  document it checks? A document and the workspace it is put beside, and no
+  path: an editor checks the file a person is typing, which has no path yet
+  and is not added anywhere. A workspace is a value that keeps a promise
+  about what it holds, and checking is a question about a document, so a
+  workspace does not check documents of its own.
 - Does parsing find a cycle among the names of one document? No: a document
   this one refers to by path may be part of the same cycle, and parsing has
   not been handed it. Every cycle is found by the check of the whole, which
   is the first place with the documents to look at.
 - How is the set of documents handed to a painting? As documents, not text,
   and as a value of the crate's own rather than a collection of the
-  caller's: [20261209-rfc-the-set-of-documents](20261209-rfc-the-set-of-documents.md).
+  caller's: `Workspace`, in
+  [20261209-rfc-the-set-of-documents](20261209-rfc-the-set-of-documents.md).
 - Does `Document` own its text? No: the text is only needed at parse time,
   and keeping it would make a document a copy of the file rather than a table
   of items.
