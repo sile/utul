@@ -275,11 +275,9 @@ noticing, where a type hierarchy is a change to every match arm.
   this one refers to by path may be part of the same cycle, and parsing has
   not been handed it. Every cycle is found by the check of the whole, which
   is the first place with the documents to look at.
-- How is the set of documents handed to a painting? As documents, not text.
-  Whether they are a map from path to document or a list with the path on
-  each is left to
-  [20261128-rfc-the-shape-of-an-item](../closed/20261128-rfc-the-shape-of-an-item.md),
-  which is where a reference and the path it writes are settled.
+- How is the set of documents handed to a painting? As documents, not text,
+  and as a value of the crate's own rather than a collection of the
+  caller's: [20261209-rfc-the-set-of-documents](20261209-rfc-the-set-of-documents.md).
 - Does `Document` own its text? No: the text is only needed at parse time,
   and keeping it would make a document a copy of the file rather than a table
   of items.
