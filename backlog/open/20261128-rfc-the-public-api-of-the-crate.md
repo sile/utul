@@ -73,7 +73,7 @@ first thing the tool has to do is argue with it.
 - **A rendering** as a thing in a document -- a picture, the palettes that
   paint it, and `timescale` -- is a member of a document and is read
   through it. Whether the crate hands one out as a value of its own is
-  [20261128-rfc-the-shape-of-an-item](20261128-rfc-the-shape-of-an-item.md),
+  [20261128-rfc-the-shape-of-an-item](../closed/20261128-rfc-the-shape-of-an-item.md),
   which settles what an editor reads and edits.
 - **`DocumentError`** is every failure the crate reports, from the text to
   the drawing: what went wrong, and where -- a position in a source, the path
@@ -146,7 +146,7 @@ the error messages read.
   leaves its pixels as they are rather than guessing colours.
 - How a `Document` lets its items be read -- the shape of one item and the
   way it is looked up -- is
-  [20261128-rfc-the-shape-of-an-item](20261128-rfc-the-shape-of-an-item.md).
+  [20261128-rfc-the-shape-of-an-item](../closed/20261128-rfc-the-shape-of-an-item.md).
   An editor reads a document item by item, so a document is not opaque; what
   an item looks like is its own design, kept out of this one so that this one
   may speak of the parts and not their fields.
@@ -235,7 +235,7 @@ noticing, where a type hierarchy is a change to every match arm.
 - How is the set of documents handed to a painting? As documents, not text.
   Whether they are a map from path to document or a list with the path on
   each is left to
-  [20261128-rfc-the-shape-of-an-item](20261128-rfc-the-shape-of-an-item.md),
+  [20261128-rfc-the-shape-of-an-item](../closed/20261128-rfc-the-shape-of-an-item.md),
   which is where a reference and the path it writes are settled.
 - Does `Document` own its text? No: the text is only needed at parse time,
   and keeping it would make a document a copy of the file rather than a table

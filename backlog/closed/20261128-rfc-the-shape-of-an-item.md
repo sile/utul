@@ -8,7 +8,7 @@ and what a caller sees of it once it is. An editor reads a file item by item
 defined -- so a `Document` is not opaque.
 
 What an item is made of is kept out of
-[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+`20261128-rfc-the-public-api-of-the-crate`
 on purpose: that RFC settles which parts there are, this one settles the
 shape of the one part a caller reads directly.
 
@@ -82,13 +82,29 @@ A member that is optional and empty is left out when the item is written
 back: a sprite with no `classes` is written without the member, so that a
 document read and written is the same text.
 
-Still to settle:
+A member is read the way it is held. A member with no rule to it and no
+order to it -- a sprite's `name`, a composition's `width` -- is a `pub`
+field, so a caller builds the item it means without a call for each member.
+A member with a rule or with an order that does not belong in the written
+form keeps it in a private field behind a `new` or a `TryFrom`, which is
+what `SpritePixels` and `TilemapTiles` are: the accessor is the rule, and a
+field would let it be broken.
 
-- Are an item's members read as fields or through accessors?
-- Does an item carry the position in the source it was written at?
-- Does the version header get a type of its own, or is it outside the
-  items? (`SPEC.md` says it is outside the namespace, so it is probably not
-  an `Item` at all.)
+An item knows its own name. The name is a member every item holds, not only
+the key it is found under, so a caller holding an item can say what it is
+without keeping the key beside it.
+
+The version header is not an item. It is the first element of a document and
+nothing else: it belongs to no namespace and holds nothing but the version,
+so it gets no type of its own and no variant of `Item`. What a header is
+read as is settled where a document is read.
+
+An item does not carry the position in the source it was written at. The
+crate is not a text editor that keeps a position before and after an edit:
+a document is read whole or not at all, and a caller that draws or builds
+from items has no use for where one was written. A failure is reported where
+it happened -- the document, and the item as it was read -- so a position in
+an item would answer a question no caller of this shape asks.
 
 ## Alternatives
 
@@ -106,9 +122,34 @@ is the caller this shape is settled for.
 ## Open questions
 
 - How a `Document` hands its items out -- by name, by position, as one set,
-  and whether an item keeps the document a name came from -- is the public
-  API's question, not this RFC's.
-- Does an item know its own name, or is the name only the key it is found
-  under?
+  and whether an item keeps the document a name came from -- is
+  `20261128-rfc-the-public-api-of-the-crate`'s
+  question, not this RFC's: a document hands its items out in the order they
+  are written, and an item that names another document says so in its own
+  reference, so no item needs to keep the document a name came from.
 
 ## Outcome
+
+One enum, and a type of its own per item type. `utul::Item` is an enum with
+one variant per item type, not `#[non_exhaustive]`, and each variant holds
+that type's struct, re-exported at the crate root: `utul::Sprite`,
+`utul::Composition`, `utul::Rendering` and the rest. A caller writes
+`utul::Item::Sprite(sprite)` and matches on the kind it cares about, and a
+new kind is a compile error until it is handled.
+
+A reference is `utul::ItemRef`, either `Local(ItemName)` or
+`Remote { name: ItemName, path: DocumentPath }`, so a name that is not this
+document's cannot be written without a path, and a path cannot walk out of
+the directory it is written in.
+
+A member that has a rule or a hidden order keeps it in a private field
+behind a `new` or a `TryFrom`; a member with neither is a `pub` field. A
+sprite's `classes` are a `BTreeSet<ClassName>`, a sprite's rows and a
+tilemap's rows are private, and a name without `@` is made only by `new`.
+An optional member that is empty is left out when the item is written back,
+so a document read and written is the same text.
+
+An item knows its own name. The version header is not an item and gets no
+type of its own. An item does not carry the position in the source it was
+written at: the crate is not a text editor that keeps positions across an
+edit, and an error is reported where it happened.
