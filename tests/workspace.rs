@@ -1,0 +1,168 @@
+const HEADER: &str = r#"{"utul":"0.1"}"#;
+
+fn with_header(items: &str) -> String {
+    format!("[{HEADER},{items}]")
+}
+
+fn sprite(name: &str) -> String {
+    format!(r#"{{"type":"sprite","name":"{name}","pixels":["⬛⬜"]}}"#)
+}
+
+fn document(items: &str) -> utul::Document {
+    utul::Document::parse(&with_header(items)).expect("the document is valid")
+}
+
+fn path(path: &str) -> utul::DocumentPath {
+    utul::DocumentPath::new(path).expect("the path is relative")
+}
+
+#[test]
+fn an_empty_workspace_holds_nothing() {
+    let workspace = utul::Workspace::new();
+
+    assert!(workspace.get(&path("pets.json")).is_none());
+}
+
+#[test]
+fn a_document_is_added_at_a_path_and_read_back() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+
+    let document = workspace.get(&path("pets.json")).expect("it was added");
+    assert_eq!(document.items().len(), 1);
+    assert!(workspace.get(&path("wild.json")).is_none());
+}
+
+#[test]
+fn a_document_is_added_after_the_documents_it_names() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(
+            path("main.json"),
+            document(r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#),
+        )
+        .expect_err("`pets.json` is not there yet");
+
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("`pets.json` refers to nothing");
+    workspace
+        .add(
+            path("main.json"),
+            document(r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#),
+        )
+        .expect("`pets.json` is there now");
+    assert!(workspace.get(&path("main.json")).is_some());
+}
+
+#[test]
+fn a_document_that_is_refused_leaves_the_workspace_as_it_was() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(
+            path("main.json"),
+            document(r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#),
+        )
+        .expect_err("`pets.json` is not there yet");
+
+    assert!(workspace.get(&path("main.json")).is_none());
+}
+
+#[test]
+fn a_refused_add_names_every_missing_path_at_once() {
+    let mut workspace = utul::Workspace::new();
+    let err = workspace
+        .add(
+            path("main.json"),
+            document(
+                r#"{"type":"tint","name":"red","item":"cat@pets.json"},
+                {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
+            ),
+        )
+        .expect_err("neither document is there yet");
+
+    let utul::DocumentError::Missing { paths } = &err else {
+        panic!("the documents are missing: {err}")
+    };
+    let paths: Vec<&str> = paths.iter().map(|path| path.as_str()).collect();
+    assert_eq!(paths, ["pets.json", "wild.json"]);
+}
+
+#[test]
+fn a_path_holds_one_document() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+
+    let err = workspace
+        .add(path("pets.json"), document(&sprite("dog")))
+        .expect_err("`pets.json` is taken");
+
+    let utul::DocumentError::DuplicatePath { path: taken } = &err else {
+        panic!("the path is taken: {err}")
+    };
+    assert_eq!(taken.as_str(), "pets.json");
+    let utul::Item::Sprite(sprite) = &workspace.get(&path("pets.json")).unwrap().items()[0] else {
+        panic!("the item is a sprite")
+    };
+    assert_eq!(sprite.name.as_str(), "cat");
+}
+
+#[test]
+fn everything_a_document_names_is_missing_from_an_empty_workspace() {
+    let workspace = utul::Workspace::new();
+    let document = document(
+        r#"{"type":"tint","name":"red","item":"cat@pets.json"},
+        {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
+    );
+
+    let paths: Vec<&str> = document
+        .missing_external_paths(&workspace)
+        .map(|path| path.as_str())
+        .collect();
+    assert_eq!(paths, ["pets.json", "wild.json"]);
+}
+
+#[test]
+fn a_document_the_workspace_holds_is_not_missing() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+    let document = document(
+        r#"{"type":"tint","name":"red","item":"cat@pets.json"},
+        {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
+    );
+
+    let paths: Vec<&str> = document
+        .missing_external_paths(&workspace)
+        .map(|path| path.as_str())
+        .collect();
+    assert_eq!(paths, ["wild.json"]);
+}
+
+#[test]
+fn a_document_with_everything_it_names_is_missing_nothing() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+    let document = document(r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#);
+
+    assert_eq!(document.missing_external_paths(&workspace).count(), 0);
+}
+
+#[test]
+fn a_name_in_this_document_is_never_missing() {
+    let workspace = utul::Workspace::new();
+    let document = document(&format!(
+        r#"{},
+        {{"type":"alias","name":"cat2","item":"cat"}}"#,
+        sprite("cat")
+    ));
+
+    assert_eq!(document.missing_external_paths(&workspace).count(), 0);
+}

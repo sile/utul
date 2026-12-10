@@ -2,7 +2,7 @@
 
 use crate::Item;
 
-/// Why a document could not be read.
+/// Why the crate refused a document.
 #[derive(Debug)]
 pub enum DocumentError {
     /// The text is not JSON, or a value in it breaks one of the language's
@@ -13,6 +13,16 @@ pub enum DocumentError {
         /// The name both items are written under.
         name: crate::ItemName,
     },
+    /// Documents named by a document are not in the workspace yet.
+    Missing {
+        /// The paths that are not in the workspace, once each, in order.
+        paths: Vec<crate::DocumentPath>,
+    },
+    /// A document was added at a path the workspace already holds.
+    DuplicatePath {
+        /// The path the workspace already holds a document at.
+        path: crate::DocumentPath,
+    },
 }
 
 impl std::fmt::Display for DocumentError {
@@ -22,6 +32,17 @@ impl std::fmt::Display for DocumentError {
             Self::DuplicateName { name } => {
                 write!(f, "`{}` is the name of two items", name.as_str())
             }
+            Self::Missing { paths } => {
+                write!(f, "the workspace does not hold")?;
+                for (index, path) in paths.iter().enumerate() {
+                    let separator = if index == 0 { " " } else { ", " };
+                    write!(f, "{separator}`{}`", path.as_str())?;
+                }
+                Ok(())
+            }
+            Self::DuplicatePath { path } => {
+                write!(f, "the workspace already holds `{}`", path.as_str())
+            }
         }
     }
 }
@@ -30,7 +51,7 @@ impl std::error::Error for DocumentError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Json(error) => Some(error),
-            Self::DuplicateName { .. } => None,
+            Self::DuplicateName { .. } | Self::Missing { .. } | Self::DuplicatePath { .. } => None,
         }
     }
 }
@@ -89,6 +110,18 @@ impl Document {
             item.add_paths(&mut paths);
         }
         paths.into_iter()
+    }
+
+    /// The paths this document names that `workspace` does not hold.
+    ///
+    /// The paths are the ones [`external_paths`](Self::external_paths)
+    /// gives, minus the ones the workspace has a document for.
+    pub fn missing_external_paths<'a>(
+        &'a self,
+        workspace: &'a crate::Workspace,
+    ) -> impl Iterator<Item = &'a crate::DocumentPath> + 'a {
+        self.external_paths()
+            .filter(move |path| workspace.get(path).is_none())
     }
 }
 
