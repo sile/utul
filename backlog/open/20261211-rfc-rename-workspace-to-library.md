@@ -1,0 +1,68 @@
+# RFC: Rename `Workspace` to `Library`
+
+## Summary
+
+Rename the type that holds the documents one document names from `Workspace`
+to `Library`. Nothing else changes: the methods, their signatures and the
+check they run stay as they are, and the file `src/workspace.rs` moves to
+`src/library.rs`.
+
+## Motivation
+
+The word *workspace* suggests the whole of somebody's work in progress: the
+files an editor has open, drafts, the state between two saves. Today's type
+holds none of that. It holds documents that have already been read, complete
+and checked, and its only job is to answer "is there a document at this path".
+A reader who meets `Workspace` in a signature will expect the first meaning
+and find the second, and the crate's own documentation then has to spend a
+sentence saying what the type is not.
+
+A concrete case: an editor wants to hold a document the user is halfway
+through typing, which parses and fails, beside the documents it names. What
+that editor needs is a place for documents that could not be read and for an
+error beside each; a `Document` cannot be made without parsing well, so the
+editor keeps that itself, and hands the `Library` only what was read. Calling
+the second one a workspace is what makes a reader think it can hold the
+first.
+
+The word *library* says a collection of what can be consulted, one by one,
+by name, and nothing about how it was made.
+
+## Design
+
+- `struct Library` replaces `struct Workspace`, and `src/library.rs`
+  replaces `src/workspace.rs`.
+- `Library::new()`, `Library::add(path, document) -> Result<(), DocumentError>`,
+  and `Library::get(&path) -> Option<&Document>` keep their signatures, their
+  behavior and the all-or-nothing rule of `add`.
+- `Document::missing_external_paths` takes a `&Library`, and
+  `Document::check` takes a `&Library`. The lifetime the iterator is tied to
+  stays as it is.
+- The re-export from `lib.rs` renames with it, and the name `Library` appears
+  in the crate's documentation wherever `Workspace` does today.
+- A variable of this type is called a `library` in the documentation, so that
+  the type and the variable do not read as the same word twice.
+
+## Alternatives
+
+**`Workspace`, left as it is.** The word brings in a meaning the type does
+not have, and a reader has to be told it, every time. The type is small and
+new, so the cost of the word is paid now or paid in every reading after.
+
+**`Documents`.** It says exactly what the type holds, and is the answer a
+reader gives first. It reads badly in the place the type appears most:
+`check(&self, documents: &Documents)`, and `missing_external_paths`, which
+returns the paths, reads as if it returned documents.
+
+**`Corpus`.** It carries the right meaning, a collection that is consulted,
+but it is the word of a different field and reads as if the type were larger
+than it is.
+
+**`Items` or `Collection`.** A collection of documents is not a collection of
+items, and `Collection` says nothing about what is collected.
+
+## Open questions
+
+None.
+
+## Outcome
