@@ -233,10 +233,10 @@ Members:
 
 Rules:
 
-- An alias refers to any item: a `sprite`, a `composition`, a
-  `transformation`, a `tilemap`, a `timeline`, a `tint` or another `alias`.
-  Wherever an item may be referred to by name, an alias of it may be used
-  instead.
+- An alias refers to any item but a `rendering`: a `sprite`, a
+  `composition`, a `transformation`, a `tilemap`, a `timeline`, a `tint`, a
+  `palette`, or another `alias`. Wherever an item may be referred to by
+  name, an alias of it may be used instead.
 - `item` may name an item in another document as `name@path` (see *Other
   documents*); this gives that item a name in the current document.
 - The original name keeps working; the alias adds a second name.
@@ -488,7 +488,7 @@ Members:
   `composition`, a `transformation`, a `tilemap`, a `timeline`, a `tint`,
   or an alias of one, and may carry `@path` (see *Other documents*).
 - `palettes` (optional) — the palettes to draw it with, in order. Each may
-  carry `@path`.
+  carry `@path`, and each may be an alias of a palette.
 - `timescale` (optional, default 8) — how many units make one second: one
   unit lasts `1 / timescale` seconds.
 
