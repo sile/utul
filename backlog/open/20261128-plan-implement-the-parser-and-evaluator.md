@@ -35,17 +35,17 @@ them is turned down.
 
 ## Steps
 
-- [ ] Wait for
+- [x] Wait for
   [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
 to be accepted, then build the crate's modules on the API it decides.
-- [ ] Depend on `nojson` for the text and no other crate, add the project
+- [x] Depend on `nojson` for the text and no other crate, add the project
 defaults of the conventions (`#![warn(missing_docs)]`,
 `#![forbid(unsafe_code)]`, `include`, `.cargo/config.toml`), and have
 `cargo build` pass.
-- [ ] Parse the document itself: the JSON array, the version header and its
+- [x] Parse the document itself: the JSON array, the version header and its
 rules, the object with a `type`, unknown keys as errors, one namespace, and
 why a name may not hold `@`.
-- [ ] Parse every item and every op: `sprite`, `composition`, `transformation`
+- [x] Parse every item and every op: `sprite`, `composition`, `transformation`
 and `clip`, `alias`, `tilemap`, `timeline`, `palette`, `tint`, `rendering`.
 Each item type has the members and the validation of its section of `SPEC.md`.
 - [ ] Resolve names into references: `name@path` split at the first `@` as
@@ -58,7 +58,19 @@ decides.
 - [ ] Check the whole: take the document and the documents it names, find the
 path a reference names among them, report a path that was not handed in, and
 report a document that reaches itself. The frame step calls this same check
-before it draws.
+before it draws. This step is taken in three goes, so that each can be
+written, tested and read on its own:
+  - [ ] The names and the types: every reference finds an item, the item it
+  finds is of a kind the reference allows (a picture for a placement, a
+  `tint` for `palette.colors[].tint`, a `palette` for `rendering.palettes`),
+  an `alias` chain ends without a cycle, and a document does not reach
+  itself. `check` is `Document::check(&self, workspace: &Workspace) ->
+  Result<(), DocumentError>`, and `Workspace::add` runs it too.
+  - [ ] Sizes: a `tilemap`'s tiles all have one size, a `timeline`'s
+  pictures all have one size, and a `clip`'s rectangle is taken as written.
+  - [ ] Lengths: a `timeline`'s `start` is within the picture it starts in,
+  `start` on a timeless picture is refused, and a combination's length is
+  the LCM with the length-0 rule.
 - [ ] Compute what a picture is: its size and its length for every item type,
 including the LCM of a composition and of a tilemap, the length-0 rule, and
 whether `start` is allowed on a picture in a timeline.
