@@ -98,6 +98,15 @@ caller has to name and match on before the call reads as what it does.
   whole; these three look something up and do not keep it, and a call that
   takes `&DocumentPath` does not make the caller clone it for each item it
   changes. Which one is settled when the first of them is written.
+- Is there a form that takes changes of several items in one call? Each of
+  the three checks the whole workspace for one item, so an editor that
+  changes twenty items in one file calls twenty times and has the reachable
+  documents checked twenty times over. A call taking a list of changes would
+  check once. Left out for now: the check is arithmetic over names and
+  sizes, an editor's change to one file is usually one item, and a list of
+  changes has a shape of its own to settle -- a mixed add, update and remove
+  is one list of what, and a refused list is refused whole. One at a time
+  until somebody measures the cost of twenty.
 - Do the three share a helper with `add` and `update`? `update` and these
   three have the same walk, the same re-check and the same put-back. When
   the first of them lands, `add` and `update` are written to use what the
