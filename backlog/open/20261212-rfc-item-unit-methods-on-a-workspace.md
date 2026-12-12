@@ -99,14 +99,20 @@ caller has to name and match on before the call reads as what it does.
   takes `&DocumentPath` does not make the caller clone it for each item it
   changes. Which one is settled when the first of them is written.
 - Is there a form that takes changes of several items in one call? Each of
-  the three checks the whole workspace for one item, so an editor that
-  changes twenty items in one file calls twenty times and has the reachable
-  documents checked twenty times over. A call taking a list of changes would
-  check once. Left out for now: the check is arithmetic over names and
-  sizes, an editor's change to one file is usually one item, and a list of
-  changes has a shape of its own to settle -- a mixed add, update and remove
-  is one list of what, and a refused list is refused whole. One at a time
-  until somebody measures the cost of twenty.
+  the three act on one item at a time, so a change that has to be made as
+  several acts cannot be made in one call. A rename is the case: an item
+  under a new name is a `remove_item` and an `add_item`, and the first is
+  refused while anything still names the old one, so a renaming together
+  with the items that name it is refused at the first of the calls even
+  though the end state holds. A call taking a list of changes would apply
+  them together and check once, so that the states in between are never
+  states of the workspace. Left out for now: an editor's usual act is one
+  item changed in one file, and a list has a shape of its own to settle --
+  whether a mixed add, update and remove is one list, and what a list that
+  is refused leaves (nothing, by the same rule as a replacement). The cost
+  of the many checks is not the reason to doubt it: what a check walks is
+  names and sizes, and a walk made fast inside is the crate's own business.
+  One at a time until a caller needs several kinds of change together.
 - Do the three share a helper with `add` and `update`? `update` and these
   three have the same walk, the same re-check and the same put-back. When
   the first of them lands, `add` and `update` are written to use what the
