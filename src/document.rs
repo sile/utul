@@ -31,6 +31,15 @@ pub enum DocumentError {
         /// another document.
         reference: crate::ItemRef,
     },
+    /// References lead from an item back to itself.
+    ReferenceCycle {
+        /// The item whose reference the cycle starts from.
+        item: crate::ItemName,
+        /// Every reference the cycle follows, in order, from the one written
+        /// on `item` back to itself: the last names the same item as the
+        /// first.
+        references: Vec<crate::ItemRef>,
+    },
     /// A reference points at an item of a kind it may not point at.
     WrongReferentKind {
         /// The item that makes the reference.
@@ -65,6 +74,13 @@ impl std::fmt::Display for DocumentError {
             Self::UnresolvedReference { item, reference } => {
                 write!(f, "`{item}` names {reference}, which no document has")
             }
+            Self::ReferenceCycle { item, references } => {
+                write!(f, "`{item}` names")?;
+                for reference in references {
+                    write!(f, " {reference}, which names")?;
+                }
+                write!(f, " `{item}`, where the cycle starts")
+            }
             Self::WrongReferentKind {
                 item,
                 reference,
@@ -86,6 +102,7 @@ impl std::error::Error for DocumentError {
             | Self::Missing { .. }
             | Self::DuplicatePath { .. }
             | Self::UnresolvedReference { .. }
+            | Self::ReferenceCycle { .. }
             | Self::WrongReferentKind { .. } => None,
         }
     }
@@ -173,6 +190,12 @@ impl Document {
         let names = self.names();
         for item in &self.items {
             for (reference, expected) in item.references() {
+                if reference.path().is_none() && reference.name() == item.name() {
+                    return Err(DocumentError::ReferenceCycle {
+                        item: item.name().clone(),
+                        references: vec![reference.clone()],
+                    });
+                }
                 let found = self.find(item.name(), reference, workspace, &names)?;
                 if !expected.allows(found) {
                     return Err(DocumentError::WrongReferentKind {
@@ -195,9 +218,8 @@ impl Document {
     /// The item a reference points at, with `alias`es followed.
     ///
     /// An alias whose chain comes back to a reference it has already
-    /// followed is reported as unresolved for now: a cycle of aliases is an
-    /// error of its own, and the document cycle it is part of is searched
-    /// for later.
+    /// followed is a [`ReferenceCycle`](DocumentError::ReferenceCycle), and
+    /// so is a chain that leads back into a document it has been through.
     fn find<'a>(
         &'a self,
         item: &crate::ItemName,
@@ -208,17 +230,18 @@ impl Document {
         // An error names the reference as it is written, so the walk moves a
         // cursor of its own and leaves `reference` alone.
         let mut cursor = reference.clone();
-        let mut followed = std::collections::BTreeSet::new();
+        let mut followed: Vec<crate::ItemRef> = Vec::new();
         loop {
             // A chain that comes back to a reference it has followed is a
-            // cycle of aliases, which is an error of its own; until that
-            // error is written, the chain is reported as unresolved.
-            if !followed.insert(cursor.clone()) {
-                return Err(DocumentError::UnresolvedReference {
+            // cycle: the references from where it comes back are the cycle,
+            // and the first of them is the one written on `item`.
+            if let Some(start) = followed.iter().position(|seen| *seen == cursor) {
+                return Err(DocumentError::ReferenceCycle {
                     item: item.clone(),
-                    reference: reference.clone(),
+                    references: followed.split_off(start),
                 });
             }
+            followed.push(cursor.clone());
             let found = match cursor.path() {
                 None => names.get(cursor.name()).copied(),
                 Some(path) => workspace.get(path).and_then(|document| {

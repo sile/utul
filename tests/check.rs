@@ -190,3 +190,39 @@ fn an_alias_at_what_may_not_be_a_picture_is_reported_where_it_ends() {
     assert_eq!(reference.as_str(), "hot");
     assert_eq!(*actual, utul::ItemKind::Palette);
 }
+
+#[test]
+fn an_item_that_names_itself_is_a_cycle() {
+    let text = with_header(&format!(
+        "{},{}",
+        sprite("cat"),
+        composition("scene", &["scene"])
+    ));
+    let err = check(&text).expect_err("`scene` names itself");
+
+    let utul::DocumentError::ReferenceCycle { item, references } = &err else {
+        panic!("`scene` names itself: {err}")
+    };
+    assert_eq!(item.as_str(), "scene");
+    let references: Vec<String> = references.iter().map(|r| r.as_str()).collect();
+    assert_eq!(references, ["scene"]);
+}
+
+#[test]
+fn a_cycle_of_aliases_is_a_cycle() {
+    let text = with_header(&format!(
+        "{},{},{},{}",
+        sprite("cat"),
+        alias("puss", "kitty"),
+        alias("kitty", "puss"),
+        composition("scene", &["puss"])
+    ));
+    let err = check(&text).expect_err("`puss` and `kitty` name each other");
+
+    let utul::DocumentError::ReferenceCycle { item, references } = &err else {
+        panic!("`puss` and `kitty` name each other: {err}")
+    };
+    assert_eq!(item.as_str(), "puss");
+    let references: Vec<String> = references.iter().map(|r| r.as_str()).collect();
+    assert_eq!(references, ["kitty", "puss"]);
+}
