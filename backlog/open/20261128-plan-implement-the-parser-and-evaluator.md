@@ -76,7 +76,7 @@ written, tested and read on its own:
 - [x] Compute what a picture is: its size and its length for every item type,
 including the LCM of a composition and of a tilemap, the length-0 rule, and
 whether `start` is allowed on a picture in a timeline.
-- [ ] Wait for
+- [x] Wait for
   [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)
 to be accepted, then give the crate the frame type it decides and write the
 tests that go with it.
