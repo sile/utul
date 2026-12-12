@@ -48,30 +48,32 @@ why a name may not hold `@`.
 - [x] Parse every item and every op: `sprite`, `composition`, `transformation`
 and `clip`, `alias`, `tilemap`, `timeline`, `palette`, `tint`, `rendering`.
 Each item type has the members and the validation of its section of `SPEC.md`.
-- [ ] Resolve names into references: `name@path` split at the first `@` as
+- [x] Resolve names into references: `name@path` split at the first `@` as
 `ItemRef::External`, the namespace of one document as written, and a lookup
 that follows `alias` chains. The check of the whole follows every reference
 through the documents it was given and reports a name that is not there and
 a cycle as errors, in the form the API item
 ([20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md))
 decides.
-- [ ] Check the whole: take the document and the documents it names, find the
+- [x] Check the whole: take the document and the documents it names, find the
 path a reference names among them, report a path that was not handed in, and
 report a document that reaches itself. The frame step calls this same check
 before it draws. This step is taken in three goes, so that each can be
 written, tested and read on its own:
-  - [ ] The names and the types: every reference finds an item, the item it
+  - [x] The names and the types: every reference finds an item, the item it
   finds is of a kind the reference allows (a picture for a placement, a
   `tint` for `palette.colors[].tint`, a `palette` for `rendering.palettes`),
   an `alias` chain ends without a cycle, and a document does not reach
   itself. `check` is `Document::check(&self, workspace: &Workspace) ->
   Result<(), DocumentError>`, and `Workspace::add` runs it too.
-  - [ ] Sizes: a `tilemap`'s tiles all have one size, a `timeline`'s
+  - [x] Sizes: a `tilemap`'s tiles all have one size, a `timeline`'s
   pictures all have one size, and a `clip`'s rectangle is taken as written.
-  - [ ] Lengths: a `timeline`'s `start` is within the picture it starts in,
-  `start` on a timeless picture is refused, and a combination's length is
-  the LCM with the length-0 rule.
-- [ ] Compute what a picture is: its size and its length for every item type,
+  - [x] Lengths: a `timeline`'s `start` is within the picture it starts in,
+  and a combination's length is the LCM with the length-0 rule. Every picture
+  lasts at least one tick now that nothing is timeless: a `sprite` is one
+  tick, and a picture a combination holds is never zero ticks long, so there
+  is no separate rule for `start` on a picture with no time of its own.
+- [x] Compute what a picture is: its size and its length for every item type,
 including the LCM of a composition and of a tilemap, the length-0 rule, and
 whether `start` is allowed on a picture in a timeline.
 - [ ] Wait for
