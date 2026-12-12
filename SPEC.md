@@ -155,9 +155,9 @@ Rules:
 - `item` may refer to a `sprite`, a `composition`, a `transformation`, a
   `tilemap`, a `timeline`, a `tint`, or an alias of one. A composition that
   (directly or indirectly) refers to itself is an error.
-- An element may be a picture that has time (a `timeline`, or a composition
-  that does); `x` and `y` still apply, and the composition then has time too.
-  Its length is the rule below.
+- An element may be a picture longer than 1 tick (a `timeline`, or a
+  composition built from one); `x` and `y` still apply, and the composition is
+  then as long as the rule below says.
 - There is no upper bound on the size.
 - As with `sprite`, what a blank cell looks like comes from the palette,
   not from the item.
@@ -277,8 +277,8 @@ Rules:
 - The result is `cells across x cell width` by `cells down x cell height`.
 - The result is a picture like any other: it may be placed in a composition,
   transformed, used as a tile of another tilemap, or put in a timeline.
-- Tiles may have time (a `timeline`, or a picture that has one). The result
-  then has time too; its length is the rule below.
+- Tiles may be longer than 1 tick (a `timeline`, or a picture built from
+  one). The result is then as long as the rule below says.
 
 
 ## Time
@@ -288,17 +288,20 @@ is drawn once and stopped, or drawn round and round, is not part of the
 picture and not part of the `rendering` either: it is decided by whatever
 draws it, in what order it asks for turns.
 
-A picture that has no time of its own (a `sprite`, or a composition or
-`tilemap` built only from such pictures) counts as **1 unit** long.
+Every picture is a sequence of frames, and takes some length of time to
+turn once. A `sprite` is a frame of its own: it is 1 tick long, and so is a
+`composition` or `tilemap` built only from such pictures. There is no
+separate idea of a picture "with time": what a picture has is a length, and
+a picture 1 tick long is simply the shortest one.
 
 ### Length of a combination
 
-When a `composition` or a `tilemap` combines pictures that have time, its
-length is the **least common multiple (LCM)** of the lengths of its elements.
+The length of a `composition` or a `tilemap` is the **least common multiple
+(LCM)** of the lengths of its elements.
 
 - Elements of length 0 (a `timeline` whose `duration`s add up to 0) are left
   out of the LCM: they are never drawn anyway.
-- If nothing has time, the length is 1.
+- With no element left, the length is 1.
 - The same rule applies in both a `composition` and a `tilemap`.
 
 
@@ -324,13 +327,11 @@ Each element of `frames` is an object:
 
 - `item` (required) — the name of the picture to show. It may refer to a
   `sprite`, a `composition`, a `transformation`, a `tilemap`, a `tint`,
-  another `timeline`, or an alias of one: a picture with or without time of
-  its own.
+  another `timeline`, or an alias of one, 1 tick long or longer.
 - `start` (optional, default 0) — where in the referred picture playback
   begins, in units. It may not be negative, and it may not be as long as or
-  longer than the referred picture, which is an error. A picture without time
-  of its own is 1 unit long and cannot be started anywhere but its beginning,
-  so `start` on it is an error.
+  longer than the referred picture, which is an error. A picture 1 tick long
+  is no exception: `start` on it is 0 or an error.
 - `duration` (optional, default 1) — how long it is shown, in units. It may
   be 0, which shows nothing. There is no upper bound; a `duration` longer than
   the referred picture loops it round.
@@ -339,7 +340,8 @@ Rules:
 
 - A unit is a plain count; how many seconds a unit lasts is decided by the
   `timescale` of the `rendering` that draws it.
-- A picture with no time of its own counts as 1 unit when put in a frame.
+- A `sprite` is 1 tick long when put in a frame, like any other picture of
+  that length.
 - An empty timeline (`"frames": []`) is allowed; its length is 0.
 - **The length of a timeline is the sum of its elements' `duration`s.**
 - **All pictures referred to by the frames must have the same size.** If they
@@ -439,8 +441,8 @@ Rules:
   the tints are simply all there, and the palette paints over them in order.
 - A tint is not a colour but a name the palette may know. A tint the palette
   has no rule for changes nothing, just as an unknown class changes nothing.
-- The result is `item` unchanged: same size, same time. It is a picture like
-  any other.
+- The result is `item` unchanged: same size, same length. It is a picture
+  like any other.
 - A palette does not recolour anything by itself, so a `tint` item alone
   does not change any pixel either; the palette gives the tint its colours.
 - This is how one shape takes two colours without writing the pixels twice:
