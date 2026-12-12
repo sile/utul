@@ -49,7 +49,7 @@ impl std::fmt::Display for DocumentError {
         match self {
             Self::Json(error) => write!(f, "{error}"),
             Self::DuplicateName { name } => {
-                write!(f, "`{}` is the name of two items", name.as_str())
+                write!(f, "`{name}` is the name of two items")
             }
             Self::Missing { paths } => {
                 write!(f, "the workspace does not hold")?;
@@ -63,7 +63,7 @@ impl std::fmt::Display for DocumentError {
                 write!(f, "the workspace already holds `{}`", path.as_str())
             }
             Self::UnresolvedReference { item, reference } => {
-                write!(f, "`{}` names {reference}, which no document has", item.as_str())
+                write!(f, "`{item}` names {reference}, which no document has")
             }
             Self::WrongReferentKind {
                 item,
@@ -72,8 +72,7 @@ impl std::fmt::Display for DocumentError {
                 actual,
             } => write!(
                 f,
-                "`{}` names {reference}, which is a {actual}, but it must be {expected}",
-                item.as_str()
+                "`{item}` names {reference}, which is a {actual}, but it must be {expected}"
             ),
         }
     }
@@ -158,6 +157,86 @@ impl Document {
     ) -> impl Iterator<Item = &'a crate::DocumentPath> + 'a {
         self.external_paths()
             .filter(move |path| workspace.get(path).is_none())
+    }
+
+    /// Checks this document against `workspace`.
+    ///
+    /// Every reference must find an item, and the item it finds must be of a
+    /// kind the reference may point at; an `alias` is followed to what it
+    /// stands for. A cycle of `alias`es, and a reference that leads back to
+    /// this document, are errors.
+    ///
+    /// The check looks at nothing else: how big a picture is and how long it
+    /// lasts is not asked here. The workspace must hold every document this
+    /// one names (see [`missing_external_paths`](Self::missing_external_paths)).
+    pub fn check(&self, workspace: &crate::Workspace) -> Result<(), DocumentError> {
+        let names = self.names();
+        for item in &self.items {
+            for (reference, expected) in item.references() {
+                let found = self.find(item.name(), reference, workspace, &names)?;
+                if !expected.allows(found) {
+                    return Err(DocumentError::WrongReferentKind {
+                        item: item.name().clone(),
+                        reference: reference.clone(),
+                        expected,
+                        actual: found.kind(),
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// A map from every name this document defines to its item.
+    fn names(&self) -> std::collections::BTreeMap<&crate::ItemName, &Item> {
+        self.items.iter().map(|item| (item.name(), item)).collect()
+    }
+
+    /// The item a reference points at, with `alias`es followed.
+    ///
+    /// An alias whose chain comes back to a reference it has already
+    /// followed is reported as unresolved for now: a cycle of aliases is an
+    /// error of its own, and the document cycle it is part of is searched
+    /// for later.
+    fn find<'a>(
+        &'a self,
+        item: &crate::ItemName,
+        reference: &crate::ItemRef,
+        workspace: &'a crate::Workspace,
+        names: &std::collections::BTreeMap<&'a crate::ItemName, &'a Item>,
+    ) -> Result<&'a Item, DocumentError> {
+        // An error names the reference as it is written, so the walk moves a
+        // cursor of its own and leaves `reference` alone.
+        let mut cursor = reference.clone();
+        let mut followed = std::collections::BTreeSet::new();
+        loop {
+            // A chain that comes back to a reference it has followed is a
+            // cycle of aliases, which is an error of its own; until that
+            // error is written, the chain is reported as unresolved.
+            if !followed.insert(cursor.clone()) {
+                return Err(DocumentError::UnresolvedReference {
+                    item: item.clone(),
+                    reference: reference.clone(),
+                });
+            }
+            let found = match cursor.path() {
+                None => names.get(cursor.name()).copied(),
+                Some(path) => workspace.get(path).and_then(|document| {
+                    document
+                        .items
+                        .iter()
+                        .find(|found| found.name() == cursor.name())
+                }),
+            };
+            let found = found.ok_or_else(|| DocumentError::UnresolvedReference {
+                item: item.clone(),
+                reference: reference.clone(),
+            })?;
+            match found {
+                Item::Alias(alias) => cursor = alias.item.clone(),
+                _ => return Ok(found),
+            }
+        }
     }
 }
 

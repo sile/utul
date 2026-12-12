@@ -93,8 +93,8 @@ impl ItemRef {
     /// The reference as written.
     pub fn as_str(&self) -> String {
         match self {
-            Self::Local(name) => name.as_str().to_owned(),
-            Self::External { name, path } => format!("{}@{}", name.as_str(), path.as_str()),
+            Self::Local(name) => name.to_string(),
+            Self::External { name, path } => format!("{name}@{}", path.as_str()),
         }
     }
 }

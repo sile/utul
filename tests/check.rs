@@ -1,0 +1,192 @@
+const HEADER: &str = r#"{"utul":"0.1"}"#;
+
+fn with_header(items: &str) -> String {
+    format!("[{HEADER},{items}]")
+}
+
+fn sprite(name: &str) -> String {
+    format!(r#"{{"type":"sprite","name":"{name}","pixels":["⬛⬜"]}}"#)
+}
+
+fn alias(name: &str, item: &str) -> String {
+    format!(r#"{{"type":"alias","name":"{name}","item":"{item}"}}"#)
+}
+
+fn placement(item: &str) -> String {
+    format!(r#"{{"item":"{item}"}}"#)
+}
+
+fn composition(name: &str, placements: &[&str]) -> String {
+    let placements: Vec<String> = placements.iter().map(|item| placement(item)).collect();
+    format!(
+        r#"{{"type":"composition","name":"{name}","width":2,"height":1,"placements":[{}]}}"#,
+        placements.join(",")
+    )
+}
+
+fn palette(name: &str, tint: &str) -> String {
+    format!(
+        r##"{{"type":"palette","name":"{name}","colors":[{{"tint":"{tint}","ink":"#cc3333"}}]}}"##
+    )
+}
+
+fn rendering(name: &str, item: &str, palettes: &[&str]) -> String {
+    let palettes: Vec<String> = palettes
+        .iter()
+        .map(|palette| format!(r#""{palette}""#))
+        .collect();
+    format!(
+        r#"{{"type":"rendering","name":"{name}","item":"{item}","palettes":[{}]}}"#,
+        palettes.join(",")
+    )
+}
+
+fn check(text: &str) -> Result<(), utul::DocumentError> {
+    let document = utul::Document::parse(text).expect("the document is read");
+    let workspace = utul::Workspace::new();
+    document.check(&workspace)
+}
+
+#[test]
+fn a_document_of_no_references_is_checked() {
+    let text = with_header(&sprite("cat"));
+    check(&text).expect("nothing to resolve");
+}
+
+#[test]
+fn a_reference_to_a_name_the_document_has_is_checked() {
+    let text = with_header(&format!(
+        "{},{}",
+        sprite("cat"),
+        composition("scene", &["cat"])
+    ));
+    check(&text).expect("`cat` is written above");
+}
+
+#[test]
+fn a_reference_before_its_item_is_checked() {
+    let text = with_header(&format!(
+        "{},{}",
+        composition("scene", &["cat"]),
+        sprite("cat")
+    ));
+    check(&text).expect("order is not a rule");
+}
+
+#[test]
+fn a_name_no_item_has_is_unresolved() {
+    let text = with_header(&format!(
+        "{},{}",
+        sprite("cat"),
+        composition("scene", &["dog"])
+    ));
+    let err = check(&text).expect_err("`dog` is nowhere");
+
+    let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
+        panic!("`dog` is unresolved: {err}")
+    };
+    assert_eq!(item.as_str(), "scene");
+    assert_eq!(reference.as_str(), "dog");
+}
+
+#[test]
+fn a_reference_to_a_palette_as_a_picture_is_of_the_wrong_kind() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        sprite("cat"),
+        palette("warm", "red"),
+        composition("scene", &["warm"])
+    ));
+    let err = check(&text).expect_err("a palette is not a picture");
+
+    let utul::DocumentError::WrongReferentKind {
+        item,
+        reference,
+        expected,
+        actual,
+    } = &err
+    else {
+        panic!("a palette is placed: {err}")
+    };
+    assert_eq!(item.as_str(), "scene");
+    assert_eq!(reference.as_str(), "warm");
+    assert_eq!(*expected, utul::ReferentKind::Picture);
+    assert_eq!(*actual, utul::ItemKind::Palette);
+}
+
+#[test]
+fn a_rendering_is_not_a_picture() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        sprite("cat"),
+        rendering("main", "cat", &[]),
+        composition("scene", &["main"])
+    ));
+    let err = check(&text).expect_err("a rendering is not a picture");
+
+    let utul::DocumentError::WrongReferentKind { actual, .. } = &err else {
+        panic!("a rendering is placed: {err}")
+    };
+    assert_eq!(*actual, utul::ItemKind::Rendering);
+}
+
+#[test]
+fn a_palette_among_palettes_is_checked() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        sprite("cat"),
+        palette("warm", "red"),
+        rendering("main", "cat", &["cold"])
+    ));
+    let err = check(&text).expect_err("`cold` is nowhere");
+
+    let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
+        panic!("`cold` is unresolved: {err}")
+    };
+    assert_eq!(item.as_str(), "main");
+    assert_eq!(reference.as_str(), "cold");
+}
+
+#[test]
+fn an_alias_is_followed_to_its_item() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        sprite("cat"),
+        alias("kitty", "cat"),
+        composition("scene", &["kitty"])
+    ));
+    check(&text).expect("`kitty` stands for `cat`");
+}
+
+#[test]
+fn an_alias_chain_is_followed() {
+    let text = with_header(&format!(
+        "{},{},{},{}",
+        sprite("cat"),
+        alias("kitty", "cat"),
+        alias("puss", "kitty"),
+        composition("scene", &["puss"])
+    ));
+    check(&text).expect("`puss` stands for `kitty`, which stands for `cat`");
+}
+
+#[test]
+fn an_alias_at_what_may_not_be_a_picture_is_reported_where_it_ends() {
+    let text = with_header(&format!(
+        "{},{},{},{}",
+        sprite("cat"),
+        palette("warm", "red"),
+        alias("hot", "warm"),
+        composition("scene", &["hot"])
+    ));
+    let err = check(&text).expect_err("`hot` ends at a palette");
+
+    let utul::DocumentError::WrongReferentKind {
+        reference, actual, ..
+    } = &err
+    else {
+        panic!("an alias to a palette is placed: {err}")
+    };
+    assert_eq!(reference.as_str(), "hot");
+    assert_eq!(*actual, utul::ItemKind::Palette);
+}

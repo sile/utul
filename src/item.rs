@@ -33,6 +33,20 @@ pub enum ReferentKind {
     Picture,
     /// A `palette`, or an alias of one.
     Palette,
+    /// Any item but a `rendering`: what an `alias` may stand for, as it may
+    /// be a picture or a palette.
+    Any,
+}
+
+impl ReferentKind {
+    /// Whether an item of this kind is one this may point at.
+    pub(crate) fn allows(self, item: &Item) -> bool {
+        match self {
+            Self::Picture => !matches!(item, Item::Rendering(_) | Item::Palette(_)),
+            Self::Palette => matches!(item, Item::Palette(_)),
+            Self::Any => !matches!(item, Item::Rendering(_)),
+        }
+    }
 }
 
 impl std::fmt::Display for ReferentKind {
@@ -40,6 +54,7 @@ impl std::fmt::Display for ReferentKind {
         let name = match self {
             Self::Picture => "a picture",
             Self::Palette => "a palette",
+            Self::Any => "not a rendering",
         };
         f.write_str(name)
     }
@@ -196,7 +211,7 @@ impl Item {
                 .iter()
                 .map(|frame| (&frame.item, ReferentKind::Picture))
                 .collect(),
-            Self::Alias(alias) => vec![(&alias.item, ReferentKind::Picture)],
+            Self::Alias(alias) => vec![(&alias.item, ReferentKind::Any)],
             // A palette's `tint` names a `tint` of the same document and
             // carries no path, so it is not an `ItemRef` and is checked
             // apart (see `check`).
