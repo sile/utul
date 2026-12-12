@@ -40,6 +40,21 @@ fn an_empty_grid_is_allowed() {
 
     assert_eq!(sprite.pixels.width(), 0);
     assert_eq!(sprite.pixels.height(), 0);
+    assert_eq!(sprite.size(), utul::Size::EMPTY);
+}
+
+#[test]
+fn the_size_of_a_sprite_is_the_size_of_its_grid() {
+    let json = parse(r#"{"name": "cat", "pixels": ["⬛⬜⬛", "⬜⬛⬜"]}"#);
+    let sprite = utul::Sprite::try_from(json.value()).expect("the grid is valid");
+
+    assert_eq!(
+        sprite.size(),
+        utul::Size {
+            width: 3,
+            height: 2
+        }
+    );
 }
 
 #[test]

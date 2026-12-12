@@ -133,6 +133,14 @@ impl SpritePixels {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
+
+    /// The size of the grid: its width and its height.
+    pub fn size(&self) -> crate::Size {
+        crate::Size {
+            width: self.width(),
+            height: self.height(),
+        }
+    }
 }
 
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpritePixels {
@@ -175,6 +183,16 @@ pub struct Sprite {
     pub classes: BTreeSet<ClassName>,
     /// The sprite's rows.
     pub pixels: SpritePixels,
+}
+
+impl Sprite {
+    /// The size of the sprite: the size of its grid.
+    ///
+    /// A sprite has no size beyond its cells, so this is
+    /// [`SpritePixels::size`] of [`pixels`](Sprite::pixels).
+    pub fn size(&self) -> crate::Size {
+        self.pixels.size()
+    }
 }
 
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Sprite {
