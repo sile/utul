@@ -138,6 +138,25 @@ impl Workspace {
         self.documents.get(path)
     }
 
+    /// The size of the picture `name` of the document at `path` and how long
+    /// one turn of it takes, or `None` if there is no such picture.
+    ///
+    /// There is no picture when the workspace holds no document at `path`,
+    /// when the document has no item under `name`, and when the item is a
+    /// `palette` or a `rendering`, which are not pictures.
+    ///
+    /// Every item named along the way must be there: call this on a
+    /// workspace that holds the documents they are in.
+    pub fn get_picture_info(
+        &self,
+        path: &DocumentPath,
+        name: &ItemName,
+    ) -> Option<crate::PictureInfo> {
+        let document = self.documents.get(path)?;
+        let reference = crate::ItemRef::Local(name.clone());
+        document.picture_info(&reference, self).ok().flatten()
+    }
+
     /// Puts `document` at `path` in place of the document there, checking it
     /// and every document that reaches `path` first, and putting the old one
     /// back if anything is refused.

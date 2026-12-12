@@ -281,6 +281,152 @@ fn a_cycle_of_aliases_is_a_cycle() {
 }
 
 #[test]
+fn a_tilemap_of_pictures_of_one_size_is_checked() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        r#"{"type":"sprite","name":"wide","pixels":["⬛⬜"]}"#,
+        r#"{"type":"sprite","name":"also-wide","pixels":["⬜⬛"]}"#,
+        r#"{"type":"tilemap","name":"field","tiles":[["wide","also-wide"]]}"#
+    ));
+    check(&text).expect("every tile is 2 by 1");
+}
+
+#[test]
+fn a_tilemap_of_pictures_of_different_sizes_is_an_error() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        r#"{"type":"sprite","name":"wide","pixels":["⬛⬜"]}"#,
+        r#"{"type":"sprite","name":"tall","pixels":["⬛","⬜"]}"#,
+        r#"{"type":"tilemap","name":"field","tiles":[["wide","tall"]]}"#
+    ));
+    let err = check(&text).expect_err("the tiles are not the same size");
+
+    let utul::DocumentError::SizeMismatch {
+        item,
+        reference,
+        expected,
+        actual,
+    } = &err
+    else {
+        panic!("the tiles are not the same size: {err}")
+    };
+    assert_eq!(item.as_str(), "field");
+    assert_eq!(reference.as_str(), "tall");
+    assert_eq!(
+        *expected,
+        utul::Size {
+            width: 2,
+            height: 1
+        }
+    );
+    assert_eq!(
+        *actual,
+        utul::Size {
+            width: 1,
+            height: 2
+        }
+    );
+}
+
+#[test]
+fn a_timeline_of_pictures_of_one_size_is_checked() {
+    let text = with_header(&format!(
+        "{},{}",
+        r#"{"type":"sprite","name":"cat","pixels":["⬛⬜"]}"#,
+        r#"{"type":"timeline","name":"walk","frames":[{"item":"cat"},{"item":"cat"}]}"#
+    ));
+    check(&text).expect("both frames show a 2 by 1 picture");
+}
+
+#[test]
+fn a_timeline_of_pictures_of_different_sizes_is_an_error() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        r#"{"type":"sprite","name":"wide","pixels":["⬛⬜"]}"#,
+        r#"{"type":"sprite","name":"tall","pixels":["⬛","⬜"]}"#,
+        r#"{"type":"timeline","name":"walk","frames":[{"item":"wide"},{"item":"tall"}]}"#
+    ));
+    let err = check(&text).expect_err("the frames are not the same size");
+
+    let utul::DocumentError::SizeMismatch {
+        item, reference, ..
+    } = &err
+    else {
+        panic!("the frames are not the same size: {err}")
+    };
+    assert_eq!(item.as_str(), "walk");
+    assert_eq!(reference.as_str(), "tall");
+}
+
+#[test]
+fn a_frame_that_begins_inside_its_picture_is_checked() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        r#"{"type":"sprite","name":"dot","pixels":["⬛"]}"#,
+        r#"{"type":"timeline","name":"long","frames":[{"item":"dot","duration":3}]}"#,
+        r#"{"type":"timeline","name":"walk","frames":[{"item":"long","start":2}]}"#
+    ));
+    check(&text).expect("`long` lasts 3 ticks and `start` is 2");
+}
+
+#[test]
+fn a_frame_that_begins_at_the_end_of_its_picture_is_an_error() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        r#"{"type":"sprite","name":"dot","pixels":["⬛"]}"#,
+        r#"{"type":"timeline","name":"long","frames":[{"item":"dot","duration":3}]}"#,
+        r#"{"type":"timeline","name":"walk","frames":[{"item":"long","start":3}]}"#
+    ));
+    let err = check(&text).expect_err("`start` is as long as the picture");
+
+    let utul::DocumentError::StartTooFar {
+        item,
+        reference,
+        start,
+        duration,
+    } = &err
+    else {
+        panic!("`start` is as long as the picture: {err}")
+    };
+    assert_eq!(item.as_str(), "walk");
+    assert_eq!(reference.as_str(), "long");
+    assert_eq!(start.get(), 3);
+    assert_eq!(duration.get(), 3);
+}
+
+#[test]
+fn a_start_on_a_sprite_which_is_one_tick_long_is_zero_or_an_error() {
+    let text = with_header(&format!(
+        "{},{}",
+        r#"{"type":"sprite","name":"dot","pixels":["⬛"]}"#,
+        r#"{"type":"timeline","name":"walk","frames":[{"item":"dot","start":1}]}"#
+    ));
+    let err = check(&text).expect_err("a sprite is 1 tick long");
+
+    assert!(
+        matches!(err, utul::DocumentError::StartTooFar { .. }),
+        "a start on a 1 tick picture is too far: {err}"
+    );
+}
+
+#[test]
+fn a_length_that_does_not_fit_is_an_error() {
+    let text = with_header(&format!(
+        "{},{},{},{}",
+        r#"{"type":"sprite","name":"dot","pixels":["⬛"]}"#,
+        r#"{"type":"timeline","name":"a","frames":[{"item":"dot","duration":4294967291}]}"#,
+        r#"{"type":"timeline","name":"b","frames":[{"item":"dot","duration":4294967293}]}"#,
+        r#"{"type":"composition","name":"both","width":1,"height":1,"placements":[{"item":"a"},{"item":"b"}]}"#
+    ));
+    let err = check(&text).expect_err("the lcm of the two does not fit");
+
+    assert!(
+        matches!(err, utul::DocumentError::TicksOverflow { .. }),
+        "the lcm does not fit: {err}"
+    );
+}
+
+#[test]
 fn two_compositions_that_place_each_other_are_a_cycle() {
     let text = with_header(&format!(
         "{},{},{}",

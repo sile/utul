@@ -70,6 +70,33 @@ pub enum DocumentError {
         /// The kind of the item it points at.
         actual: crate::ItemKind,
     },
+    /// Two pictures that must be the same size are not.
+    SizeMismatch {
+        /// The item that puts them together.
+        item: crate::ItemName,
+        /// The reference to the picture that is the other size.
+        reference: crate::ItemRef,
+        /// The size the pictures before it are.
+        expected: crate::Size,
+        /// The size this one is.
+        actual: crate::Size,
+    },
+    /// A timeline frame begins at or past the end of the picture it shows.
+    StartTooFar {
+        /// The item that holds the frame.
+        item: crate::ItemName,
+        /// The reference to the picture the frame shows.
+        reference: crate::ItemRef,
+        /// Where in the picture the frame begins.
+        start: crate::Ticks,
+        /// How long one turn of the picture is.
+        duration: crate::Ticks,
+    },
+    /// A length does not fit in a tick count.
+    TicksOverflow {
+        /// The item whose length does not fit.
+        item: crate::ItemName,
+    },
 }
 
 impl std::fmt::Display for DocumentError {
@@ -123,6 +150,30 @@ impl std::fmt::Display for DocumentError {
                 f,
                 "`{item}` names {reference}, which is a {actual}, but it must be {expected}"
             ),
+            Self::SizeMismatch {
+                item,
+                reference,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "`{item}` puts pictures together, and {reference} is {} by {}, but the others are {} by {}",
+                actual.width, actual.height, expected.width, expected.height
+            ),
+            Self::StartTooFar {
+                item,
+                reference,
+                start,
+                duration,
+            } => write!(
+                f,
+                "`{item}` shows {reference} from tick {}, but one turn of it takes {}",
+                start.get(),
+                duration.get()
+            ),
+            Self::TicksOverflow { item } => {
+                write!(f, "`{item}` lasts longer than a tick count can hold")
+            }
         }
     }
 }
@@ -139,7 +190,10 @@ impl std::error::Error for DocumentError {
             | Self::ItemReferenced { .. }
             | Self::UnresolvedReference { .. }
             | Self::ReferenceCycle { .. }
-            | Self::WrongReferentKind { .. } => None,
+            | Self::WrongReferentKind { .. }
+            | Self::SizeMismatch { .. }
+            | Self::StartTooFar { .. }
+            | Self::TicksOverflow { .. } => None,
         }
     }
 }
@@ -190,6 +244,156 @@ impl Document {
     /// The item written under `name`, if the document has one.
     pub fn item(&self, name: &crate::ItemName) -> Option<&Item> {
         self.items.iter().find(|item| item.name() == name)
+    }
+
+    /// The size of the picture `reference` names and how long one turn of it
+    /// takes, or `None` if it names no picture.
+    ///
+    /// The reference is resolved in this document and in `workspace`: every
+    /// item it names must be there, and calling this on a document that
+    /// [`check`](Self::check) refused may walk a reference that is not there
+    /// or leads back to itself.
+    ///
+    /// The outer `Err` is a length that does not fit in a tick count.
+    pub(crate) fn picture_info(
+        &self,
+        reference: &crate::ItemRef,
+        workspace: &crate::Workspace,
+    ) -> Result<Option<crate::PictureInfo>, DocumentError> {
+        self.measure(reference, workspace)
+    }
+
+    /// The size of the picture `reference` names and how long one turn of it
+    /// takes.
+    ///
+    /// The outer `Err` is a length that does not fit in a tick count; the
+    /// outer `Ok` with a `None` is a reference that names no picture.
+    fn measure(
+        &self,
+        reference: &crate::ItemRef,
+        workspace: &crate::Workspace,
+    ) -> Result<Option<crate::PictureInfo>, DocumentError> {
+        let (document, item) = match reference.path() {
+            None => (self, self.item(reference.name())),
+            Some(path) => {
+                let Some(document) = workspace.get(path) else {
+                    return Ok(None);
+                };
+                (document, document.item(reference.name()))
+            }
+        };
+        let Some(item) = item else {
+            return Ok(None);
+        };
+        Self::measure_item(document, item, workspace)
+    }
+
+    /// The size of `item`, of the document it belongs to, and how long one
+    /// turn of it takes.
+    ///
+    /// Every reference `item` makes is resolved in `document`, the one it
+    /// belongs to, and in `workspace`.
+    fn measure_item(
+        document: &Document,
+        item: &Item,
+        workspace: &crate::Workspace,
+    ) -> Result<Option<crate::PictureInfo>, DocumentError> {
+        let overflow = || DocumentError::TicksOverflow {
+            item: item.name().clone(),
+        };
+        let measure = |reference| document.measure(reference, workspace);
+        let info = match item {
+            Item::Sprite(sprite) => crate::PictureInfo {
+                size: sprite.size(),
+                duration: crate::Ticks::new(1),
+            },
+            Item::Composition(composition) => {
+                let mut durations = Vec::new();
+                for placement in &composition.placements {
+                    let info = measure(&placement.item)?.unwrap_or(crate::PictureInfo {
+                        size: crate::Size::EMPTY,
+                        duration: crate::Ticks::new(1),
+                    });
+                    durations.push(info.duration);
+                }
+                crate::PictureInfo {
+                    size: composition.size,
+                    duration: crate::Ticks::lcm_all(durations).ok_or_else(overflow)?,
+                }
+            }
+            Item::Transformation(transformation) => {
+                let Some(mut info) = measure(&transformation.item)? else {
+                    return Ok(None);
+                };
+                for op in &transformation.ops {
+                    match op {
+                        crate::Op::Clip(clip) => info.size = clip.size,
+                    }
+                }
+                info
+            }
+            Item::Tilemap(tilemap) => {
+                let mut tiles = Vec::new();
+                for tile in tilemap.tiles.lines().iter().flat_map(|line| line.tiles()) {
+                    let Some(info) = measure(tile)? else {
+                        return Ok(None);
+                    };
+                    tiles.push(info);
+                }
+                let Some(cell) = tiles.first() else {
+                    return Ok(Some(crate::PictureInfo {
+                        size: crate::Size::EMPTY,
+                        duration: crate::Ticks::new(1),
+                    }));
+                };
+                let size = crate::Size {
+                    width: tilemap
+                        .tiles
+                        .size()
+                        .width
+                        .checked_mul(cell.size.width)
+                        .ok_or_else(overflow)?,
+                    height: tilemap
+                        .tiles
+                        .size()
+                        .height
+                        .checked_mul(cell.size.height)
+                        .ok_or_else(overflow)?,
+                };
+                let duration = crate::Ticks::lcm_all(tiles.iter().map(|info| info.duration))
+                    .ok_or_else(overflow)?;
+                crate::PictureInfo { size, duration }
+            }
+            Item::Timeline(timeline) => {
+                let mut shown = Vec::new();
+                for frame in &timeline.frames {
+                    let Some(info) = measure(&frame.item)? else {
+                        return Ok(None);
+                    };
+                    shown.push(info);
+                }
+                let Some(first) = shown.first() else {
+                    return Ok(Some(crate::PictureInfo {
+                        size: crate::Size::EMPTY,
+                        duration: crate::Ticks::new(0),
+                    }));
+                };
+                let duration = timeline
+                    .frames
+                    .iter()
+                    .map(|frame| frame.duration.get() as u64)
+                    .sum::<u64>();
+                let duration = u32::try_from(duration).map_err(|_| overflow())?;
+                crate::PictureInfo {
+                    size: first.size,
+                    duration: crate::Ticks::new(duration),
+                }
+            }
+            Item::Tint(tint) => return measure(&tint.item),
+            Item::Alias(alias) => return measure(&alias.item),
+            Item::Palette(_) | Item::Rendering(_) => return Ok(None),
+        };
+        Ok(Some(info))
     }
 
     /// The same document with `item` added at the end of it.
@@ -274,8 +478,9 @@ impl Document {
     /// kind the reference may point at; an `alias` is followed to what it
     /// stands for. A reference that leads back to its own item is an error.
     ///
-    /// The check looks at nothing else: how big a picture is and how long it
-    /// lasts is not asked here.
+    /// The pictures put together must fit: a `tilemap`'s tiles must be one
+    /// size, a `timeline`'s frames must be one size, a frame must begin
+    /// inside its picture, and every length must be a tick count.
     ///
     /// The workspace must hold every document this one names: the ones it
     /// does not are reported together, before anything is resolved.
@@ -303,6 +508,100 @@ impl Document {
         }
         for item in &self.items {
             self.check_cycles(item, workspace, &names)?;
+        }
+        self.check_shapes(workspace)?;
+        Ok(())
+    }
+
+    /// Checks that every picture is well formed in its size and its length.
+    ///
+    /// A `tilemap`'s tiles must all be the same size, and so must a
+    /// `timeline`'s frames; a frame's `start` must be inside the picture it
+    /// shows; and every length and size must fit in the numbers that hold
+    /// them.
+    ///
+    /// This runs after every reference is known to resolve, so it walks
+    /// references without the checks [`check`](Self::check) makes.
+    fn check_shapes(&self, workspace: &crate::Workspace) -> Result<(), DocumentError> {
+        for item in &self.items {
+            self.check_item_shape(item, workspace)?;
+            // A `palette` and a `rendering` are not pictures: there is no
+            // length to work out. Every other item has one, and a length that
+            // does not fit is the only `Err` left once the references
+            // resolve and make no cycle. An item that names no picture at all
+            // is an `alias` of a `rendering`, which is allowed to name one,
+            // and has no length of its own.
+            Self::measure_item(self, item, workspace)?;
+        }
+        Ok(())
+    }
+
+    /// Checks the size and the length of one item.
+    ///
+    /// A picture whose size or length cannot be worked out is one that is
+    /// too large to hold: every reference along the way is known to resolve
+    /// and the references make no cycle, so the only `None`
+    /// [`picture_info`](Self::picture_info) has left to give is a length
+    /// that does not fit.
+    fn check_item_shape(
+        &self,
+        item: &Item,
+        workspace: &crate::Workspace,
+    ) -> Result<(), DocumentError> {
+        match item {
+            Item::Tilemap(tilemap) => {
+                let mut cell: Option<crate::Size> = None;
+                for tile in tilemap.tiles.lines().iter().flat_map(|line| line.tiles()) {
+                    let info = self.picture_info(tile, workspace)?.ok_or_else(|| {
+                        DocumentError::TicksOverflow {
+                            item: item.name().clone(),
+                        }
+                    })?;
+                    match cell {
+                        None => cell = Some(info.size),
+                        Some(expected) if expected != info.size => {
+                            return Err(DocumentError::SizeMismatch {
+                                item: item.name().clone(),
+                                reference: tile.clone(),
+                                expected,
+                                actual: info.size,
+                            });
+                        }
+                        Some(_) => {}
+                    }
+                }
+            }
+            Item::Timeline(timeline) => {
+                let mut picture: Option<crate::PictureInfo> = None;
+                for frame in &timeline.frames {
+                    let info = self.picture_info(&frame.item, workspace)?.ok_or_else(|| {
+                        DocumentError::TicksOverflow {
+                            item: item.name().clone(),
+                        }
+                    })?;
+                    if frame.start >= info.duration {
+                        return Err(DocumentError::StartTooFar {
+                            item: item.name().clone(),
+                            reference: frame.item.clone(),
+                            start: frame.start,
+                            duration: info.duration,
+                        });
+                    }
+                    match picture {
+                        None => picture = Some(info),
+                        Some(shown) if shown.size != info.size => {
+                            return Err(DocumentError::SizeMismatch {
+                                item: item.name().clone(),
+                                reference: frame.item.clone(),
+                                expected: shown.size,
+                                actual: info.size,
+                            });
+                        }
+                        Some(_) => {}
+                    }
+                }
+            }
+            _ => {}
         }
         Ok(())
     }
