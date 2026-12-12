@@ -8,9 +8,9 @@ use crate::document::{Document, DocumentError};
 /// The documents one document is used with, held by path.
 ///
 /// A document is added after the documents it names, and every path it names
-/// is in the workspace when it is added. What is checked across the
-/// documents -- that every name is defined, that no document reaches itself,
-/// that sizes and lengths agree -- is not yet written.
+/// is in the workspace when it is added. A document is checked against the
+/// workspace before it is added, so that a document the workspace holds
+/// always names items that are there.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Workspace {
     documents: BTreeMap<DocumentPath, Document>,
@@ -27,21 +27,17 @@ impl Workspace {
     /// A path that is already in the workspace is refused: a path names one
     /// document, and adding it twice is a mistake in the caller.
     ///
-    /// The paths the document names that are not in the workspace yet are
-    /// refused together, so that a caller reads them and adds them before it
-    /// tries again. Every one of them is named at once.
+    /// The document is checked against the workspace before it is added
+    /// (see [`Document::check`]): the paths it names that are not in the
+    /// workspace yet are named together, so that a caller reads them and
+    /// adds them before it tries again, and a document that names an item no
+    /// document has, or names an item of a kind it may not name, is refused
+    /// the same way.
     pub fn add(&mut self, path: DocumentPath, document: Document) -> Result<(), DocumentError> {
         if self.documents.contains_key(&path) {
             return Err(DocumentError::DuplicatePath { path });
         }
-        let missing: Vec<DocumentPath> = document
-            .external_paths()
-            .filter(|external| !self.documents.contains_key(*external))
-            .cloned()
-            .collect();
-        if !missing.is_empty() {
-            return Err(DocumentError::Missing { paths: missing });
-        }
+        document.check(self)?;
         self.documents.insert(path, document);
         Ok(())
     }

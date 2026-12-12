@@ -41,6 +41,12 @@ fn rendering(name: &str, item: &str, palettes: &[&str]) -> String {
     )
 }
 
+fn unresolved_in(text: &str) -> Result<(), utul::DocumentError> {
+    let document = utul::Document::parse(text).expect("the document is read");
+    let workspace = utul::Workspace::new();
+    document.check(&workspace)
+}
+
 fn check(text: &str) -> Result<(), utul::DocumentError> {
     let document = utul::Document::parse(text).expect("the document is read");
     let workspace = utul::Workspace::new();
@@ -189,6 +195,21 @@ fn an_alias_at_what_may_not_be_a_picture_is_reported_where_it_ends() {
     };
     assert_eq!(reference.as_str(), "hot");
     assert_eq!(*actual, utul::ItemKind::Palette);
+}
+
+#[test]
+fn a_document_check_names_every_missing_document_at_once() {
+    let text = with_header(
+        r#"{"type":"tint","name":"red","item":"cat@pets.json"},
+        {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
+    );
+    let err = unresolved_in(&text).expect_err("neither document is here");
+
+    let utul::DocumentError::Missing { paths } = &err else {
+        panic!("both documents are missing: {err}")
+    };
+    let paths: Vec<&str> = paths.iter().map(|path| path.as_str()).collect();
+    assert_eq!(paths, ["pets.json", "wild.json"]);
 }
 
 #[test]

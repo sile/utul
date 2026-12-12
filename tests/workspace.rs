@@ -156,6 +156,61 @@ fn a_document_with_everything_it_names_is_missing_nothing() {
 }
 
 #[test]
+fn a_document_that_names_a_name_no_document_has_is_refused() {
+    let mut workspace = utul::Workspace::new();
+    let err = workspace
+        .add(
+            path("pets.json"),
+            document(r#"{"type":"alias","name":"cat2","item":"cat"}"#),
+        )
+        .expect_err("`cat` is nowhere");
+
+    let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
+        panic!("`cat` is nowhere: {err}")
+    };
+    assert_eq!(item.as_str(), "cat2");
+    assert_eq!(reference.as_str(), "cat");
+    assert!(workspace.get(&path("pets.json")).is_none());
+}
+
+#[test]
+fn a_document_that_names_a_palette_as_a_picture_is_refused() {
+    let mut workspace = utul::Workspace::new();
+    let err = workspace
+        .add(
+            path("pets.json"),
+            document(
+                r#"{"type":"palette","name":"warm","colors":[]},
+                {"type":"composition","name":"scene","width":1,"height":1,"placements":[{"item":"warm"}]}"#,
+            ),
+        )
+        .expect_err("a palette is not a picture");
+
+    let utul::DocumentError::WrongReferentKind { item, .. } = &err else {
+        panic!("a palette is placed: {err}")
+    };
+    assert_eq!(item.as_str(), "scene");
+}
+
+#[test]
+fn a_document_that_holds_itself_is_refused() {
+    let mut workspace = utul::Workspace::new();
+    let err = workspace
+        .add(
+            path("pets.json"),
+            document(
+                r#"{"type":"composition","name":"scene","width":1,"height":1,"placements":[{"item":"scene"}]}"#,
+            ),
+        )
+        .expect_err("`scene` places itself");
+
+    let utul::DocumentError::ReferenceCycle { item, .. } = &err else {
+        panic!("`scene` places itself: {err}")
+    };
+    assert_eq!(item.as_str(), "scene");
+}
+
+#[test]
 fn a_name_in_this_document_is_never_missing() {
     let workspace = utul::Workspace::new();
     let document = document(&format!(

@@ -180,13 +180,21 @@ impl Document {
     ///
     /// Every reference must find an item, and the item it finds must be of a
     /// kind the reference may point at; an `alias` is followed to what it
-    /// stands for. A cycle of `alias`es, and a reference that leads back to
-    /// this document, are errors.
+    /// stands for. A reference that leads back to its own item is an error.
     ///
     /// The check looks at nothing else: how big a picture is and how long it
-    /// lasts is not asked here. The workspace must hold every document this
-    /// one names (see [`missing_external_paths`](Self::missing_external_paths)).
+    /// lasts is not asked here.
+    ///
+    /// The workspace must hold every document this one names: the ones it
+    /// does not are reported together, before anything is resolved.
     pub fn check(&self, workspace: &crate::Workspace) -> Result<(), DocumentError> {
+        let missing = self
+            .missing_external_paths(workspace)
+            .cloned()
+            .collect::<Vec<_>>();
+        if !missing.is_empty() {
+            return Err(DocumentError::Missing { paths: missing });
+        }
         let names = self.names();
         for item in &self.items {
             for (reference, expected) in item.references() {
