@@ -119,26 +119,17 @@ impl SpritePixels {
         &self.0
     }
 
-    /// The width of the grid: the length of its rows, or 0 if it has none.
-    pub fn width(&self) -> u32 {
-        self.0.first().map_or(0, |line| line.len() as u32)
-    }
-
-    /// The height of the grid: how many rows it has.
-    pub fn height(&self) -> u32 {
-        self.0.len() as u32
-    }
-
     /// Whether the grid has no rows.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
-    /// The size of the grid: its width and its height.
+    /// The size of the grid: the length of its rows across, and how many
+    /// rows it has down.
     pub fn size(&self) -> crate::Size {
         crate::Size {
-            width: self.width(),
-            height: self.height(),
+            width: self.0.first().map_or(0, |line| line.len() as u32),
+            height: self.0.len() as u32,
         }
     }
 }

@@ -8,8 +8,13 @@ fn a_tilemap_tiles_pictures_on_a_grid() {
     let tilemap = utul::Tilemap::try_from(json.value()).expect("the tilemap is valid");
 
     assert_eq!(tilemap.name.as_str(), "field");
-    assert_eq!(tilemap.tiles.width(), 2);
-    assert_eq!(tilemap.tiles.height(), 2);
+    assert_eq!(
+        tilemap.tiles.size(),
+        utul::Size {
+            width: 2,
+            height: 2
+        }
+    );
     let first = &tilemap.tiles.lines()[0];
     assert_eq!(first.tiles()[0].name().as_str(), "grass");
     assert!(first.tiles()[0].path().is_none());
@@ -31,8 +36,7 @@ fn an_empty_tilemap_is_allowed() {
     let tilemap = utul::Tilemap::try_from(json.value()).expect("there is no cell");
 
     assert!(tilemap.tiles.is_empty());
-    assert_eq!(tilemap.tiles.width(), 0);
-    assert_eq!(tilemap.tiles.height(), 0);
+    assert_eq!(tilemap.tiles.size(), utul::Size::EMPTY);
 }
 
 #[test]

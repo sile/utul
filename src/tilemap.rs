@@ -68,14 +68,12 @@ impl TileLines {
         &self.0
     }
 
-    /// How many cells across.
-    pub fn width(&self) -> u32 {
-        self.0.first().map_or(0, |line| line.len() as u32)
-    }
-
-    /// How many cells down.
-    pub fn height(&self) -> u32 {
-        self.0.len() as u32
+    /// How many cells across, and how many cells down.
+    pub fn size(&self) -> crate::Size {
+        crate::Size {
+            width: self.0.first().map_or(0, |line| line.len() as u32),
+            height: self.0.len() as u32,
+        }
     }
 
     /// Whether there is no cell at all.

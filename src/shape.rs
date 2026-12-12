@@ -20,3 +20,25 @@ impl Size {
         height: 0,
     };
 }
+
+impl<'text, 'raw> Size {
+    /// Reads a size from the `width` and `height` members of `value`.
+    pub(crate) fn from_members(
+        value: nojson::RawJsonValue<'text, 'raw>,
+    ) -> Result<Self, nojson::JsonParseError> {
+        Ok(Self {
+            width: value.to_member("width")?.required()?.try_into()?,
+            height: value.to_member("height")?.required()?.try_into()?,
+        })
+    }
+
+    /// Writes the size as the `width` and `height` members of `f`.
+    pub(crate) fn fmt_members(
+        &self,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+    ) -> std::fmt::Result {
+        f.member("width", self.width)?;
+        f.member("height", self.height)?;
+        Ok(())
+    }
+}

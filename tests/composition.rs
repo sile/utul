@@ -10,8 +10,13 @@ fn a_composition_places_pictures() {
     let composition = utul::Composition::try_from(json.value()).expect("the composition is valid");
 
     assert_eq!(composition.name.as_str(), "cat");
-    assert_eq!(composition.width, 16);
-    assert_eq!(composition.height, 8);
+    assert_eq!(
+        composition.size,
+        utul::Size {
+            width: 16,
+            height: 8
+        }
+    );
     assert_eq!(composition.placements.len(), 2);
     assert_eq!(composition.placements[0].x, 0);
     assert_eq!(composition.placements[0].y, 0);

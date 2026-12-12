@@ -8,8 +8,13 @@ fn a_sprite_is_read_from_its_grid() {
     let sprite = utul::Sprite::try_from(json.value()).expect("the grid is valid");
 
     assert_eq!(sprite.name.as_str(), "cat");
-    assert_eq!(sprite.pixels.width(), 2);
-    assert_eq!(sprite.pixels.height(), 2);
+    assert_eq!(
+        sprite.pixels.size(),
+        utul::Size {
+            width: 2,
+            height: 2
+        }
+    );
     assert_eq!(
         sprite.pixels.lines()[0].pixels(),
         [utul::SpritePixel::Ink, utul::SpritePixel::Blank]
@@ -38,8 +43,7 @@ fn an_empty_grid_is_allowed() {
     let json = parse(r#"{"name": "cat", "pixels": []}"#);
     let sprite = utul::Sprite::try_from(json.value()).expect("an empty grid is a sprite");
 
-    assert_eq!(sprite.pixels.width(), 0);
-    assert_eq!(sprite.pixels.height(), 0);
+    assert_eq!(sprite.pixels.size(), utul::Size::EMPTY);
     assert_eq!(sprite.size(), utul::Size::EMPTY);
 }
 

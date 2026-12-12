@@ -2,6 +2,7 @@
 
 use crate::ItemName;
 use crate::ItemRef;
+use crate::Size;
 
 /// One picture placed on a composition's canvas.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,10 +55,8 @@ impl nojson::DisplayJson for Placement {
 pub struct Composition {
     /// The name the composition is defined under.
     pub name: ItemName,
-    /// The width of the canvas, in cells.
-    pub width: u32,
-    /// The height of the canvas, in cells.
-    pub height: u32,
+    /// The size of the canvas, in cells.
+    pub size: Size,
     /// The pictures placed on the canvas, back to front. Never omitted,
     /// even when empty.
     pub placements: Vec<Placement>,
@@ -69,13 +68,11 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Composition {
     fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
         crate::check_members(value, &["type", "name", "width", "height", "placements"])?;
         let name = value.to_member("name")?.required()?.try_into()?;
-        let width = value.to_member("width")?.required()?.try_into()?;
-        let height = value.to_member("height")?.required()?.try_into()?;
+        let size = Size::from_members(value)?;
         let placements = value.to_member("placements")?.required()?.try_into()?;
         Ok(Self {
             name,
-            width,
-            height,
+            size,
             placements,
         })
     }
@@ -85,8 +82,7 @@ impl Composition {
     /// Writes the composition's members into `f`.
     pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
         f.member("name", &self.name)?;
-        f.member("width", self.width)?;
-        f.member("height", self.height)?;
+        self.size.fmt_members(f)?;
         f.member("placements", &self.placements)?;
         Ok(())
     }

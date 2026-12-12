@@ -17,8 +17,10 @@ fn a_transformation_clips_its_picture() {
         [utul::Op::Clip(utul::Clip {
             x: 1,
             y: 2,
-            width: 3,
-            height: 4,
+            size: utul::Size {
+                width: 3,
+                height: 4
+            },
         })]
     );
 }
@@ -64,8 +66,10 @@ fn a_negative_clip_corner_is_allowed() {
         [utul::Op::Clip(utul::Clip {
             x: -1,
             y: -2,
-            width: 1,
-            height: 1,
+            size: utul::Size {
+                width: 1,
+                height: 1
+            },
         })]
     );
 }

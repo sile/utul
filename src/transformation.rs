@@ -3,6 +3,7 @@
 
 use crate::ItemName;
 use crate::ItemRef;
+use crate::Size;
 
 /// One operation a transformation applies.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,10 +49,8 @@ pub struct Clip {
     /// How far down from the picture's top edge the rectangle starts.
     /// Negative starts it above the picture.
     pub y: i32,
-    /// The width of the rectangle.
-    pub width: u32,
-    /// The height of the rectangle.
-    pub height: u32,
+    /// The size of the rectangle.
+    pub size: Size,
 }
 
 impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Clip {
@@ -61,8 +60,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Clip {
         Ok(Self {
             x: value.to_member("x")?.required()?.try_into()?,
             y: value.to_member("y")?.required()?.try_into()?,
-            width: value.to_member("width")?.required()?.try_into()?,
-            height: value.to_member("height")?.required()?.try_into()?,
+            size: Size::from_members(value)?,
         })
     }
 }
@@ -73,8 +71,7 @@ impl nojson::DisplayJson for Clip {
             f.member("op", "clip")?;
             f.member("x", self.x)?;
             f.member("y", self.y)?;
-            f.member("width", self.width)?;
-            f.member("height", self.height)?;
+            self.size.fmt_members(f)?;
             Ok(())
         })
     }
