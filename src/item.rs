@@ -26,13 +26,23 @@ fn add_path<'a>(
 /// `palette`; this is that word as a value, so that a reference and what it
 /// may point at are written together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ReferentKind {
+pub enum ReferentKind {
     /// Anything drawn: a `sprite`, `composition`, `transformation`, `tilemap`,
     /// `timeline`, `tint`, or an alias of one. A `rendering` is not a
     /// picture and is never one of these.
     Picture,
     /// A `palette`, or an alias of one.
     Palette,
+}
+
+impl std::fmt::Display for ReferentKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name = match self {
+            Self::Picture => "a picture",
+            Self::Palette => "a palette",
+        };
+        f.write_str(name)
+    }
 }
 
 /// One item of a document, whichever kind it is.

@@ -28,6 +28,7 @@ pub use document::{Document, DocumentError};
 pub use frame::{Frame, Rgba};
 pub use item::Item;
 pub use item::ItemKind;
+pub use item::ReferentKind;
 pub use item_ref::{DocumentPath, ItemRef};
 pub use json::check_members;
 pub use name::{ClassName, ItemName};

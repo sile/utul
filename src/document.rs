@@ -23,6 +23,25 @@ pub enum DocumentError {
         /// The path the workspace already holds a document at.
         path: crate::DocumentPath,
     },
+    /// A reference names an item no document defines.
+    UnresolvedReference {
+        /// The item that makes the reference.
+        item: crate::ItemName,
+        /// The reference, as it is written: a name, and the path if it names
+        /// another document.
+        reference: crate::ItemRef,
+    },
+    /// A reference points at an item of a kind it may not point at.
+    WrongReferentKind {
+        /// The item that makes the reference.
+        item: crate::ItemName,
+        /// The reference, as it is written.
+        reference: crate::ItemRef,
+        /// The kind the reference may point at.
+        expected: crate::ReferentKind,
+        /// The kind of the item it points at.
+        actual: crate::ItemKind,
+    },
 }
 
 impl std::fmt::Display for DocumentError {
@@ -43,6 +62,19 @@ impl std::fmt::Display for DocumentError {
             Self::DuplicatePath { path } => {
                 write!(f, "the workspace already holds `{}`", path.as_str())
             }
+            Self::UnresolvedReference { item, reference } => {
+                write!(f, "`{}` names {reference}, which no document has", item.as_str())
+            }
+            Self::WrongReferentKind {
+                item,
+                reference,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "`{}` names {reference}, which is a {actual}, but it must be {expected}",
+                item.as_str()
+            ),
         }
     }
 }
@@ -51,7 +83,11 @@ impl std::error::Error for DocumentError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Json(error) => Some(error),
-            Self::DuplicateName { .. } | Self::Missing { .. } | Self::DuplicatePath { .. } => None,
+            Self::DuplicateName { .. }
+            | Self::Missing { .. }
+            | Self::DuplicatePath { .. }
+            | Self::UnresolvedReference { .. }
+            | Self::WrongReferentKind { .. } => None,
         }
     }
 }
