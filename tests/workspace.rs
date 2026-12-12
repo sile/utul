@@ -211,6 +211,117 @@ fn a_document_that_holds_itself_is_refused() {
 }
 
 #[test]
+fn a_document_is_replaced_at_the_path_it_was_added_at() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+    workspace
+        .update(path("pets.json"), document(&sprite("dog")))
+        .expect("`pets.json` is in the workspace");
+
+    let document = workspace.get(&path("pets.json")).expect("it is there");
+    let utul::Item::Sprite(sprite) = &document.items()[0] else {
+        panic!("the item is a sprite")
+    };
+    assert_eq!(sprite.name.as_str(), "dog");
+}
+
+#[test]
+fn a_path_the_workspace_does_not_hold_is_not_replaced() {
+    let mut workspace = utul::Workspace::new();
+    let err = workspace
+        .update(path("pets.json"), document(&sprite("cat")))
+        .expect_err("`pets.json` is not there");
+
+    let utul::DocumentError::NotFound { path: missing } = &err else {
+        panic!("`pets.json` is not there: {err}")
+    };
+    assert_eq!(missing.as_str(), "pets.json");
+    assert!(workspace.get(&path("pets.json")).is_none());
+}
+
+#[test]
+fn a_replacement_that_names_nothing_is_refused_and_the_old_document_stays() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+
+    let err = workspace
+        .update(
+            path("pets.json"),
+            document(r#"{"type":"alias","name":"cat2","item":"cat"}"#),
+        )
+        .expect_err("`cat` is nowhere any more");
+
+    let utul::DocumentError::UnresolvedReference { item, .. } = &err else {
+        panic!("`cat` is nowhere any more: {err}")
+    };
+    assert_eq!(item.as_str(), "cat2");
+    let document = workspace
+        .get(&path("pets.json"))
+        .expect("the old one is there");
+    let utul::Item::Sprite(sprite) = &document.items()[0] else {
+        panic!("the old item is a sprite")
+    };
+    assert_eq!(sprite.name.as_str(), "cat");
+}
+
+#[test]
+fn a_document_that_reaches_the_replaced_one_is_checked_again() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+    workspace
+        .add(
+            path("scene.json"),
+            document(r#"{"type":"alias","name":"mycat","item":"cat@pets.json"}"#),
+        )
+        .expect("`pets.json` is there");
+
+    let err = workspace
+        .update(path("pets.json"), document(&sprite("dog")))
+        .expect_err("`scene.json` still names `cat`");
+
+    let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
+        panic!("`scene.json` still names `cat`: {err}")
+    };
+    assert_eq!(item.as_str(), "mycat");
+    assert_eq!(reference.as_str(), "cat@pets.json");
+    let document = workspace
+        .get(&path("pets.json"))
+        .expect("the old one is there");
+    let utul::Item::Sprite(sprite) = &document.items()[0] else {
+        panic!("the old item is a sprite")
+    };
+    assert_eq!(sprite.name.as_str(), "cat");
+}
+
+#[test]
+fn a_replacement_no_document_reaches_is_taken() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+    workspace
+        .add(
+            path("wild.json"),
+            document(r#"{"type":"alias","name":"wolf","item":"cat@pets.json"}"#),
+        )
+        .expect("`pets.json` is there");
+
+    workspace
+        .update(
+            path("wild.json"),
+            document(r#"{"type":"alias","name":"wolf","item":"cat@pets.json"}"#),
+        )
+        .expect("nothing new is named");
+    assert!(workspace.get(&path("wild.json")).is_some());
+}
+
+#[test]
 fn a_name_in_this_document_is_never_missing() {
     let workspace = utul::Workspace::new();
     let document = document(&format!(

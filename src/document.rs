@@ -23,6 +23,11 @@ pub enum DocumentError {
         /// The path the workspace already holds a document at.
         path: crate::DocumentPath,
     },
+    /// A document was replaced at a path the workspace holds no document at.
+    NotFound {
+        /// The path the workspace holds no document at.
+        path: crate::DocumentPath,
+    },
     /// A reference names an item no document defines.
     UnresolvedReference {
         /// The item that makes the reference.
@@ -71,6 +76,9 @@ impl std::fmt::Display for DocumentError {
             Self::DuplicatePath { path } => {
                 write!(f, "the workspace already holds `{}`", path.as_str())
             }
+            Self::NotFound { path } => {
+                write!(f, "the workspace holds no document at `{}`", path.as_str())
+            }
             Self::UnresolvedReference { item, reference } => {
                 write!(f, "`{item}` names {reference}, which no document has")
             }
@@ -101,6 +109,7 @@ impl std::error::Error for DocumentError {
             Self::DuplicateName { .. }
             | Self::Missing { .. }
             | Self::DuplicatePath { .. }
+            | Self::NotFound { .. }
             | Self::UnresolvedReference { .. }
             | Self::ReferenceCycle { .. }
             | Self::WrongReferentKind { .. } => None,
