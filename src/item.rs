@@ -20,6 +20,21 @@ fn add_path<'a>(
     }
 }
 
+/// What a reference may point at.
+///
+/// The specification says of each member that it names a picture or a
+/// `palette`; this is that word as a value, so that a reference and what it
+/// may point at are written together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ReferentKind {
+    /// Anything drawn: a `sprite`, `composition`, `transformation`, `tilemap`,
+    /// `timeline`, `tint`, or an alias of one. A `rendering` is not a
+    /// picture and is never one of these.
+    Picture,
+    /// A `palette`, or an alias of one.
+    Palette,
+}
+
 /// One item of a document, whichever kind it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Item {
@@ -81,6 +96,54 @@ impl Item {
                 for palette in &rendering.palettes {
                     add_path(palette, paths);
                 }
+            }
+        }
+    }
+
+    /// Every reference this item makes, and what each may point at.
+    ///
+    /// The references are in the order they are written, and a document
+    /// named more than once appears every time: this is what the check of
+    /// the whole walks, and it has to see each of them.
+    pub(crate) fn references(&self) -> Vec<(&crate::ItemRef, ReferentKind)> {
+        match self {
+            Self::Sprite(_) => Vec::new(),
+            Self::Composition(composition) => composition
+                .placements
+                .iter()
+                .map(|placement| (&placement.item, ReferentKind::Picture))
+                .collect(),
+            Self::Transformation(transformation) => {
+                vec![(&transformation.item, ReferentKind::Picture)]
+            }
+            Self::Tilemap(tilemap) => tilemap
+                .tiles
+                .lines()
+                .iter()
+                .flat_map(|line| line.tiles())
+                .map(|tile| (tile, ReferentKind::Picture))
+                .collect(),
+            Self::Timeline(timeline) => timeline
+                .frames
+                .iter()
+                .map(|frame| (&frame.item, ReferentKind::Picture))
+                .collect(),
+            Self::Alias(alias) => vec![(&alias.item, ReferentKind::Picture)],
+            // A palette's `tint` names a `tint` of the same document and
+            // carries no path, so it is not an `ItemRef` and is checked
+            // apart (see `check`).
+            Self::Palette(_) => Vec::new(),
+            Self::Tint(tint) => vec![(&tint.item, ReferentKind::Picture)],
+            Self::Rendering(rendering) => {
+                let mut references: Vec<(&crate::ItemRef, ReferentKind)> =
+                    vec![(&rendering.item, ReferentKind::Picture)];
+                references.extend(
+                    rendering
+                        .palettes
+                        .iter()
+                        .map(|palette| (palette, ReferentKind::Palette)),
+                );
+                references
             }
         }
     }
