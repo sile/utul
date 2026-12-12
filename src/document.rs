@@ -192,6 +192,41 @@ impl Document {
         self.items.iter().find(|item| item.name() == name)
     }
 
+    /// The same document with `item` added at the end of it.
+    ///
+    /// Nothing is checked here: a name the document already has is a
+    /// [`DuplicateName`](DocumentError::DuplicateName), and whether `item`
+    /// names something that is there is a question about the documents
+    /// around it, which [`Workspace`](crate::Workspace) asks.
+    pub(crate) fn with_item(&self, item: Item) -> Result<Self, DocumentError> {
+        if self.item(item.name()).is_some() {
+            return Err(DocumentError::DuplicateName {
+                name: item.name().clone(),
+            });
+        }
+        let mut items = self.items.clone();
+        items.push(item);
+        Ok(Self { items })
+    }
+
+    /// The same document with `item` written in place of the item of the same
+    /// name.
+    ///
+    /// Nothing is checked here: a name the document does not have is an
+    /// [`ItemNotFound`](DocumentError::ItemNotFound), and what `item` names is
+    /// a question for the documents around it.
+    pub(crate) fn replacing_item(&self, item: Item) -> Result<Self, DocumentError> {
+        let mut items = self.items.clone();
+        let at = items
+            .iter()
+            .position(|written| written.name() == item.name())
+            .ok_or_else(|| DocumentError::ItemNotFound {
+                name: item.name().clone(),
+            })?;
+        items[at] = item;
+        Ok(Self { items })
+    }
+
     /// The same document with `item` taken out of it.
     ///
     /// Nothing is checked here: a name the document does not have is an

@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::DocumentPath;
+use crate::Item;
 use crate::ItemName;
 use crate::ItemRef;
 use crate::document::{Document, DocumentError};
@@ -61,6 +62,46 @@ impl Workspace {
             return Err(DocumentError::NotFound { path });
         }
         self.replace_checked(&path, document)
+    }
+
+    /// Puts `item` in the document at `path` as the last item of it, or
+    /// leaves the workspace as it was.
+    ///
+    /// A path the workspace holds no document at is refused, as is a name the
+    /// document already has an item under: one document has one item per
+    /// name, and taking the place of an item is what
+    /// [`update_item`](Self::update_item) is for.
+    ///
+    /// The document with the item added is checked like a replacement: every
+    /// name it uses must be there, and every document that reaches `path` is
+    /// checked again.
+    pub fn add_item(&mut self, path: &DocumentPath, item: Item) -> Result<(), DocumentError> {
+        let found = self.documents.get(path);
+        let document = found.ok_or_else(|| DocumentError::NotFound { path: path.clone() })?;
+        let with = document.with_item(item)?;
+        self.replace_checked(path, with)
+    }
+
+    /// Puts `item` in place of the item of the document at `path` that is
+    /// written under the same name, or leaves the workspace as it was.
+    ///
+    /// A path the workspace holds no document at is refused, as is a name the
+    /// document has no item under: `update_item` updates, and adding is what
+    /// [`add_item`](Self::add_item) is for.
+    ///
+    /// The name is what finds the item, so an item under a name the document
+    /// does not have is not a rename: an item given another name is what
+    /// `remove_item` and `add_item` make together, which refuses while
+    /// anything still names the old one.
+    ///
+    /// The document with the item written in is checked like a replacement:
+    /// every name it uses must be there, and every document that reaches
+    /// `path` is checked again.
+    pub fn update_item(&mut self, path: &DocumentPath, item: Item) -> Result<(), DocumentError> {
+        let found = self.documents.get(path);
+        let document = found.ok_or_else(|| DocumentError::NotFound { path: path.clone() })?;
+        let with = document.replacing_item(item)?;
+        self.replace_checked(path, with)
     }
 
     /// Takes the item named `name` out of the document at `path`, or leaves
