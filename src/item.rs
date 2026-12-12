@@ -33,8 +33,9 @@ pub enum ReferentKind {
     Picture,
     /// A `palette`, or an alias of one.
     Palette,
-    /// Any item but a `rendering`: what an `alias` may stand for, as it may
-    /// be a picture or a palette.
+    /// Any item at all: what an `alias` may stand for. An alias may point at
+    /// a `rendering` too, though a `rendering` is still not a picture, so
+    /// placing one is refused where it is placed.
     Any,
 }
 
@@ -44,7 +45,7 @@ impl ReferentKind {
         match self {
             Self::Picture => !matches!(item, Item::Rendering(_) | Item::Palette(_)),
             Self::Palette => matches!(item, Item::Palette(_)),
-            Self::Any => !matches!(item, Item::Rendering(_)),
+            Self::Any => true,
         }
     }
 }
@@ -54,7 +55,7 @@ impl std::fmt::Display for ReferentKind {
         let name = match self {
             Self::Picture => "a picture",
             Self::Palette => "a palette",
-            Self::Any => "not a rendering",
+            Self::Any => "an item",
         };
         f.write_str(name)
     }

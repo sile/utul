@@ -137,6 +137,38 @@ fn a_rendering_is_not_a_picture() {
 }
 
 #[test]
+fn an_alias_may_stand_for_a_rendering() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        sprite("cat"),
+        rendering("main", "cat", &[]),
+        alias("top", "main")
+    ));
+    check(&text).expect("an alias may point at a rendering");
+}
+
+#[test]
+fn an_alias_at_a_rendering_is_not_a_picture_where_it_is_placed() {
+    let text = with_header(&format!(
+        "{},{},{},{}",
+        sprite("cat"),
+        rendering("main", "cat", &[]),
+        alias("top", "main"),
+        composition("scene", &["top"])
+    ));
+    let err = check(&text).expect_err("`top` ends at a rendering");
+
+    let utul::DocumentError::WrongReferentKind {
+        reference, actual, ..
+    } = &err
+    else {
+        panic!("`top` ends at a rendering which is placed: {err}")
+    };
+    assert_eq!(reference.as_str(), "top");
+    assert_eq!(*actual, utul::ItemKind::Rendering);
+}
+
+#[test]
 fn a_palette_among_palettes_is_checked() {
     let text = with_header(&format!(
         "{},{},{}",

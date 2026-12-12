@@ -233,10 +233,13 @@ Members:
 
 Rules:
 
-- An alias refers to any item but a `rendering`: a `sprite`, a
-  `composition`, a `transformation`, a `tilemap`, a `timeline`, a `tint`, a
-  `palette`, or another `alias`. Wherever an item may be referred to by
+- An alias refers to any item at all: a `sprite`, a `composition`, a
+  `transformation`, a `tilemap`, a `timeline`, a `tint`, a `palette`, a
+  `rendering`, or another `alias`. Wherever an item may be referred to by
   name, an alias of it may be used instead.
+- An alias does not change what the item is. A `rendering` is still not a
+  picture, so an alias of one may not be placed in a `composition`, used as
+  a `tile` or a `frame`, or drawn as the `item` of a `rendering`.
 - `item` may name an item in another document as `name@path` (see *Other
   documents*); this gives that item a name in the current document.
 - The original name keeps working; the alias adds a second name.
