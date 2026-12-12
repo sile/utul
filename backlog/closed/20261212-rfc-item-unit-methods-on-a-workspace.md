@@ -119,3 +119,26 @@ caller has to name and match on before the call reads as what it does.
   three use, so that one call reads as one thing in one place.
 
 ## Outcome
+
+Accepted as written: `Workspace::add_item`, `Workspace::update_item` and
+`Workspace::remove_item`, each taking `&DocumentPath` and one item or name.
+`update` keeps taking its path by value, since it stands a whole document in
+for another; the three that look a document up and change one item of it take
+the path by reference so that a caller changing several items does not clone
+it once for each. The two forms differ for the reason the calls differ.
+
+`DocumentError::ItemNotFound { name }` was added for a document with no item
+under the name asked for, and `DocumentError::ItemReferenced { name, item,
+reference }` for taking out an item another item names.
+
+`remove_item` refuses an item that anything names, in the document or in a
+document that reaches it, found by walking backwards from the document's
+path. Every one of the three builds the document with the change, hands it to
+the same put-in-place-and-check call `update` uses, and leaves the workspace
+as it was when the check refuses.
+
+Nothing is optimised yet. Each of the three clones the document, changes one
+item and checks the document and everything that reaches it, and `update`
+checks the same way for a whole document. Making that cheaper is left for
+later: what is checked is names and sizes, the workspace's documents are few,
+and a fast path kept wrong is worse than a check run again.
