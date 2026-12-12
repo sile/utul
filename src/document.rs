@@ -538,11 +538,11 @@ impl Document {
 
     /// Checks the size and the length of one item.
     ///
-    /// A picture whose size or length cannot be worked out is one that is
-    /// too large to hold: every reference along the way is known to resolve
-    /// and the references make no cycle, so the only `None`
-    /// [`picture_info`](Self::picture_info) has left to give is a length
-    /// that does not fit.
+    /// This runs after every reference is known to resolve, to the kind it
+    /// must, and to make no cycle, so [`picture_info`](Self::picture_info)
+    /// gives back a picture for every reference here: anything else is a
+    /// hole in [`check`](Self::check), not something a document can ask
+    /// for.
     fn check_item_shape(
         &self,
         item: &Item,
@@ -552,11 +552,9 @@ impl Document {
             Item::Tilemap(tilemap) => {
                 let mut cell: Option<crate::Size> = None;
                 for tile in tilemap.tiles.lines().iter().flat_map(|line| line.tiles()) {
-                    let info = self.picture_info(tile, workspace)?.ok_or_else(|| {
-                        DocumentError::TicksOverflow {
-                            item: item.name().clone(),
-                        }
-                    })?;
+                    let info = self
+                        .picture_info(tile, workspace)?
+                        .expect("check resolved every reference before the shapes");
                     match cell {
                         None => cell = Some(info.size),
                         Some(expected) if expected != info.size => {
@@ -574,11 +572,9 @@ impl Document {
             Item::Timeline(timeline) => {
                 let mut picture: Option<crate::PictureInfo> = None;
                 for frame in &timeline.frames {
-                    let info = self.picture_info(&frame.item, workspace)?.ok_or_else(|| {
-                        DocumentError::TicksOverflow {
-                            item: item.name().clone(),
-                        }
-                    })?;
+                    let info = self
+                        .picture_info(&frame.item, workspace)?
+                        .expect("check resolved every reference before the shapes");
                     if frame.start >= info.duration {
                         return Err(DocumentError::StartTooFar {
                             item: item.name().clone(),
