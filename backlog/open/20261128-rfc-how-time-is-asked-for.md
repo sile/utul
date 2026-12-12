@@ -26,39 +26,92 @@ RFC settles it as part of who holds the clock.
 
 ## Design
 
-To be settled. The questions:
+### The crate holds no clock
 
-- Is a moment named by the caller, or counted by the crate? A caller may
-  hand in the time passed since the last frame, or the crate may keep a
-  clock.
-- In what unit? A turn, as every length in the language is counted, or a
-  second, which is what `timescale` converts to.
-- What happens past the end? A call that is asked for a moment past the
-  picture's length: is it an error, the last turn over and over, or a turn
-  counted around again?
-- Does a still picture take the same call as a moving one, with nothing to
-  say about time, or does it have a shape of its own?
-- Is a rendering marked as still or moving at all? A document does not say:
-  a rendering names a picture, and the picture's length says whether it
-  moves. A caller that wants to know reads the length and finds it one.
-- Does the frame carry the moment it was drawn at, or only its pixels?
-  [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)
-  settles the rectangle; a frame that moves may want to say which moment it
-  is.
+A moment is named by the caller, in turns, the unit every length in the
+language is counted in. The crate keeps no clock of its own: it is handed
+which turn to draw and hands back that turn's pixels. A call that is handed
+the same turn twice gives the same frame twice, and the turns may be asked
+for in any order, so a caller may rewind, stop or run ahead.
+
+The alternatives recorded in *Alternatives* below were both turned down for
+this: a clock inside the crate would turn the workspace from a set of
+checked documents into something that changes as it is drawn, and a clock
+fed by the time passed since the last frame would keep that state in the
+crate all the same.
+
+A rendering is not marked still or moving. A document does not say: a
+rendering names a picture, and the picture's length says whether it moves.
+A caller that wants to know reads the length and finds it one.
+
+### Seconds are the caller's business
+
+A turn is not a second, and the crate does not convert between them. A
+second is what `timescale` turns into turns, and a caller that counts in
+seconds reads the rendering's `timescale` itself and works out which turn a
+moment falls on. The crate is handed the turn, and only the turn.
+
+A rendering keeps only what the document says: its name, its `item`, its
+`palettes` and its `timescale`. The size and the length of the picture it
+names are not among them, because they are not written down but worked out,
+and a rendering whose `item` was changed would go on carrying the size of
+the old one. An editor changes the `item` and leaves the rest alone often
+enough that this would go wrong the first time it happened.
+
+So a caller that counts in seconds asks for the length on its own, as it
+asks for a picture's shape through `get_picture_info`: the rendering gives
+the `timescale` and the `item`, and the picture the `item` names gives the
+`size` and the `duration`. A call that hands back both at once, a rendering
+and the shape of its picture, was turned down for leaving the shape stale
+beside a rendering that can change; see *Alternatives*. A caller that runs
+the turns round and round works out from the `duration` that it goes back
+to the start, because the crate never counts past the end: it is handed a
+turn already counted around. See *Open questions* for whether the language
+should say that, or leave it to whatever draws.
+
+Nothing more is settled here about the call that draws. Its name, its
+arguments and whether it hands back a frame or draws into one are for
+[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+to settle, together with
+[20261212-rfc-what-a-sprite-is-drawn-with](20261212-rfc-what-a-sprite-is-drawn-with.md);
+this RFC settles only that the turn is among those arguments and that a
+still picture takes the same call as a moving one, a still picture being one
+of length one. The frame carries only its pixels, and no moment, because the
+caller that asked for it already knows the turn it asked for.
 
 ## Alternatives
+
+**A clock inside the crate**, a call that takes nothing and advances on its
+own. Turned down: it would make the workspace, a set of checked documents,
+into state that changes as it is drawn, and a frame could not be asked for
+twice, rewound or run ahead.
+
+**The time passed since the last frame.** Turned down: the sum of what was
+passed still has to be kept somewhere, so the crate holds a clock all the
+same, and a caller that draws two renderings cannot hand the same moment to
+both without keeping its own sum regardless.
+
+**A value that holds a rendering and the shape of its picture at once.**
+Turned down: a rendering is the thing an editor changes, and the shape is
+worked out from the `item` it names, so a value that holds both would go on
+carrying the shape of an `item` that had since been changed. The shape is
+asked for on its own instead, as a picture's shape already is.
 
 **Passing a moment to every painting**, so that a still frame and a moving
 one are one call. Rejected in
 [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md):
 a still picture has no moment to speak of, and a call with a parameter that
-is always the same is a call that is wrong for its commonest use.
+is always the same is a call that is wrong for its commonest use. This RFC
+settles it the other way: every picture lasts at least one turn, so every
+painting takes a turn, and a still picture is the one that lasts one.
 
 ## Open questions
 
 - Should the language say that a rendering is still or moving, rather than
   leaving it to be read from the length?
 - Does drawing a picture round and round belong to the crate (a switch of
-  its own), or to whatever draws it? The language says neither.
+  its own), or to whatever draws it? The language says neither. This RFC
+  leaves it to whatever draws, which counts a turn past the end around
+  before asking.
 
 ## Outcome
