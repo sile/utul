@@ -186,7 +186,7 @@ new document instead of refusing it. Not in this RFC, but not rejected for
 good either: an editor changing one file is the case that wants it, and
 what it does to the documents checked against the old one is the part that
 needs a design of its own, and is
-[20261210-rfc-replacing-a-document-in-a-workspace](20261210-rfc-replacing-a-document-in-a-workspace.md).
+[20261210-rfc-replacing-a-document-in-a-workspace](../closed/20261210-rfc-replacing-a-document-in-a-workspace.md).
 Until that is settled a caller builds a new workspace, and a path added
 twice is refused rather than silently taken.
 
@@ -208,7 +208,7 @@ twice is refused rather than silently taken.
   that is already in the workspace -- and what that does to the documents
   added after it, which were checked against the old one -- is left open on
   purpose, and is taken up in
-  [20261210-rfc-replacing-a-document-in-a-workspace](20261210-rfc-replacing-a-document-in-a-workspace.md),
+  [20261210-rfc-replacing-a-document-in-a-workspace](../closed/20261210-rfc-replacing-a-document-in-a-workspace.md),
   which answers it by replacing whole or not at all and checking again every
   document that reaches the replaced one.
 - Is there a `DocumentAddError` of its own? No: `add` gives back a

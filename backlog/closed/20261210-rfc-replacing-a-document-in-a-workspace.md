@@ -139,3 +139,24 @@ for nothing. Saying so and doing nothing is an optimisation a measurement
 would ask for, and nothing needs it yet.
 
 ## Outcome
+
+The replacement landed as `Workspace::update`, not `Workspace::replace`: a
+caller standing a document in for another is updating it, and `update` is the
+plainer word for it. The name in this RFC's title and body is left as written.
+
+`DocumentError::NotFound { path }` was added for a path the workspace holds
+no document at, beside the `DuplicatePath { path }` that `add` gives back.
+
+`update` checks the new document against the workspace with the old one taken
+out, then puts the new one in and checks every document that reaches `path`,
+found by walking the workspace backwards through the paths its documents
+name. A check that fails puts the old document back, and the workspace is as
+it was. No index is kept for the walk, as the open questions said: every
+document is looked at on every replacement, which is cheap for a project's
+few documents.
+
+`add` and `update` share no helper yet. `add` refuses a path already there and
+`update` one that is not, and both check a document against the workspace;
+the two checks are the same call. A helper for the walk and the re-check is
+left for when a second caller needs it, as an alternative to one public
+method with a mode said.
