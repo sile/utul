@@ -28,6 +28,20 @@ pub enum DocumentError {
         /// The path the workspace holds no document at.
         path: crate::DocumentPath,
     },
+    /// A document the workspace holds has no item of the name asked for.
+    ItemNotFound {
+        /// The name no item of the document is written under.
+        name: crate::ItemName,
+    },
+    /// An item cannot be taken out while another item names it.
+    ItemReferenced {
+        /// The name the item to take out is written under.
+        name: crate::ItemName,
+        /// The item that names it.
+        item: crate::ItemName,
+        /// The reference, as it is written.
+        reference: crate::ItemRef,
+    },
     /// A reference names an item no document defines.
     UnresolvedReference {
         /// The item that makes the reference.
@@ -79,6 +93,17 @@ impl std::fmt::Display for DocumentError {
             Self::NotFound { path } => {
                 write!(f, "the workspace holds no document at `{}`", path.as_str())
             }
+            Self::ItemNotFound { name } => {
+                write!(f, "the document has no item named `{name}`")
+            }
+            Self::ItemReferenced {
+                name,
+                item,
+                reference,
+            } => write!(
+                f,
+                "`{name}` cannot be taken out: `{item}` names {reference}"
+            ),
             Self::UnresolvedReference { item, reference } => {
                 write!(f, "`{item}` names {reference}, which no document has")
             }
@@ -110,6 +135,8 @@ impl std::error::Error for DocumentError {
             | Self::Missing { .. }
             | Self::DuplicatePath { .. }
             | Self::NotFound { .. }
+            | Self::ItemNotFound { .. }
+            | Self::ItemReferenced { .. }
             | Self::UnresolvedReference { .. }
             | Self::ReferenceCycle { .. }
             | Self::WrongReferentKind { .. } => None,
@@ -158,6 +185,27 @@ impl Document {
     /// The items of the document, in the order they are written.
     pub fn items(&self) -> &[Item] {
         &self.items
+    }
+
+    /// The item written under `name`, if the document has one.
+    pub fn item(&self, name: &crate::ItemName) -> Option<&Item> {
+        self.items.iter().find(|item| item.name() == name)
+    }
+
+    /// The same document with `item` taken out of it.
+    ///
+    /// Nothing is checked here: a name the document does not have is an
+    /// [`ItemNotFound`](DocumentError::ItemNotFound), and whether another item
+    /// names the one taken out is a question about the documents around it,
+    /// which [`Workspace`](crate::Workspace) asks.
+    pub(crate) fn without_item(&self, name: &crate::ItemName) -> Result<Self, DocumentError> {
+        let mut items = self.items.clone();
+        let at = items
+            .iter()
+            .position(|item| item.name() == name)
+            .ok_or_else(|| DocumentError::ItemNotFound { name: name.clone() })?;
+        items.remove(at);
+        Ok(Self { items })
     }
 
     /// The paths to the documents outside this one, once each, in order.

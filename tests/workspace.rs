@@ -16,6 +16,10 @@ fn path(path: &str) -> utul::DocumentPath {
     utul::DocumentPath::new(path).expect("the path is relative")
 }
 
+fn item_name(name: &str) -> utul::ItemName {
+    utul::ItemName::new(name).expect("the name has no `@`")
+}
+
 #[test]
 fn an_empty_workspace_holds_nothing() {
     let workspace = utul::Workspace::new();
@@ -319,6 +323,156 @@ fn a_replacement_no_document_reaches_is_taken() {
         )
         .expect("nothing new is named");
     assert!(workspace.get(&path("wild.json")).is_some());
+}
+
+#[test]
+fn an_item_is_taken_out_of_the_document_that_holds_it() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(
+            path("pets.json"),
+            document(&format!(r#"{},{}"#, sprite("cat"), sprite("dog"))),
+        )
+        .expect("the document refers to nothing");
+
+    workspace
+        .remove_item(&path("pets.json"), &item_name("dog"))
+        .expect("nothing names `dog`");
+
+    let document = workspace.get(&path("pets.json")).expect("it is there");
+    assert_eq!(document.items().len(), 1);
+    assert!(document.item(&item_name("dog")).is_none());
+    assert!(document.item(&item_name("cat")).is_some());
+}
+
+#[test]
+fn an_item_in_a_document_the_workspace_does_not_hold_is_not_taken_out() {
+    let mut workspace = utul::Workspace::new();
+
+    let err = workspace
+        .remove_item(&path("pets.json"), &item_name("cat"))
+        .expect_err("`pets.json` is not there");
+
+    let utul::DocumentError::NotFound { path: missing } = &err else {
+        panic!("`pets.json` is not there: {err}")
+    };
+    assert_eq!(missing.as_str(), "pets.json");
+}
+
+#[test]
+fn a_name_the_document_has_no_item_under_is_not_taken_out() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+
+    let err = workspace
+        .remove_item(&path("pets.json"), &item_name("dog"))
+        .expect_err("`dog` is nowhere");
+
+    let utul::DocumentError::ItemNotFound { name } = &err else {
+        panic!("`dog` is nowhere: {err}")
+    };
+    assert_eq!(name.as_str(), "dog");
+    assert_eq!(workspace.get(&path("pets.json")).unwrap().items().len(), 1);
+}
+
+#[test]
+fn an_item_another_item_of_the_document_names_is_not_taken_out() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(
+            path("pets.json"),
+            document(&format!(
+                r#"{},
+                {{"type":"alias","name":"cat2","item":"cat"}}"#,
+                sprite("cat")
+            )),
+        )
+        .expect("the document refers to nothing");
+
+    let err = workspace
+        .remove_item(&path("pets.json"), &item_name("cat"))
+        .expect_err("`cat2` still names `cat`");
+
+    let utul::DocumentError::ItemReferenced {
+        name,
+        item,
+        reference,
+    } = &err
+    else {
+        panic!("`cat2` still names `cat`: {err}")
+    };
+    assert_eq!(name.as_str(), "cat");
+    assert_eq!(item.as_str(), "cat2");
+    assert_eq!(reference.as_str(), "cat");
+    assert!(
+        workspace
+            .get(&path("pets.json"))
+            .unwrap()
+            .item(&item_name("cat"))
+            .is_some()
+    );
+}
+
+#[test]
+fn an_item_another_document_names_is_not_taken_out() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(path("pets.json"), document(&sprite("cat")))
+        .expect("the document refers to nothing");
+    workspace
+        .add(
+            path("scene.json"),
+            document(r#"{"type":"alias","name":"mycat","item":"cat@pets.json"}"#),
+        )
+        .expect("`pets.json` is there");
+
+    let err = workspace
+        .remove_item(&path("pets.json"), &item_name("cat"))
+        .expect_err("`scene.json` names `cat`");
+
+    let utul::DocumentError::ItemReferenced {
+        item, reference, ..
+    } = &err
+    else {
+        panic!("`scene.json` names `cat`: {err}")
+    };
+    assert_eq!(item.as_str(), "mycat");
+    assert_eq!(reference.as_str(), "cat@pets.json");
+    assert!(
+        workspace
+            .get(&path("pets.json"))
+            .unwrap()
+            .item(&item_name("cat"))
+            .is_some()
+    );
+    assert!(workspace.get(&path("scene.json")).is_some());
+}
+
+#[test]
+fn an_item_taken_out_leaves_the_other_items_as_they_were() {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(
+            path("pets.json"),
+            document(&format!(
+                r#"{},
+                {{"type":"alias","name":"cat2","item":"cat"}},
+                {}"#,
+                sprite("cat"),
+                sprite("dog")
+            )),
+        )
+        .expect("the document refers to nothing");
+
+    workspace
+        .remove_item(&path("pets.json"), &item_name("dog"))
+        .expect("nothing names `dog`");
+
+    let document = workspace.get(&path("pets.json")).expect("it is there");
+    assert_eq!(document.items().len(), 2);
+    assert!(document.item(&item_name("cat2")).is_some());
 }
 
 #[test]
