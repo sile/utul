@@ -190,12 +190,6 @@ impl Document {
         let names = self.names();
         for item in &self.items {
             for (reference, expected) in item.references() {
-                if reference.path().is_none() && reference.name() == item.name() {
-                    return Err(DocumentError::ReferenceCycle {
-                        item: item.name().clone(),
-                        references: vec![reference.clone()],
-                    });
-                }
                 let found = self.find(item.name(), reference, workspace, &names)?;
                 if !expected.allows(found) {
                     return Err(DocumentError::WrongReferentKind {
@@ -205,6 +199,47 @@ impl Document {
                         actual: found.kind(),
                     });
                 }
+            }
+        }
+        for item in &self.items {
+            self.check_cycles(item, workspace, &names)?;
+        }
+        Ok(())
+    }
+
+    /// Walks from `item` through every reference it makes, and reports a
+    /// walk that comes back to it.
+    ///
+    /// An `alias` is followed by [`find`](Self::find), so a cycle of
+    /// `alias`es is reported there; this walks the references of the items
+    /// that are not aliases, which place, hold, or mark other items, and
+    /// which a reference may come back to.
+    fn check_cycles(
+        &self,
+        item: &Item,
+        workspace: &crate::Workspace,
+        names: &std::collections::BTreeMap<&crate::ItemName, &Item>,
+    ) -> Result<(), DocumentError> {
+        // Every reference reached so far, in the order they were walked. An
+        // item seen again is its own cycle elsewhere, and walking it again
+        // would only repeat that walk.
+        let mut seen = std::collections::BTreeSet::new();
+        let mut stack = vec![(item, Vec::new())];
+        while let Some((current, walked)) = stack.pop() {
+            for (reference, _) in current.references() {
+                let mut walked = walked.clone();
+                walked.push(reference.clone());
+                if reference.path().is_none() && reference.name() == item.name() {
+                    return Err(DocumentError::ReferenceCycle {
+                        item: item.name().clone(),
+                        references: walked,
+                    });
+                }
+                if !seen.insert(reference.clone()) {
+                    continue;
+                }
+                let found = self.find(item.name(), reference, workspace, names)?;
+                stack.push((found, walked));
             }
         }
         Ok(())

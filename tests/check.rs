@@ -226,3 +226,44 @@ fn a_cycle_of_aliases_is_a_cycle() {
     let references: Vec<String> = references.iter().map(|r| r.as_str()).collect();
     assert_eq!(references, ["kitty", "puss"]);
 }
+
+#[test]
+fn two_compositions_that_place_each_other_are_a_cycle() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        sprite("cat"),
+        composition("a", &["b"]),
+        composition("b", &["a"])
+    ));
+    let err = check(&text).expect_err("`a` and `b` place each other");
+
+    let utul::DocumentError::ReferenceCycle { item, references } = &err else {
+        panic!("`a` and `b` place each other: {err}")
+    };
+    assert_eq!(item.as_str(), "a");
+    let references: Vec<String> = references.iter().map(|r| r.as_str()).collect();
+    assert_eq!(references, ["b", "a"]);
+}
+
+#[test]
+fn a_composition_that_places_itself_through_one_other_is_a_cycle() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        sprite("cat"),
+        composition("a", &["b"]),
+        composition("b", &["c"]),
+    ));
+    check(&text).expect_err("`c` is nowhere");
+}
+
+#[test]
+fn the_same_reference_in_two_branches_is_walked_once() {
+    let text = with_header(&format!(
+        "{},{},{},{}",
+        sprite("cat"),
+        composition("leaf", &["cat"]),
+        composition("a", &["leaf"]),
+        composition("b", &["leaf", "leaf"])
+    ));
+    check(&text).expect("nothing comes back to itself");
+}
