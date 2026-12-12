@@ -58,7 +58,65 @@ pub enum Item {
     Rendering(Rendering),
 }
 
+/// The kind of an item, without the item itself.
+///
+/// A `type` string of a document as a value, so that an error can say what
+/// an item is when its reference was expected to point at something else.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ItemKind {
+    /// `sprite`
+    Sprite,
+    /// `composition`
+    Composition,
+    /// `transformation`
+    Transformation,
+    /// `tilemap`
+    Tilemap,
+    /// `timeline`
+    Timeline,
+    /// `alias`
+    Alias,
+    /// `palette`
+    Palette,
+    /// `tint`
+    Tint,
+    /// `rendering`
+    Rendering,
+}
+
+impl std::fmt::Display for ItemKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name = match self {
+            Self::Sprite => "sprite",
+            Self::Composition => "composition",
+            Self::Transformation => "transformation",
+            Self::Tilemap => "tilemap",
+            Self::Timeline => "timeline",
+            Self::Alias => "alias",
+            Self::Palette => "palette",
+            Self::Tint => "tint",
+            Self::Rendering => "rendering",
+        };
+        f.write_str(name)
+    }
+}
+
 impl Item {
+    /// The kind of the item.
+    pub fn kind(&self) -> ItemKind {
+        match self {
+            Self::Sprite(_) => ItemKind::Sprite,
+            Self::Composition(_) => ItemKind::Composition,
+            Self::Transformation(_) => ItemKind::Transformation,
+            Self::Tilemap(_) => ItemKind::Tilemap,
+            Self::Timeline(_) => ItemKind::Timeline,
+            Self::Alias(_) => ItemKind::Alias,
+            Self::Palette(_) => ItemKind::Palette,
+            Self::Tint(_) => ItemKind::Tint,
+            Self::Rendering(_) => ItemKind::Rendering,
+        }
+    }
+
     /// Adds the paths this item refers to into `paths`.
     ///
     /// Only the documents are collected, once each: a name in this document
