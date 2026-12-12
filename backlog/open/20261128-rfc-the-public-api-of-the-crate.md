@@ -4,8 +4,8 @@
 
 Settle the parts `utul` hands its callers and what each one is for: a
 `Document` that is one file and reads its items by name, the check that
-reaches across files, the frame the caller makes and asks a document to paint
-into, and a `DocumentError` that says where it failed.
+reaches across files, the frame that comes back when a rendering is drawn,
+and a `DocumentError` that says where it failed.
 
 The crate does no I/O and defines no trait of its own for a caller to
 implement: a document is read from text the caller has, and a document it
@@ -49,21 +49,20 @@ first thing the tool has to do is argue with it.
   path means, and which document answers to one, is decided before the crate
   is called. A `Document` is told about them after it is parsed, not while it
   is: parsing never waits for a second file.
-- **A painting** is what a caller asks a document for: a document, the
-  documents it depends on, the name of one rendering, and the frame that
-  comes back. Everything that has to be added up for it is worked out while
-  painting, and nothing is kept between two paintings. Two paintings of one
-  document do the same arithmetic twice, on purpose: a picture is a few
-  hundred pixels and the work is over in less than a frame, so nothing is
-  cached before a measurement says a cache is needed.
-- **A painting is of a still picture.** This RFC settles the shape of one
-  frame, drawn once: the document, the rendering, and the pixels. What a
-  picture that lasts several turns does -- which turn to show, how a turn
-  passes, what `timescale` does to it, and whether it goes round and round
-  -- is time, and time is
-  [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md).
-  A picture that is still is a picture whose length is one, so a still
-  painting is not a special case of a moving one: it is the same call.
+- **A painting** is what a caller asks a workspace for: a document's path,
+  one of its renderings, the turn to draw, and the frame that comes back.
+  Everything that has to be added up for it is worked out while painting, and
+  nothing is kept between two paintings. Two paintings of one document do the
+  same arithmetic twice, on purpose: a picture is a few hundred pixels and the
+  work is over in less than a frame, so nothing is cached before a measurement
+  says a cache is needed.
+- **A painting is of one turn.** This RFC settles the shape of one frame:
+  the document, the rendering, the turn, and the pixels. Which turn to show
+  is given by the caller, and how a turn is worked out in seconds is
+  [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md)'s,
+  as is whether the language should say a rendering is still or moving. A
+  picture that is still is a picture whose length is one, so a still painting
+  is not a special case of a moving one: it is the same call.
 - **`Frame`** is what a painting makes: a rectangle of pixels the crate
   allocates and hands back, sized to the rendering's picture. A caller that
   wants one area of it keeps what it needs, and a caller that wants to draw
@@ -71,13 +70,63 @@ first thing the tool has to do is argue with it.
   [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)'s
   to argue for.
 - **A rendering** as a thing in a document -- a picture, the palettes that
-  paint it, and `timescale` -- is a member of a document and is read
-  through it. Whether the crate hands one out as a value of its own is
+  paint it, and `timescale` -- is a member of a document, and it is handed
+  out by `get_rendering` as a `&Rendering`. It holds only what the document
+  says: the shape of the picture it names is asked for on its own, so a
+  rendering whose `item` was changed does not carry the shape of the old one.
+  What one looks like is
   [20261128-rfc-the-shape-of-an-item](../closed/20261128-rfc-the-shape-of-an-item.md),
   which settles what an editor reads and edits.
 - **`DocumentError`** is every failure the crate reports, from the text to
   the drawing: what went wrong, and where -- a position in a source, the path
   of the document it was found in, or both.
+
+### The two calls
+
+A caller finds a rendering in a workspace and asks the workspace to render
+it:
+
+```rust
+pub fn get_rendering(
+    &self,
+    path: &DocumentPath,
+    name: &ItemName,
+) -> Option<&Rendering>;
+
+pub fn render(
+    &self,
+    path: &DocumentPath,
+    rendering: &Rendering,
+    tick: Ticks,
+) -> Result<Frame, DocumentError>;
+```
+
+`get_rendering` is the only way a `Rendering` is had, and it is had by
+borrowing it out of the workspace, not as a copy: a rendering is an item of
+a document, and the thing an editor changes is the same one the crate
+paints from. It gives back `None` when the path or the name is not there,
+as `get` does for a document.
+
+`render` takes the rendering as a value rather than a name because the
+caller has already looked it up, and a name would only be looked up a second
+time. It takes the document's path beside it because a `Rendering` names
+its `item` and palettes with references that are read from the document
+that writes them, and neither a `Rendering` nor a `Document` knows its own
+path -- see *A `Document` that knows its own path*.
+
+It takes the tick because the crate holds no clock: which turn to draw is
+the caller's to say. See
+[20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md)
+for why, and for why a still picture takes the same call.
+
+It gives back `Result`, not `Frame`, because the references it is handed
+may not be found: the `path` is given beside the `Rendering` exactly so that
+the document's own scope is known, and a `Rendering` that came from
+somewhere else may name a palette, an `item` or another document that the
+document at `path` does not have. What `render` checks is that much and no
+more: the whole is already held together by the workspace, which only takes
+documents that were checked against it, so `render` never re-runs the check
+of the whole. Every failure is a `DocumentError`.
 
 There is no part for a version, an item type or a palette: those are inside a
 `Document`, reached through it, and are not handed to a caller on their own
@@ -99,29 +148,33 @@ A document is used in three stages, and each hands the next what it needs:
    require them to have been read. This is what a caller collects before it
    reads anything else, and it is also what an editor asks while a person
    types.
-3. **A name to pixels.** The document, the documents it depends on and the
-   name of one rendering are given together, and a frame comes back. What an
+3. **A rendering to pixels.** The workspace, the document's path, one of its
+   renderings and a turn are given together, and a frame comes back. What an
    earlier step would have kept is worked out here and thrown away: every
    reference checked, every size added up. The crate does not choose `main`:
-   it lists the renderings it found and the caller picks. The same document
+   the caller asks for a rendering by name through `get_rendering`, and
+   `render` takes what it asked for. The same rendering at the same turn
    gives the same pixels every time, and a frame may be asked for any number
    of times.
 
 A fourth thing stands beside the three, and not between them: **a check of
 the whole** -- a `Document` and the documents it depends on, put together and
 asked whether every name is defined, whether every pair of documents is free
-of a cycle, and whether every size and length agrees. It takes what a frame
-takes and gives back nothing but whether it holds, so it is what a tool asks
-when a person saves and what an editor asks once the files it is next to are
-known. It is a call of its own rather than a stage the growing steps must go
-through: parsing a document stays possible with the others missing, which is
-the case an editor lives in.
+of a cycle, and whether every size and length agrees. It takes a document and
+the workspace it is put beside, and gives back nothing but whether it holds.
+It is what a workspace applies as it takes a document -- `add`, `update`,
+`add_item` and the rest -- so that what it holds is always held together, and
+it is what a tool asks when a person saves. It is a call of its own rather
+than a stage the growing steps must go through: parsing a document stays
+possible with the others missing, which is the case an editor lives in.
 
-Asking for a frame runs the same check and then paints. It is done twice on
-purpose: a frame may be asked for by a caller that never called the check,
-so the frame does not lean on a step somebody else was to have taken. What is
-repeated is arithmetic over a few hundred pixels, and a measurement, not a
-guess, is what would change this.
+Asking for a frame does not run the check of the whole again: a workspace
+only takes documents that were checked against it, so what it holds is
+already held together, and `render` checks only what its own arguments add
+-- that the document at `path` has the rendering it was handed, and that the
+references named by it resolve there. What is repeated is arithmetic over a
+few hundred pixels, and a measurement, not a guess, is what would change
+this.
 
 An editor is why the first stage stands alone: while a person types, the file
 being edited is checked without reading the others, and only a frame asks for
@@ -145,7 +198,8 @@ the error messages read.
   to work out that "external" and "remote" are the same thing.
 - Parsing does not depend on any other file, so a caller reads documents in
   whatever order it likes, and each one is checked on its own before anything
-  is painted.
+  is painted. A workspace then takes them bottom-up, and the check it applies
+  as it takes each one is what holds the set together.
 - **A cycle through files is an error**, checked with the documents in hand:
   a document that, directly or through others, needs itself is rejected.
   Every cycle, within one document or across files, is found by the check of
@@ -153,8 +207,8 @@ the error messages read.
   Parsing does not look for one, because a cycle may pass through a document
   that parsing has not been handed.
 - A document that names a file that was not handed in is an error of the
-  check of the whole, so it is reported by the check itself and by a frame,
-  and the error names the document it expected.
+  check of the whole, so it is reported when the workspace takes a document
+  that names it, and the error names the document it expected.
 - A frame is as big as the drawing, and no bigger: there is no frame to
   clip into, so nothing is cut off and nothing is left over.
 - Nothing is guessed: no rendering is picked by name, no colour is invented
@@ -196,7 +250,9 @@ typed and painted at many times, which one call cannot express.
 from many times. Rejected for now: it is a part, a lifetime, and a rule about
 when it may be made, in exchange for arithmetic that a picture of a few
 hundred pixels does not make worth the space. A measurement can ask for it
-later; the shape of a painting does not forbid one.
+later; the shape of a painting does not forbid one. What a workspace keeps is
+not this: it keeps documents that were each checked as they were taken, and
+the arithmetic of a picture's shape is still redone on every `render`.
 
 **Reading the filesystem from the crate**, with a root directory the caller
 passes. Rejected because it puts a policy in the library: what a relative
@@ -233,11 +289,11 @@ map from path to document.
 
 **A checked document as a type of its own**, `check` returning a value that
 is the only thing a painting takes, so that a caller cannot paint what was
-never checked. Rejected for now: it holds what the check found between two
-paintings, which this RFC decided against until a measurement asks for it,
-and it brings a lifetime where the documents it borrows outlive it. The
-check stays a call that gives back nothing but whether it holds; the same
-logic moves inside such a type if a measurement ever asks for it.
+never checked. Rejected: what holds a promise about being checked is the
+workspace, which takes no document it could not check, so a checked type
+would add a second promise over the same documents. Every painting is
+painted from a workspace, so every painting is painted from documents that
+held when they were taken.
 
 **Telling errors apart at the type level**, a type per item, or a generic
 `DocumentError<T>`. Rejected while `0.1` is designed: every rule is still
@@ -256,21 +312,29 @@ noticing, where a type hierarchy is a change to every match arm.
   needs, then is painted with what it needs. Parsing is alone because an
   editor checks one file while it is typed; the second stage is alone
   because it is what a caller reads before it reads anything else.
-- Is there a checked form of a document, kept between paintings? No: what
-  the check finds is worked out inside the painting and thrown away. Keeping
-  it is what a measurement would ask for, and no measurement has been taken
-  yet.
+- Is there a checked form of a document, kept between paintings? The
+  workspace is one: it takes no document it could not check against what it
+  holds. What it keeps is that each document holds, not the sizes and lengths
+  worked out from them, which a `render` redoes every time. Caching those is
+  what a measurement would ask for, and no measurement has been taken yet.
 - Does parsing take the documents it depends on? No: it takes only the text.
   A second argument would make parsing wait for other files, and an editor
   mid-typing would have nothing to show.
 - Is the check of the whole a stage between parsing and painting, or a call
-  of its own? A call of its own. A stage would be one a painting has to go
-  through, and painting already checks; keeping it apart lets a caller ask
-  for the check when a person saves, without asking for a frame.
-- Does a frame lean on the check having been called first? No: asking for a
-  frame runs the check itself and then paints, so a caller that never called
-  the check gets the same answer, and no failure is reachable by forgetting a
-  step.
+  of its own? A call of its own, and the condition under which a workspace
+  takes a document. Keeping it apart from parsing lets a caller ask for the
+  check when a person saves, without asking for a frame, and keeping it out
+  of `render` keeps a painting from doing the whole arithmetic again on every
+  turn.
+- Does a frame lean on the check having been called first? On the check of
+  the whole, yes, but not on the caller having called it: a workspace only
+  takes documents that were checked against it, so the check is already
+  behind every document a frame is painted from. `render` adds no check of
+  the whole of its own; it checks only the references its own arguments
+  bring, which may be missing from the document at `path` if the `Rendering`
+  came from elsewhere. So no failure is reachable by forgetting a step --
+  the step cannot be forgotten, because the workspace makes it a condition of
+  taking a document.
 - What does the check of the whole take, and does it need a path for the
   document it checks? A document and the workspace it is put beside, and no
   path: an editor checks the file a person is typing, which has no path yet
@@ -295,9 +359,17 @@ noticing, where a type hierarchy is a change to every match arm.
   place is needed for it. A caller that wants a path kept beside a document
   keeps the two together itself, which also lets an editor check a document
   that has no path yet.
-- Is a rendering looked up by name, or held as a value? By name: a document
-  may hold any number of them, so a caller names the one it wants, and the
-  name is what the stages pass along.
+- Is a rendering looked up by name, or held as a value? Looked up by name
+  through `get_rendering`, which hands out a `&Rendering`, and then held as
+  the value it is and passed to `render`. A document may hold any number of
+  them, so a caller names the one it wants; `render` takes the value rather
+  than the name so the lookup is done once.
+- Why does `render` hand back the frame rather than draw into one the caller
+  made? Because a frame is what the caller wants and what a screen shows;
+  drawing into a buffer the caller made is argued for in
+  [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md).
+  What is settled here is only that the call is named `render`, takes the
+  rendering and the turn, and fails with `DocumentError`.
 - May one document be painted twice? Yes, and the second painting does the
   same arithmetic again. Nothing read is read again: a document holds what it
   was given.
