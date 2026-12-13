@@ -2,49 +2,56 @@
 
 ## Summary
 
-Settle what the function that draws a sprite takes and gives back. It takes
-the sprite and the two colors its two kinds of cell are painted with, both
-already decided, and it draws into the frame it is handed instead of making
-one. Nothing about the drawing is left for later than this item.
+Settle what a sprite is turned into a frame with: a call of the sprite's
+own that takes the two colors its two kinds of cell are painted with, both
+already decided, and gives back a frame of the sprite's own size. Nothing
+about the drawing is left for later than this item.
 
 ## Motivation
 
-The picture a frame is drawn from is a tree: a `rendering` names a picture, a
-picture places and holds other pictures, and at the bottom of it sits a
-`sprite`. Something has to walk the tree and paint, and the thing that paints
-a sprite is the one piece of it that touches no other item. Today there is no
-such piece: `Frame`, `Rgba`, `Sprite`, and `PaletteColor` all exist, and
-nothing draws a cell.
+`Frame`, `Rgba`, `Sprite` and `PaletteColor` all exist, and nothing draws a
+cell. A sprite is where the picture a frame is drawn from bottoms out: a
+`rendering` names a picture, a picture places and holds other pictures, and
+the bottom of it is a grid of ink and blank cells. The thing that paints
+those cells is the one piece of the drawing that touches no other item.
 
-Writing the walk before the bottom of it is settled means the walk is
-rewritten once the bottom is. In particular, handing a sprite a
-`PaletteColor` would make the sprite read a palette's rule, and returning a
-`Frame` would decide that a sprite is drawn on its own rather than into the
-picture that places it.
+Writing the rest of the walk before this piece is settled means writing it
+twice. In particular, handing a sprite a `PaletteColor` would make the
+sprite read a palette's rule, and the rule's `tint` and `class` are questions
+about the picture a sprite sits in, not about the sprite itself.
 
 ## Design
 
-The function that draws a sprite takes:
+```rust
+impl Sprite {
+    pub fn to_frame(&self, colors: Colors) -> Frame;
+}
 
-- the `Sprite` to draw;
-- the color an ink cell takes;
-- the color a blank cell takes.
+pub struct Colors {
+    pub ink: Rgba,
+    pub blank: Rgba,
+}
+```
 
-Both colors are plain `Rgba`: what a palette rule says is worked out before
-the sprite is drawn, so the sprite never sees a `PaletteColor`, a `tint`, or
-a `class`. A palette that gives no rule at all gives both cells
-`[0, 0, 0, 0]`, the color a frame starts as.
+The frame it gives back is the sprite's own size, and every cell of it is
+painted: an ink cell with `colors.ink` and a blank cell with `colors.blank`.
+There is no cell left at `[0, 0, 0, 0]` unless a color says so. A palette that
+gives no rule at all gives both cells `[0, 0, 0, 0]`, the color a frame
+starts as, so a sprite with no palette leaves an empty frame.
 
-It draws into a `Frame` it is handed, at a position, instead of making one:
-the picture that places the sprite decides where it goes and how the frame is
-sized, and a nested picture draws into the frame its parent is drawing into.
-A cell lands outside the frame when the picture is placed partly outside it,
-and those cells are dropped rather than refused.
+Both colors are plain `Rgba`. What a palette rule says is worked out before
+the sprite is drawn, so the sprite never sees a `PaletteColor`, a `tint` or
+a `class`. That is what keeps this piece the one that touches no other item.
 
-Whether the frame and the position are a canvas type of its own, or the
-function takes a `&mut Frame` and two numbers, is left to the item that
-builds the walk; this item settles only that the sprite is drawn into a frame
-it is given and that the two colors are decided before it is called.
+A frame per sprite is not how a whole picture is drawn: a composition or a
+tilemap draws many sprites into one frame, and a frame made per sprite would
+be copied into place one sprite at a time. That is optimization, and it is
+taken up when the walk is built, in
+[20261128-plan-implement-the-parser-and-evaluator](20261128-plan-implement-the-parser-and-evaluator.md)
+-- a call that draws into a frame it is handed can be added beside
+`to_frame`, with `to_frame` written in terms of it. This item settles only
+that a sprite is drawn with two decided colors, and that what it gives back
+is a frame.
 
 ## Alternatives
 
@@ -55,24 +62,27 @@ palette rule is, and the rule's `tint` and `class` are questions about the
 picture a sprite sits in, not about the sprite itself: asking them at the
 bottom of the tree means passing the answer down as a color anyway.
 
-**Return a `Frame` of the sprite's own size.** This draws a sprite on its own
-and leaves the placing to whatever called it. It is turned down because a
-composition or a tilemap draws many sprites into one picture, and copying each
-one into place costs a frame per sprite; drawing into the frame that is
-already there costs nothing.
-
 **Take `Option<Rgba>` for both colors, with `None` meaning "do not paint".**
 A cell with no color and a cell painted with `[0, 0, 0, 0]` are the same
 pixels, so the extra state says nothing a reader cannot already say with a
 color.
 
+**Two `Rgba`s rather than a `Colors`.** Turned down for a reader's sake: the
+ink color and the blank color always travel together, and a call that takes
+them as two arguments in a row is a call whose two colors a reader has to
+keep in order.
+
+**Draw into a frame the caller hands in.** This is what the rest of the walk
+will do, and it is not turned down, only left for later: a sprite drawn
+into a frame it is handed needs a position, and a position raises where the
+picture that places the sprite sits, which is the walk's question rather
+than this item's. `to_frame` is what can be settled and written now.
+
 ## Open questions
 
-- Whether the ink and blank colors are handed down to the walk as one value
-  of the crate's own or as two `Rgba`s, and whether that value carries the
-  palette rule's position in the painting order. What settles it is the walk
-  in [20261128-plan-implement-the-parser-and-evaluator](20261128-plan-implement-the-parser-and-evaluator.md),
-  which is where the painted-over rules first need a place to live.
+- Does drawing into a frame the caller hands in, and a canvas that carries
+the position and the clip a picture sits in, belong together? Both are the
+walk's, and neither changes what `to_frame` means: it is a frame of the
+sprite's size, drawn at the origin.
 
 ## Outcome
-
