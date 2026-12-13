@@ -97,9 +97,11 @@ and the workspace is never asked about a path as written.
 
 Under this rule a reference in `d/e/bar.json` cannot name `d/foo.json`: a
 path may not use `.` or `..`, so there is no way to step out of a directory.
-That limit belongs to the format and is not decided here; it is written down
-here because the rule above is what makes it bite, and it is listed under
-Open questions.
+That is on purpose. Allowing `..` would let a parent and a child name each
+other, which makes a document cycle easy to write, and it would make the
+order documents have to be read in harder to see. A pixel-art format that
+keeps its documents in directories does not need to climb out of them, so
+the limit stays.
 
 ## Alternatives
 
@@ -130,12 +132,12 @@ handful of documents wants them in directories.
 
 ## Open questions
 
-- Must a reference be able to reach a document in a parent directory? Today
-  it cannot: `.` and `..` are refused, so `d/e/bar.json` cannot name
-  `d/foo.json`. The specification already refuses them, so this RFC does not
-  make it worse; whether the rule should be relaxed -- and how a path out of
-  a directory would be written -- is a question of the format, and it is
-  asked here so that it is not forgotten.
+- Must a reference be able to reach a document in a parent directory? No.
+  `.` and `..` stay refused on purpose: they make a document cycle easy to
+  write and make the reading order harder to see, which is what the format
+  wants to avoid. A file format is not a programming language and does not
+  owe anyone a way to climb a directory tree. If a project ever needs it,
+  it is a question of the format for its own RFC.
 - Does a `Document` needs to know where it sits for anything other than
   joining? No: the path is used to join, and to join only. A document that
   is never checked against a workspace -- the one an editor is typing --
