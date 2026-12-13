@@ -33,6 +33,8 @@ pub enum ReferentKind {
     Picture,
     /// A `palette`, or an alias of one.
     Palette,
+    /// A `tint`, or an alias of one.
+    Tint,
     /// Any item at all: what an `alias` may stand for. An alias may point at
     /// a `rendering` too, though a `rendering` is still not a picture, so
     /// placing one is refused where it is placed.
@@ -45,6 +47,7 @@ impl ReferentKind {
         match self {
             Self::Picture => !matches!(item, Item::Rendering(_) | Item::Palette(_)),
             Self::Palette => matches!(item, Item::Palette(_)),
+            Self::Tint => matches!(item, Item::Tint(_)),
             Self::Any => true,
         }
     }
@@ -55,6 +58,7 @@ impl std::fmt::Display for ReferentKind {
         let name = match self {
             Self::Picture => "a picture",
             Self::Palette => "a palette",
+            Self::Tint => "a tint",
             Self::Any => "an item",
         };
         f.write_str(name)
@@ -173,7 +177,7 @@ impl Item {
                 }
             }
             Self::Alias(alias) => add_path(&alias.item, paths),
-            Self::Palette(_) => {}
+            Self::Palette(palette) => palette.add_paths(paths),
             Self::Tint(tint) => add_path(&tint.item, paths),
             Self::Rendering(rendering) => {
                 add_path(&rendering.item, paths);
@@ -213,10 +217,7 @@ impl Item {
                 .map(|frame| (&frame.item, ReferentKind::Picture))
                 .collect(),
             Self::Alias(alias) => vec![(&alias.item, ReferentKind::Any)],
-            // A palette's `tint` names a `tint` of the same document and
-            // carries no path, so it is not an `ItemRef` and is checked
-            // apart (see `check`).
-            Self::Palette(_) => Vec::new(),
+            Self::Palette(palette) => palette.references(),
             Self::Tint(tint) => vec![(&tint.item, ReferentKind::Picture)],
             Self::Rendering(rendering) => {
                 let mut references: Vec<(&crate::ItemRef, ReferentKind)> =

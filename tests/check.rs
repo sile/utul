@@ -12,6 +12,10 @@ fn alias(name: &str, item: &str) -> String {
     format!(r#"{{"type":"alias","name":"{name}","item":"{item}"}}"#)
 }
 
+fn tint(name: &str, item: &str) -> String {
+    format!(r#"{{"type":"tint","name":"{name}","item":"{item}"}}"#)
+}
+
 fn placement(item: &str) -> String {
     format!(r#"{{"item":"{item}"}}"#)
 }
@@ -98,8 +102,9 @@ fn a_name_no_item_has_is_unresolved() {
 #[test]
 fn a_reference_to_a_palette_as_a_picture_is_of_the_wrong_kind() {
     let text = with_header(&format!(
-        "{},{},{}",
+        "{},{},{},{}",
         sprite("cat"),
+        tint("red", "cat"),
         palette("warm", "red"),
         composition("scene", &["warm"])
     ));
@@ -171,8 +176,9 @@ fn an_alias_at_a_rendering_is_not_a_picture_where_it_is_placed() {
 #[test]
 fn a_palette_among_palettes_is_checked() {
     let text = with_header(&format!(
-        "{},{},{}",
+        "{},{},{},{}",
         sprite("cat"),
+        tint("red", "cat"),
         palette("warm", "red"),
         rendering("main", "cat", &["cold"])
     ));
@@ -211,8 +217,9 @@ fn an_alias_chain_is_followed() {
 #[test]
 fn an_alias_at_what_may_not_be_a_picture_is_reported_where_it_ends() {
     let text = with_header(&format!(
-        "{},{},{},{}",
+        "{},{},{},{},{}",
         sprite("cat"),
+        tint("red", "cat"),
         palette("warm", "red"),
         alias("hot", "warm"),
         composition("scene", &["hot"])
@@ -407,6 +414,65 @@ fn a_start_on_a_sprite_which_is_one_tick_long_is_zero_or_an_error() {
         matches!(err, utul::DocumentError::StartTooFar { .. }),
         "a start on a 1 tick picture is too far: {err}"
     );
+}
+
+#[test]
+fn a_palette_that_names_a_tint_no_item_has_is_unresolved() {
+    let text = with_header(&format!(
+        "{},{},{}",
+        sprite("cat"),
+        palette("warm", "red"),
+        rendering("main", "cat", &["warm"])
+    ));
+    let err = check(&text).expect_err("`red` is nowhere");
+
+    let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
+        panic!("`red` is unresolved: {err}")
+    };
+    assert_eq!(item.as_str(), "warm");
+    assert_eq!(reference.as_str(), "red");
+}
+
+#[test]
+fn a_palette_whose_tint_is_not_a_tint_is_of_the_wrong_kind() {
+    let text = with_header(&format!(
+        "{},{},{},{}",
+        sprite("cat"),
+        r#"{"type":"timeline","name":"red","frames":[]}"#,
+        palette("warm", "red"),
+        rendering("main", "cat", &["warm"])
+    ));
+    let err = check(&text).expect_err("`red` is a timeline, not a tint");
+
+    let utul::DocumentError::WrongReferentKind {
+        item,
+        reference,
+        expected,
+        actual,
+    } = &err
+    else {
+        panic!("`red` is a timeline: {err}")
+    };
+    assert_eq!(item.as_str(), "warm");
+    assert_eq!(reference.as_str(), "red");
+    assert_eq!(*expected, utul::ReferentKind::Tint);
+    assert_eq!(*actual, utul::ItemKind::Timeline);
+}
+
+#[test]
+fn a_palette_that_names_a_tint_of_another_document_is_missing_it() {
+    let text = with_header(&format!(
+        "{},{}",
+        sprite("cat"),
+        palette("warm", "red@shared.json")
+    ));
+    let err = check(&text).expect_err("`shared.json` is not here");
+
+    let utul::DocumentError::Missing { paths } = &err else {
+        panic!("`shared.json` is missing: {err}")
+    };
+    let paths: Vec<&str> = paths.iter().map(|path| path.as_str()).collect();
+    assert_eq!(paths, ["shared.json"]);
 }
 
 #[test]

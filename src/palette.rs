@@ -101,6 +101,35 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Palette {
 }
 
 impl Palette {
+    /// Adds the paths the palette's rules name into `paths`.
+    ///
+    /// A rule's `tint` may name another document with `@path`, and that
+    /// document is one this palette depends on.
+    pub(crate) fn add_paths<'a>(
+        &'a self,
+        paths: &mut std::collections::BTreeSet<&'a crate::DocumentPath>,
+    ) {
+        for color in &self.colors {
+            if let Some(tint) = &color.tint
+                && let Some(path) = tint.path()
+            {
+                paths.insert(path);
+            }
+        }
+    }
+
+    /// Every tint the palette's rules name, and that each may point at a
+    /// `tint`.
+    ///
+    /// A rule without a `tint` names nothing here.
+    pub(crate) fn references(&self) -> Vec<(&crate::ItemRef, crate::ReferentKind)> {
+        self.colors
+            .iter()
+            .filter_map(|color| color.tint.as_ref())
+            .map(|tint| (tint, crate::ReferentKind::Tint))
+            .collect()
+    }
+
     /// Writes the palette's members into `f`.
     pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
         f.member("name", &self.name)?;
