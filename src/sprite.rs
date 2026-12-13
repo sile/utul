@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use crate::ClassName;
 use crate::ItemName;
+use crate::Rgba;
 
 /// One cell of a sprite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -165,6 +166,26 @@ impl nojson::DisplayJson for SpritePixels {
     }
 }
 
+/// The two colors a sprite's two kinds of cell are painted with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Colors {
+    /// The color an ink cell takes.
+    pub ink: Rgba,
+    /// The color a blank cell takes.
+    pub blank: Rgba,
+}
+
+impl Default for Colors {
+    /// The colors a painting starts from: black ink and a fully transparent
+    /// blank, the same as a palette element that sets neither.
+    fn default() -> Self {
+        Self {
+            ink: Rgba::BLACK,
+            blank: Rgba::TRANSPARENT,
+        }
+    }
+}
+
 /// The smallest unit of drawing: a grid of cells.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Sprite {
@@ -183,6 +204,25 @@ impl Sprite {
     /// [`SpritePixels::size`] of [`pixels`](Sprite::pixels).
     pub fn size(&self) -> crate::Size {
         self.pixels.size()
+    }
+
+    /// Draws the sprite into a frame of its own size.
+    ///
+    /// Every cell is painted: an ink cell with [`Colors::ink`] and a blank
+    /// cell with [`Colors::blank`].
+    pub fn to_frame(&self, colors: Colors) -> crate::Frame {
+        let size = self.size();
+        let mut frame = crate::Frame::new(size);
+        let stride = size.width as usize;
+        for (y, line) in self.pixels.lines().iter().enumerate() {
+            for (x, pixel) in line.pixels().iter().enumerate() {
+                frame.pixels[y * stride + x] = match pixel {
+                    SpritePixel::Ink => colors.ink,
+                    SpritePixel::Blank => colors.blank,
+                };
+            }
+        }
+        frame
     }
 }
 

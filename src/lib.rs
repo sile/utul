@@ -38,7 +38,7 @@ pub use palette::{Palette, PaletteColor};
 pub use picture::PictureInfo;
 pub use rendering::Rendering;
 pub use shape::Size;
-pub use sprite::{Sprite, SpriteLine, SpritePixel, SpritePixels};
+pub use sprite::{Colors, Sprite, SpriteLine, SpritePixel, SpritePixels};
 pub use ticks::Ticks;
 pub use tilemap::{TileLine, TileLines, Tilemap};
 pub use timeline::{Timeline, TimelineFrame};

@@ -81,6 +81,75 @@ fn the_order_of_classes_carries_no_meaning() {
 }
 
 #[test]
+fn to_frame_paints_every_cell_with_its_colors() {
+    let json = parse(r#"{"name": "cat", "pixels": ["⬛⬜", "⬜⬛"]}"#);
+    let sprite = utul::Sprite::try_from(json.value()).expect("the grid is valid");
+    let ink = utul::Rgba {
+        r: 255,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    let blank = utul::Rgba {
+        r: 0,
+        g: 0,
+        b: 255,
+        a: 255,
+    };
+
+    let frame = sprite.to_frame(utul::Colors { ink, blank });
+
+    assert_eq!(frame.width, 2);
+    assert_eq!(frame.height, 2);
+    assert_eq!(frame.pixels, [ink, blank, blank, ink]);
+}
+
+#[test]
+fn a_sprite_with_no_cells_gives_an_empty_frame() {
+    let json = parse(r#"{"name": "cat", "pixels": []}"#);
+    let sprite = utul::Sprite::try_from(json.value()).expect("the grid is valid");
+    let clear = utul::Rgba {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 0,
+    };
+
+    let frame = sprite.to_frame(utul::Colors {
+        ink: clear,
+        blank: clear,
+    });
+
+    assert_eq!(frame.width, 0);
+    assert_eq!(frame.height, 0);
+    assert!(frame.pixels.is_empty());
+}
+
+#[test]
+fn the_default_colors_are_black_ink_and_a_clear_blank() {
+    let colors = utul::Colors::default();
+
+    assert_eq!(
+        colors.ink,
+        utul::Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 255
+        }
+    );
+    assert_eq!(
+        colors.blank,
+        utul::Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 0
+        }
+    );
+}
+
+#[test]
 fn a_sprite_is_written_back_as_it_was_read() {
     let text = r#"{"name":"cat","classes":["body"],"pixels":["⬛⬜","⬜⬛"]}"#;
     let json = parse(text);

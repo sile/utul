@@ -3,6 +3,8 @@
 use std::fmt;
 use std::str::FromStr;
 
+use crate::Size;
+
 /// One pixel, with its channels not premultiplied.
 ///
 /// A palette writes `#rrggbbaa` as these four channels unchanged, and
@@ -17,6 +19,25 @@ pub struct Rgba {
     pub b: u8,
     /// The alpha channel; `255` is opaque.
     pub a: u8,
+}
+
+impl Rgba {
+    /// Fully transparent, the pixel nothing painted.
+    pub const TRANSPARENT: Self = Self {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 0,
+    };
+
+    /// Opaque black, the color `#000000`, and the color a palette paints ink
+    /// with when it says nothing.
+    pub const BLACK: Self = Self {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
 }
 
 impl FromStr for Rgba {
@@ -67,7 +88,7 @@ impl fmt::Display for Rgba {
 ///
 /// `pixels` holds `width * height` pixels in row order, top to bottom, left
 /// to right; the pixel at `(x, y)` is `pixels[y * width as usize + x as usize]`.
-/// A pixel nothing painted is `[0, 0, 0, 0]`, which is not a background.
+/// A pixel nothing painted is `Rgba::TRANSPARENT`, which is not a background.
 ///
 /// The fields are public: a caller may crop, paint a background over, or
 /// premultiply the frame as it likes.
@@ -79,4 +100,16 @@ pub struct Frame {
     pub height: u32,
     /// The pixels, row by row.
     pub pixels: Vec<Rgba>,
+}
+
+impl Frame {
+    /// A frame of `size`, every pixel `Rgba::TRANSPARENT`.
+    pub fn new(size: Size) -> Self {
+        let len = size.width as usize * size.height as usize;
+        Self {
+            width: size.width,
+            height: size.height,
+            pixels: vec![Rgba::TRANSPARENT; len],
+        }
+    }
 }
