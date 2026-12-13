@@ -77,6 +77,13 @@ impl Document {
 }
 ```
 
+This `path` is the smallest fix and is what the workspace carries today's rule
+with; a later RFC
+([20261214-rfc-a-name-that-carries-the-document-it-is-written-in](20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md))
+removes the argument again, by joining the path into each item's name at
+parse. Both carry the same rule; this one carries it as written, the other
+carries it as the shape of the value.
+
 `path` is where the document is, or is about to be, held in the workspace.
 `check` is what the workspace calls as it takes a document in, so the path
 it hands in is the one the document is held under.
