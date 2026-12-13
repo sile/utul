@@ -81,7 +81,8 @@ whether `start` is allowed on a picture in a timeline.
 to be accepted, then give the crate the frame type it decides and write the
 tests that go with it.
 - [ ] Draw a `sprite` into a frame: the ink/blank cell, the palette painting
-order, and the colours of a palette that is not given.
+order, and the colours of a palette that is not given. Waits on how a tint
+is recognised (note 9).
 - [ ] Draw over space: a composition's positions, the negative ones, clipping
 to the canvas, and a nested composition's own clipping; a tilemap's cells and
 its cell size.
@@ -148,5 +149,13 @@ to the tool.
    The convention against a hidden policy is what it has to answer: no
    palette is no colours chosen, so the frame must say what an unpainted
    pixel is rather than pick a colour.
+9. **Matching a tint needs one more answer.** A palette rule's `tint` is an
+   `ItemRef`, and a `name@path` written in one document and the same item
+   named from another are written differently while being the same item. So
+   whether a rule matches a sprite cannot be answered by comparing the
+   written reference, and the plan's step 9 waits on a proposal that settles
+   how a tint is recognised: by the name alone, by the reference as written,
+   or by a position the workspace has resolved. Nothing is drawn before
+   that is decided.
 
 ## Outcome
