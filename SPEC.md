@@ -115,6 +115,9 @@ Rules:
   from the grid.
 - Whether a blank cell shows at all is not the sprite's business: the
   palette gives it its colour, alpha included (see `palette`).
+- Every sprite is painted, whether or not a palette element matches it: one
+  that no element matches keeps the colours the palette started with, which
+  are black for ink and fully transparent for blank (see `palette`).
 
 
 ## `composition`
@@ -212,8 +215,9 @@ Grabs a rectangle of the picture, with the picture's top-left corner at
 Rules:
 
 - The result is `width` by `height`, whatever the picture's size.
-- A part of the rectangle that lies outside the picture is blank: nothing is
-  drawn there. So a rectangle larger than the picture pads it, one that
+- A part of the rectangle that lies outside the picture is blank: nothing
+  is drawn there, and it stays fully transparent whatever colours the
+  palette paints. So a rectangle larger than the picture pads it, one that
   starts past its edge is a blank picture of the rectangle's size, and a
   negative corner is the same by the other side.
 
@@ -385,6 +389,8 @@ Rules:
 
 - A colour is a string `#rrggbb` or `#rrggbbaa`; `#rrggbb` means alpha 255.
 - `ink` defaults to black, `blank` to fully transparent (`#00000000`).
+  These two are what a painting starts from: before any element is applied
+  ink is black and blank is fully transparent.
 - An element with none of `tint` or `class` matches every sprite; it is how
   a palette gives its overall colours. An element with neither `ink` nor
   `blank` is allowed and sets nothing.
@@ -399,6 +405,8 @@ Rules:
 - A `sprite` takes its colour from the elements that match it, wherever it
   is placed. Two placements of one sprite look the same unless a `tint`
   marks one of them apart.
+- A sprite that no element matches is painted with the colours the painting
+  started from (black ink, fully transparent blank), not left undrawn.
 
 A palette does not recolour anything by itself: a `rendering` says which
 palettes to use, and without one no palette is used. A sprite takes a
