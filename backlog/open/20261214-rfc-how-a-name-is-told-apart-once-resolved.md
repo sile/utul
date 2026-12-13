@@ -1,0 +1,167 @@
+# RFC: How a name is told apart once it is resolved
+
+## Summary
+
+Settle what makes two written names the same thing once they are resolved:
+not the text of the reference, but the item it reached. A reference is
+written `red` or `red@shared.json`, and both reach the one item named `red`
+in the one document `shared.json`; the language treats them as the same item
+wherever it compares them. **Aliases are followed first**: an `alias` is
+the same item as what it names, so the identity of an item is the item at
+the end of every chain of aliases that names it.
+
+This is not one rule for tints and another for the rest. Every place the
+language asks whether two references name the same item -- a palette rule's
+`tint`, a rendering's `palettes`, an `item` member, a tilemap cell, a
+timeline frame -- compares resolved items, and every such comparison sits
+behind the workspace, which is the one place a reference is resolved.
+
+## Motivation
+
+A reference is written either `red` (the same document) or `red@other.json`
+(another one). The same item therefore has more than one written form:
+
+```json
+[
+  {"utul": "0.1"},
+  {"type": "tint", "name": "red", "item": "cat"},
+  {"type": "palette", "name": "warm",
+   "colors": [{"tint": "red", "ink": "#cc3333"}]}
+]
+```
+
+```json
+[
+  {"utul": "0.1"},
+  {"type": "palette", "name": "warm",
+   "colors": [{"tint": "red@shared.json", "ink": "#cc3333"}]}
+]
+```
+
+Both name the same `tint` item, and the language says a palette colours a
+sprite by the tint it is inside. If matching compared the written form, the
+second palette would colour nothing, and adding `@shared.json` to a rule
+would change its meaning without the language saying so. Worse, the same
+item is written differently from different documents: a document two
+directories down names it one way, one beside it names it another. Comparing
+the strings would make the same tint match in one document and not in
+another, and the language has no rule that says which spelling counts.
+
+An alias makes the same point without any path at all:
+
+```json
+[
+  {"utul": "0.1"},
+  {"type": "tint", "name": "red", "item": "cat"},
+  {"type": "alias", "name": "crimson", "item": "red"},
+  {"type": "palette", "name": "warm",
+   "colors": [{"tint": "crimson", "ink": "#cc3333"}]}
+]
+```
+
+`crimson` is an `alias` of `red`, so naming `crimson` and naming `red` are
+naming the same item: the specification already says an alias is
+interchangeable with its target. A comparison by written form would tell
+them apart, which no reader of the document would guess.
+
+The case is not rare once documents are split: a shared palette and a
+shared tint are exactly what a project puts in one file and names from many.
+So the question is not whether two spellings collide, but what the language
+promises: the paint depends on the item, not on how it was addressed.
+
+The problem reaches every reference, not only tints: a rendering's palette
+list, a composition's placement, a tilemap's cell and a timeline's frame all
+compare one reference against another. Settling it once, in the workspace,
+keeps every one of them from inventing its own answer.
+
+## Design
+
+An item is identified by **the document the workspace holds it in and the
+name it is written under, after every alias it is reached through is
+followed**. Two references name the same item when they resolve to the same
+document and the same name; nothing else is compared. An alias names its
+target, so an alias is never an item of its own for this purpose: `crimson`
+that aliases `red` resolves to `(shared.json, red)`, exactly as `red` does.
+
+To make this possible, the workspace resolves, and everything else compares
+what the workspace resolved:
+
+- The workspace is the one place a written reference becomes a resolved
+  one: it holds the documents, it knows each one's path, and it is the only
+  thing that can turn `red` or `red@shared.json` or `crimson` into an item.
+  Nothing outside the workspace resolves a reference, which is why the
+  answer is the same wherever the question is asked.
+- A resolved reference is a document path and an item name. The type is the
+  API proposal's to name -- `ResolvedRef`, `ItemId` or whatever it settles --
+  and this RFC settles only what is compared, not what it is called.
+- An alias chain is followed to its end, following short chains of `alias`
+  items in the same namespace and across documents. A chain that cycles is
+  already refused when a document enters the workspace, so following it here
+  always ends.
+- Where the language compares one reference against another, it compares
+  resolved references: a palette rule's `tint` against the tints a sprite is
+  inside, a rendering's `palettes` against what a palette is found by, a
+  placement against what a picture is found by, and so on. Each of those
+  comparisons is the same comparison.
+
+Nothing is stamped on an item at parse time, and no item holds its own path:
+`Document::parse` takes text alone, so a document parses the same wherever it
+is written, and what a document is called is a fact of the workspace, not of
+the text. A resolved reference is made by the workspace, when asked, from a
+written one.
+
+## Alternatives
+
+**Compare the written `ItemRef`.** The simplest reading, and the one the
+code would have written without asking. Turned down because the same item
+has more than one written form: `red` and `red@shared.json` reach the same
+tint, and `crimson` reaches it through an alias, so comparing the strings
+makes some of them match nothing. The language would then colour a sprite
+differently depending on how a rule spells a name, which is not something a
+reader of the document can see.
+
+**Compare the name alone.** Turns down the path, so `red` in one document
+and `red` in another match the same rules. Turned down because names are
+per document: two documents that both define a `tint` named `red` are two
+tints, and the language already says a name is scoped to its document. A
+match by name would make one palette colour sprites marked by the other
+document's tint, which the specification does not say.
+
+**Compare the name and stop at the alias.** Follow the path but not the
+`alias`, so `crimson` and `red` are two things. Turned down because the
+specification already says an alias is interchangeable with its target and
+does not change what the item is; telling an alias from its target would be
+the one place the language treated it as a different item, and a reader
+would not expect it.
+
+**Normalise the written path into one form and compare that.** Rewrite
+`red@shared.json` into a form every spelling of the same target shares, and
+compare the result. Turned down because it needs the workspace's root, and
+`Document` does not know its own path; the normal form would have to be
+computed by the caller and handed in on every call, which is what resolving
+through the workspace already does, only with an extra spelling to keep in
+step. It also does nothing for aliases.
+
+**Give every item an identity at parse time.** Turned down for now: an
+identity that is stable across documents has to come from the document's
+path, and `Document::parse` takes text alone. It would also make a parsed
+document differ from the same text parsed elsewhere, which the round trip
+in the plan forbids.
+
+## Open questions
+
+- Where does the resolved reference live? The workspace holds the documents
+  and their paths, so it is the only thing that can make one. The two shapes
+  are: the workspace resolves a written reference when it is asked, walking
+  the documents and any alias chain each time, or it keeps an index from a
+  written reference -- or from `(path, name)` -- to its resolved target, and
+  keeps it in step as documents are added, updated and removed. Following
+aliases on every comparison is a walk on every comparison; an index is more
+  to keep right but is built once. Which one is decided when `render` and
+  `Workspace` are written, and either answers this RFC.
+- Does the same rule apply to `rendering.palettes` and to every other
+  reference? Yes: the specification says a reference is resolved the same way
+  wherever it is written, and this RFC only makes every comparison agree with
+  that.
+
+## Outcome
