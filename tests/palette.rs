@@ -20,8 +20,17 @@ fn a_palette_lists_the_colors_it_paints() {
             .tint
             .as_ref()
             .expect("it has a tint")
+            .name()
             .as_str(),
         "red"
+    );
+    assert!(
+        palette.colors[0]
+            .tint
+            .as_ref()
+            .expect("it has a tint")
+            .path()
+            .is_none()
     );
     assert!(palette.colors[0].class.is_none());
     assert_eq!(palette.colors[0].ink, Some(rgb(0xcc, 0x33, 0x33, 255)));
@@ -36,6 +45,19 @@ fn a_palette_lists_the_colors_it_paints() {
         "body"
     );
     assert_eq!(palette.colors[1].blank, Some(rgb(255, 255, 255, 0)));
+}
+
+#[test]
+fn a_tint_may_be_in_another_document() {
+    let json = parse(r##"{"name": "p", "colors": [{"tint": "red@other.json"}]}"##);
+    let palette = utul::Palette::try_from(json.value()).expect("the palette is valid");
+    let tint = palette.colors[0].tint.as_ref().expect("it has a tint");
+
+    assert_eq!(tint.name().as_str(), "red");
+    assert_eq!(
+        tint.path().expect("it names another document").as_str(),
+        "other.json"
+    );
 }
 
 #[test]
@@ -95,6 +117,7 @@ fn a_palette_is_written_back_as_it_was_read() {
     for text in [
         r##"{"name":"p","colors":[]}"##,
         r##"{"name":"p","colors":[{"tint":"red","ink":"#cc3333"}]}"##,
+        r##"{"name":"p","colors":[{"tint":"red@other.json"}]}"##,
         r##"{"name":"p","colors":[{"class":"body","blank":"#ffffff00"}]}"##,
         r##"{"name":"p","colors":[{"tint":"red","class":"body","ink":"#000000","blank":"#00000000"}]}"##,
     ] {

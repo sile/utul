@@ -2,6 +2,7 @@
 
 use crate::ClassName;
 use crate::ItemName;
+use crate::ItemRef;
 use crate::Rgba;
 
 /// One rule of a palette: which sprites it paints, and with what.
@@ -11,7 +12,7 @@ use crate::Rgba;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PaletteColor {
     /// The tint a sprite must be inside to be painted.
-    pub tint: Option<ItemName>,
+    pub tint: Option<ItemRef>,
     /// The class a sprite must have to be painted.
     pub class: Option<ClassName>,
     /// The color of an ink cell.

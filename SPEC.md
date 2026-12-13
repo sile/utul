@@ -379,8 +379,8 @@ Members:
 
 Each element of `colors` is an object:
 
-- `tint` (optional) — the name of a `tint` item; matches every sprite inside
-  it (see `tint`).
+- `tint` (optional) — the name of a `tint` item, `name@path` included;
+  matches every sprite inside it (see `tint`).
 - `class` (optional) — a class of a sprite to colour.
 - `ink` (optional) — the colour of an ink cell.
 - `blank` (optional) — the colour of a blank cell.
