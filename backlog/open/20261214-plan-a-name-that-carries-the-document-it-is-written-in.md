@@ -36,4 +36,8 @@ The RFC decides the shapes; this plan only puts them in an order. Whether
 `ItemName::new` survives and how the tests make names are worked out while
 the first step is done.
 
+New shapes are written under `src/tmp/`, with the existing files left as
+they are. When the shapes under `src/tmp/` are settled enough, they are
+moved into `src/` and the crate switches to them.
+
 ## Outcome
