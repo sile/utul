@@ -1,5 +1,5 @@
 fn item_name(path: &str, local_name: &str) -> utul::tmp::ItemName {
-    let path = utul::DocumentPath::new(path).expect("the test path is valid");
+    let path = utul::tmp::DocumentPath::new(path).expect("the test path is valid");
     utul::tmp::ItemName::new(path, local_name).expect("the test name has no `@`")
 }
 

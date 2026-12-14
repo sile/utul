@@ -14,7 +14,7 @@ is closed as met by this work.
 
 ## Steps
 
-- [ ] Rebuild `ItemName` as `path` and `local_name`, and `ItemRef` as a
+- [x] Rebuild `ItemName` as `path` and `local_name`, and `ItemRef` as a
       newtype over it; the crate builds.
 - [ ] Let `Document` hold its own path, and `Document::parse` take it; the
       crate builds.
