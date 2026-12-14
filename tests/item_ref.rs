@@ -64,3 +64,24 @@ fn a_path_is_a_path() {
 
     assert_eq!(path.as_path(), std::path::Path::new("a/b.json"));
 }
+
+#[test]
+fn a_path_is_joined_to_the_directory_of_the_document_that_writes_it() {
+    let bar = utul::DocumentPath::new("d/e/bar.json").unwrap();
+    let baz = utul::DocumentPath::new("baz.json").unwrap();
+    assert_eq!(bar.join(&baz).as_str(), "d/e/baz.json");
+
+    let foo = utul::DocumentPath::new("d/foo.json").unwrap();
+    let e_bar = utul::DocumentPath::new("e/bar.json").unwrap();
+    assert_eq!(foo.join(&e_bar).as_str(), "d/e/bar.json");
+}
+
+#[test]
+fn a_path_in_a_document_at_the_root_is_joined_as_it_is() {
+    let foo = utul::DocumentPath::new("foo.json").unwrap();
+    let bar = utul::DocumentPath::new("bar.json").unwrap();
+    assert_eq!(foo.join(&bar).as_str(), "bar.json");
+
+    let deeper = utul::DocumentPath::new("e/baz.json").unwrap();
+    assert_eq!(foo.join(&deeper).as_str(), "e/baz.json");
+}

@@ -32,6 +32,18 @@ impl DocumentPath {
         Some(Self(path))
     }
 
+    /// Reads `other` as written in the document at `self`.
+    ///
+    /// The path is joined to the directory of `self`: `other` written in
+    /// `d/e/bar.json` as `baz.json` names `d/e/baz.json`.
+    pub fn join(&self, other: &DocumentPath) -> DocumentPath {
+        let joined = match self.0.rsplit_once('/') {
+            None => other.0.clone(),
+            Some((dir, _)) => format!("{dir}/{}", other.0),
+        };
+        Self::new(joined).expect("joining two paths stays a path")
+    }
+
     /// The path as written.
     pub fn as_str(&self) -> &str {
         &self.0
