@@ -59,41 +59,72 @@ that path is the one the workspace holds the document under
 ([20261214-rfc-a-path-a-reference-is-read-against](20261214-rfc-a-path-a-reference-is-read-against.md))
 -- so the join happens once, at `parse`, and never again.
 
-The type is a name with the document it sits in:
+A document therefore holds its own path, which the public API RFC decided it
+would not:
+
+```rust
+impl Document {
+    /// Reads a document written at `path`.
+    pub fn parse(path: DocumentPath, text: &str) -> Result<Self, DocumentError>;
+
+    /// The path the document is written at.
+    pub fn path(&self) -> &DocumentPath;
+}
+```
+
+`ItemName` keeps the document it sits in inside the name:
 
 ```rust
 /// An item in a workspace: the name an item is written under, in the
 /// document it is written in.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ItemName(String);
+pub struct ItemName {
+    document: DocumentPath,
+    name: String,
+}
 ```
 
-In this crate the joined form is held as one string, `path/name` with the
-leading `@` left as the separator the writer uses, or as the bare name when
-the item is in the document being parsed. Either way the value is a name
-that, on its own, says which document it is in, and two `ItemName`s are
-equal exactly when they name the same item:
+What the name shows outside is what it showed before: `ItemName::new`
+takes a bare name, `as_str` gives the bare name, and the document it sits
+in is an internal matter the crate reads when it compares or asks the
+workspace. Two `ItemName`s are equal exactly when they name the same item:
 
-- A name written in the document being parsed is that name: `red` in
-  `x.json` is `red`.
+- A name written in a document is that name in that document: `red` in
+  `x.json` is `ItemName { document: x.json, name: "red" }`.
 - A reference is joined to the writing document's directory, exactly as the
-  path RFC says: `red@shared.json` in `x.json` is `shared.json`'s `red`, and
-  `red` in `shared.json` is the same name, so the two parse to equal
-  `ItemName`s. `red@shared.json` in `d/e/bar.json` is `d/e/shared.json`'s
-  `red`, which is the same name as `red` written in `d/e/shared.json`.
+  path RFC says: `red@shared.json` in `x.json` is
+  `ItemName { document: shared.json, name: "red" }`, and `red` in
+  `shared.json` is the same value, so the two parse to equal `ItemName`s.
+  `red@shared.json` in `d/e/bar.json` is `d/e/shared.json`'s `red`, which is
+  the same name as `red` written in `d/e/shared.json`.
 
-The namespace of a document is a set of `ItemName`s (its own items, with no
-`@`), and a reference to another document is a `ItemName` with the joined
-`@path` part. `ItemRef` is kept only as the spelling the writer needs: what
-the document reads and writes back is still `red` and `red@shared.json`, and
-the writer rebuilds the spelling from the `ItemName` and the writing
-document's path.
+`ItemRef` stays, as a newtype over `ItemName` -- the reference to an item,
+as `ClassName` is the name of a class:
+
+```rust
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ItemRef(ItemName);
+```
+
+`ItemRef` no longer says whether the reference was local or external: `ItemName`
+already carries the document, so a reference and a name cannot disagree
+about whether the item is in the document being read.
+
+The document's JSON text is unchanged: `red` and `red@shared.json` are read
+and written the same as before. The spelling as written is not kept -- a
+path written as `@baz.json` in `d/e/bar.json` and one written as
+`@d/e/baz.json` from the root are the same reference, and the one written
+back is the relative path from the writing document's directory (`baz.json`),
+which is what the specification's rule makes it. Writing out is done by
+`Document`'s JSON form, which holds its own path and makes the relative path;
+`ItemRef` alone has no JSON form, since a reference cannot be written without
+the document it is written in.
 
 The consequence is that `Document::check`, whose path argument the path RFC
 adds, does not need that argument: an item's `ItemName` already carries the
-document it is in, so asking the workspace for `name.document()` is enough.
-If the path RFC lands first, its `check(&self, path, workspace)` is what
-this RFC then simplifies to `check(&self, workspace)`. `Workspace::get` and
+document it is in, so asking the workspace for `name.document` is enough. If
+the path RFC lands first, its `check(&self, path, workspace)` is what this
+RFC then simplifies to `check(&self, workspace)`. `Workspace::get` and
 `reaches` still take a `DocumentPath` and still walk documents by path; what
 changes is that the walk over items uses `ItemName` alone to say which
 document it is asking about.
@@ -109,21 +140,20 @@ an alias, a tile, a frame, an item and a placement, no two of which have to
 remember the same rule. One join at parse is simpler than many joins on
 every walk.
 
-**Make one type hold the name and the path, and drop the two spellings.**
-This would merge the name and the reference into one value at the written
-level. Turned down because the writer's form is part of the language -- `red`
-and `red@shared.json` are written differently in a document and a document
-written back keeps the form the writer chose -- so the spelling survives in
-whatever the writer writes from, even if the name and the reference resolve
-to one `ItemName`.
+**Keep the written spelling on `ItemRef`**, so that a document is written
+back exactly as it was read. Turned down because the text a document is
+written as does not depend on how it was written: a path read against the
+writing document normalises to one place, and normalising it keeps the
+document the same after a round trip. Keeping the spelling would make two
+spellings of one reference not equal, which is the very equality this RFC is
+about.
 
-**Hold each document's own path as a field on `Document`.** That would let a
-reference join without an argument. Turned down for the reason the path RFC
-turns it down: an editor holds a document while a person types, before it is
-saved at any path, so a `Document` that holds its path cannot be carried
-across a save to a new path. The path belongs in the `ItemName`s, which are
-rebuilt at each parse and are exactly the values whose meaning depends on
-where the document is.
+**Hold each document's own path as a field on `Document` only**, without
+putting it into `ItemName`. That would let a reference join without an
+argument. Turned down because the join would still happen at every walk
+reading `Document::path`, rather than at parse; the path belongs in the
+`ItemName`s, which are exactly the values whose meaning depends on where the
+document is.
 
 ## Open questions
 
@@ -139,11 +169,15 @@ where the document is.
   the resolved-name RFC says following the alias to its final target is what
   makes them the same. The `ItemName` is the key the walk starts from; the
   walk itself is the workspace's.
-- Does the round-trip still hold? Yes: `ItemRef` keeps the spelling, and the
-  writer rebuilds it from the `ItemName` and the writing document's path.
-  The round-trip test lives with the item tests.
-- Does the `@` form on `ItemName` ever leave the crate? No. The joined form
-  is how the crate stores a name; `ItemName::as_str` on a document's own
-  items still gives the bare name, and nothing new is published.
+- Does the round-trip still hold? Yes: `ItemRef` no longer keeps the written
+  spelling, and the writer makes the relative path from the writing
+  document's path; a document written back reads as the same document. The
+  round-trip test lives with the item tests, and the test that a reference is
+  written back as it was read is rewritten to say what a reference writes
+  back to.
+- Does the document inside `ItemName` ever leave the crate? No. The
+  document is how the crate stores a name; `ItemName::as_str` still gives the
+  bare name and `ItemName::new` still takes one, and nothing new is
+  published.
 
 ## Outcome
