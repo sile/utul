@@ -15,16 +15,18 @@ is closed as met by this work.
 ## Steps
 
 - [x] Rebuild `ItemName` as `path` and `local_name`, and `ItemRef` as a
-      newtype over it; the crate builds.
-- [ ] Let `Document` hold its own path, and `Document::parse` take it; the
-      crate builds.
-- [ ] Join references at parse to the writing document's path, and make
-      every walk ask by `ItemName` alone.
-- [ ] Drop the path argument from `Document::check`, and make `Workspace`
-      and its callers ask by `ItemName`.
-- [ ] Write a document back from `Document`'s JSON form with paths relative
-      to the document's own path; drop the JSON form of `ItemRef` and
-      `ItemName`.
+      newtype over it, under `src/tmp/`; the crate builds.
+- [ ] Under `src/tmp/`, let `Document` hold its own path, and
+      `Document::parse` take it; the crate builds.
+- [ ] Under `src/tmp/`, join references at parse to the writing
+      document's path, and make every walk ask by `ItemName` alone.
+- [ ] Under `src/tmp/`, drop the path argument from `Document::check`,
+      and make `Workspace` and its callers ask by `ItemName`.
+- [ ] Under `src/tmp/`, write a document back from `Document`'s JSON form
+      with paths relative to the document's own path; drop the JSON form
+      of `ItemRef` and `ItemName`.
+- [ ] Move the shapes under `src/tmp/` into `src/` and switch the crate to
+      them.
 - [ ] Bring the tests to the new shape, including the round-trip test; the
       suite passes.
 - [ ] Close the path RFC as met by this work, with an Outcome naming this
@@ -38,6 +40,8 @@ the first step is done.
 
 New shapes are written under `src/tmp/`, with the existing files left as
 they are. When the shapes under `src/tmp/` are settled enough, they are
-moved into `src/` and the crate switches to them.
+moved into `src/` and the crate switches to them. A shape that stands on
+its own, such as `DocumentPath`, is not copied into `src/tmp/`; it is
+changed in place and reached from there.
 
 ## Outcome
