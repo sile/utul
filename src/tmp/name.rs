@@ -27,15 +27,22 @@ impl ItemName {
         }
     }
 
-    /// Reads the name written under `member` in the document at `path`.
-    pub(crate) fn from_json_member(
+    /// Reads the name written as `name` in the document at `path`.
+    pub(crate) fn from_json_value(
         path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
-        member: &str,
     ) -> Result<Self, nojson::JsonParseError> {
-        let text = value.to_member(member)?.required()?.to_unquoted_string_str()?;
+        let text = value.to_member("name")?.required()?.to_unquoted_string_str()?;
         Self::new(path.clone(), text.as_ref())
             .ok_or_else(|| value.invalid("an item name must not contain `@`"))
+    }
+
+    /// Writes the name as the `name` member of an item.
+    pub fn fmt_json_member(
+        &self,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+    ) -> std::fmt::Result {
+        f.member("name", self.local_name())
     }
 
     /// The document the item is written in.
@@ -86,8 +93,7 @@ mod tests {
         let json = parse(r#"{"name": "cat"}"#);
         let at = DocumentPath::new("d/e/cat.json").unwrap();
 
-        let name =
-            ItemName::from_json_member(&at, json.value(), "name").expect("`cat` has no `@`");
+        let name = ItemName::from_json_value(&at, json.value()).expect("`cat` has no `@`");
 
         assert_eq!(name.path(), &at);
         assert_eq!(name.local_name(), "cat");
@@ -98,7 +104,7 @@ mod tests {
         let json = parse(r#"{"name": "cat@other.json"}"#);
         let at = DocumentPath::new("cat.json").unwrap();
 
-        let err = ItemName::from_json_member(&at, json.value(), "name")
+        let err = ItemName::from_json_value(&at, json.value())
             .expect_err("`cat@other.json` has an `@`");
 
         assert!(err.to_string().contains('@'), "{err}");
@@ -109,7 +115,16 @@ mod tests {
         let json = parse(r#"{}"#);
         let at = DocumentPath::new("cat.json").unwrap();
 
-        ItemName::from_json_member(&at, json.value(), "name")
-            .expect_err("the object has no `name`");
+        ItemName::from_json_value(&at, json.value()).expect_err("the object has no `name`");
+    }
+
+    #[test]
+    fn a_name_is_written_as_the_name_member() {
+        let path = DocumentPath::new("d/e/cat.json").unwrap();
+        let name = ItemName::new(path, "cat").unwrap();
+
+        let text = nojson::object(|f| name.fmt_json_member(f)).to_string();
+
+        assert_eq!(text, "{\"name\":\"cat\"}");
     }
 }
