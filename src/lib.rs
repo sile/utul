@@ -20,6 +20,7 @@ mod ticks;
 mod tilemap;
 mod timeline;
 mod timescale;
+pub mod tmp;
 mod tint;
 mod transformation;
 mod workspace;
