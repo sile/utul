@@ -50,6 +50,27 @@ impl ItemRef {
             .ok_or_else(|| value.invalid("an item name must not contain `@`"))?;
         Ok(Self::new(name))
     }
+
+    /// Writes the reference as it is written in the document at `path`.
+    ///
+    /// A reference in the document at `path` is written as its local name;
+    /// one in another document is written as `name@path`, with the path made
+    /// relative to the directory of `path`. The document is expected to be
+    /// written at a path the reference can be read back from: a reference
+    /// whose document is not under the directory of `path` fails to be
+    /// written.
+    pub(crate) fn fmt_json_value(
+        &self,
+        f: &mut nojson::JsonFormatter<'_, '_>,
+        path: &DocumentPath,
+    ) -> std::fmt::Result {
+        let name = self.name().local_name();
+        if self.path() == path {
+            return f.value(name);
+        }
+        let relative = self.path().relative_to(path).ok_or(std::fmt::Error)?;
+        f.value(format!("{name}@{relative}"))
+    }
 }
 
 #[cfg(test)]
@@ -118,5 +139,55 @@ mod tests {
             let json = parse(text);
             ItemRef::from_json_value(&at, json.value()).expect_err("the path is refused");
         }
+    }
+
+    #[test]
+    fn a_reference_in_the_same_document_is_written_as_its_local_name() {
+        let at = DocumentPath::new("d/e/bar.json").unwrap();
+        let item = ItemRef::new(ItemName::new(at.clone(), "red").unwrap());
+
+        let text = nojson::json(|f| item.fmt_json_value(f, &at)).to_string();
+
+        assert_eq!(text, "\"red\"");
+    }
+
+    #[test]
+    fn a_reference_in_another_document_is_written_as_its_relative_path() {
+        let at = DocumentPath::new("d/e/bar.json").unwrap();
+        let shared = DocumentPath::new("d/e/shared.json").unwrap();
+        let item = ItemRef::new(ItemName::new(shared, "red").unwrap());
+
+        let text = nojson::json(|f| item.fmt_json_value(f, &at)).to_string();
+
+        assert_eq!(text, "\"red@shared.json\"");
+    }
+
+    #[test]
+    fn a_reference_is_written_back_as_it_was_read() {
+        let at = DocumentPath::new("d/e/bar.json").unwrap();
+        for text in [r#""red""#, r#""red@shared.json""#] {
+            let json = parse(text);
+            let item = ItemRef::from_json_value(&at, json.value()).expect("the reference is valid");
+
+            assert_eq!(
+                nojson::json(|f| item.fmt_json_value(f, &at)).to_string(),
+                text
+            );
+        }
+    }
+
+    #[test]
+    fn a_reference_in_a_document_outside_the_directory_fails_to_be_written() {
+        let at = DocumentPath::new("d/e/bar.json").unwrap();
+        let root = DocumentPath::new("shared.json").unwrap();
+        let item = ItemRef::new(ItemName::new(root, "red").unwrap());
+
+        let mut out = String::new();
+        let result = std::fmt::write(
+            &mut out,
+            format_args!("{}", nojson::json(|f| item.fmt_json_value(f, &at))),
+        );
+
+        assert!(result.is_err());
     }
 }

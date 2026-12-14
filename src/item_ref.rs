@@ -44,6 +44,20 @@ impl DocumentPath {
         Self::new(joined).expect("joining two paths stays a path")
     }
 
+    /// Reads `self` as written in the document at `dir_of`.
+    ///
+    /// This is the inverse of [`join`](Self::join): the path is made relative
+    /// to the directory of `dir_of`. Returns `None` when `self` is not under
+    /// that directory, so that no relative path without `..` names it.
+    pub fn relative_to(&self, dir_of: &DocumentPath) -> Option<DocumentPath> {
+        let dir = match dir_of.0.rsplit_once('/') {
+            None => return Self::new(self.0.clone()),
+            Some((dir, _)) => format!("{dir}/"),
+        };
+        let rest = self.0.strip_prefix(&dir)?;
+        Self::new(rest)
+    }
+
     /// The path as written.
     pub fn as_str(&self) -> &str {
         &self.0
@@ -52,6 +66,12 @@ impl DocumentPath {
     /// The path as a `std::path::Path`.
     pub fn as_path(&self) -> &Path {
         Path::new(&self.0)
+    }
+}
+
+impl std::fmt::Display for DocumentPath {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
     }
 }
 

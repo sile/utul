@@ -85,3 +85,35 @@ fn a_path_in_a_document_at_the_root_is_joined_as_it_is() {
     let deeper = utul::DocumentPath::new("e/baz.json").unwrap();
     assert_eq!(foo.join(&deeper).as_str(), "e/baz.json");
 }
+
+#[test]
+fn a_path_is_read_relative_to_the_directory_of_the_document_that_writes_it() {
+    let bar = utul::DocumentPath::new("d/e/bar.json").unwrap();
+    let baz = utul::DocumentPath::new("d/e/baz.json").unwrap();
+    assert_eq!(baz.relative_to(&bar).expect("it is under the directory").as_str(), "baz.json");
+
+    let foo = utul::DocumentPath::new("d/foo.json").unwrap();
+    let deeper = utul::DocumentPath::new("d/e/baz.json").unwrap();
+    assert_eq!(deeper.relative_to(&foo).expect("it is under the directory").as_str(), "e/baz.json");
+}
+
+#[test]
+fn a_path_under_the_same_directory_is_its_file_name() {
+    let foo = utul::DocumentPath::new("foo.json").unwrap();
+    let bar = utul::DocumentPath::new("bar.json").unwrap();
+    assert_eq!(bar.relative_to(&foo).expect("both are at the root").as_str(), "bar.json");
+}
+
+#[test]
+fn a_path_outside_the_directory_has_no_relative_path() {
+    let bar = utul::DocumentPath::new("d/e/bar.json").unwrap();
+    let shared = utul::DocumentPath::new("shared.json").unwrap();
+    assert_eq!(shared.relative_to(&bar), None);
+
+    let deeper = utul::DocumentPath::new("d/e/baz.json").unwrap();
+    let at_root = utul::DocumentPath::new("bar.json").unwrap();
+    assert_eq!(deeper.relative_to(&at_root).expect("the root names it as it is").as_str(), "d/e/baz.json");
+
+    let sibling = utul::DocumentPath::new("d/e2/baz.json").unwrap();
+    assert_eq!(sibling.relative_to(&bar), None);
+}
