@@ -1,4 +1,4 @@
-//! Names an item is written under.
+//! Names an item is written under, in the document it is written in.
 
 use crate::DocumentPath;
 
@@ -27,6 +27,17 @@ impl ItemName {
         }
     }
 
+    /// Reads the name written under `member` in the document at `path`.
+    pub(crate) fn from_json_member(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+        member: &str,
+    ) -> Result<Self, nojson::JsonParseError> {
+        let text = value.to_member(member)?.required()?.to_unquoted_string_str()?;
+        Self::new(path.clone(), text.as_ref())
+            .ok_or_else(|| value.invalid("an item name must not contain `@`"))
+    }
+
     /// The document the item is written in.
     pub fn path(&self) -> &DocumentPath {
         &self.path
@@ -41,6 +52,10 @@ impl ItemName {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn parse(text: &str) -> nojson::RawJsonOwned {
+        nojson::RawJsonOwned::parse(text).expect("the test text is valid JSON")
+    }
 
     #[test]
     fn name_keeps_its_document_and_local_name() {
@@ -64,5 +79,37 @@ mod tests {
         assert_eq!(red, ItemName::new(shared.clone(), "red").unwrap());
         assert_ne!(red, ItemName::new(shared.clone(), "blue").unwrap());
         assert_ne!(red, ItemName::new(other, "red").unwrap());
+    }
+
+    #[test]
+    fn a_name_is_read_from_the_text_of_the_document_it_is_written_in() {
+        let json = parse(r#"{"name": "cat"}"#);
+        let at = DocumentPath::new("d/e/cat.json").unwrap();
+
+        let name =
+            ItemName::from_json_member(&at, json.value(), "name").expect("`cat` has no `@`");
+
+        assert_eq!(name.path(), &at);
+        assert_eq!(name.local_name(), "cat");
+    }
+
+    #[test]
+    fn a_name_written_with_at_is_not_read() {
+        let json = parse(r#"{"name": "cat@other.json"}"#);
+        let at = DocumentPath::new("cat.json").unwrap();
+
+        let err = ItemName::from_json_member(&at, json.value(), "name")
+            .expect_err("`cat@other.json` has an `@`");
+
+        assert!(err.to_string().contains('@'), "{err}");
+    }
+
+    #[test]
+    fn a_missing_name_is_not_read() {
+        let json = parse(r#"{}"#);
+        let at = DocumentPath::new("cat.json").unwrap();
+
+        ItemName::from_json_member(&at, json.value(), "name")
+            .expect_err("the object has no `name`");
     }
 }
