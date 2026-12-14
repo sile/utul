@@ -38,7 +38,7 @@ impl ItemName {
     }
 
     /// Writes the name as the `name` member of an item.
-    pub fn fmt_json_member(
+    pub(crate) fn fmt_json_member(
         &self,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> std::fmt::Result {
