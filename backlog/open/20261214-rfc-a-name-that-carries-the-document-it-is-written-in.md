@@ -79,21 +79,32 @@ impl Document {
 /// document it is written in.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ItemName {
-    document: DocumentPath,
-    name: String,
+    path: DocumentPath,
+    local_name: String,
+}
+
+impl ItemName {
+    /// The document the item is written in.
+    pub fn path(&self) -> &DocumentPath;
+
+    /// The name the item is written under, in its document.
+    pub fn local_name(&self) -> &str;
 }
 ```
 
-What the name shows outside is what it showed before: `ItemName::new`
-takes a bare name, `as_str` gives the bare name, and the document it sits
-in is an internal matter the crate reads when it compares or asks the
-workspace. Two `ItemName`s are equal exactly when they name the same item:
+The field is `local_name` rather than `name` so that it does not read as the
+same thing as `ItemName`; the field is `path` because it is a
+`DocumentPath`. There is no `as_str`: a `ItemName` no longer has one string
+that is the name, and a bare name on its own is never what the crate means
+by an item -- it is `local_name` of a document, not an item, so nothing is
+given a method that hands the bare part out alone. Two `ItemName`s are equal
+exactly when they name the same item:
 
 - A name written in a document is that name in that document: `red` in
-  `x.json` is `ItemName { document: x.json, name: "red" }`.
+  `x.json` is `ItemName { path: x.json, local_name: "red" }`.
 - A reference is joined to the writing document's directory, exactly as the
   path RFC says: `red@shared.json` in `x.json` is
-  `ItemName { document: shared.json, name: "red" }`, and `red` in
+  `ItemName { path: shared.json, local_name: "red" }`, and `red` in
   `shared.json` is the same value, so the two parse to equal `ItemName`s.
   `red@shared.json` in `d/e/bar.json` is `d/e/shared.json`'s `red`, which is
   the same name as `red` written in `d/e/shared.json`.
@@ -117,12 +128,12 @@ path written as `@baz.json` in `d/e/bar.json` and one written as
 back is the relative path from the writing document's directory (`baz.json`),
 which is what the specification's rule makes it. Writing out is done by
 `Document`'s JSON form, which holds its own path and makes the relative path;
-`ItemRef` alone has no JSON form, since a reference cannot be written without
-the document it is written in.
+neither `ItemRef` nor `ItemName` has a JSON form of its own, since neither
+can be written without the document it is written in.
 
 The consequence is that `Document::check`, whose path argument the path RFC
 adds, does not need that argument: an item's `ItemName` already carries the
-document it is in, so asking the workspace for `name.document` is enough. If
+document it is in, so asking the workspace for `name.path()` is enough. If
 the path RFC lands first, its `check(&self, path, workspace)` is what this
 RFC then simplifies to `check(&self, workspace)`. `Workspace::get` and
 `reaches` still take a `DocumentPath` and still walk documents by path; what
@@ -175,9 +186,8 @@ document is.
   round-trip test lives with the item tests, and the test that a reference is
   written back as it was read is rewritten to say what a reference writes
   back to.
-- Does the document inside `ItemName` ever leave the crate? No. The
-  document is how the crate stores a name; `ItemName::as_str` still gives the
-  bare name and `ItemName::new` still takes one, and nothing new is
-  published.
+- Does the document inside `ItemName` ever leave the crate? No: `path()` and
+  `local_name()` are the accessors, and nothing new is published beyond
+  those.
 
 ## Outcome
