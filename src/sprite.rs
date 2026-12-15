@@ -246,6 +246,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Sprite {
     }
 }
 
+
 impl Sprite {
     /// Writes the sprite's members into `f`.
     pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {

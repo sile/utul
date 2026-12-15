@@ -16,7 +16,7 @@ is closed as met by this work.
 
 - [x] Rebuild `ItemName` as `path` and `local_name`, and `ItemRef` as a
       newtype over it, under `src/tmp/`; the crate builds.
-- [ ] Under `src/tmp/`, bring the item types to the new `ItemName` and
+- [x] Under `src/tmp/`, bring the item types to the new `ItemName` and
       `ItemRef`: the types that hold a reference and `Item`; the crate
       builds.
 - [ ] Under `src/tmp/`, let `Document` hold its own path, and
