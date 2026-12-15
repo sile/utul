@@ -63,7 +63,7 @@ impl Rendering {
                 nojson::json(|f| {
                     f.array(|f| {
                         for palette in &self.palettes {
-                            f.element(nojson::json(|f| palette.fmt_json_value(f, path)))?;
+                            f.element(nojson::json(|f| palette.fmt_json_value(path, f)))?;
                         }
                         Ok(())
                     })

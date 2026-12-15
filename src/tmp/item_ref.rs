@@ -71,8 +71,8 @@ impl ItemRef {
     /// written.
     pub(crate) fn fmt_json_value(
         &self,
-        f: &mut nojson::JsonFormatter<'_, '_>,
         path: &DocumentPath,
+        f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> std::fmt::Result {
         let name = self.name().local_name();
         if self.path() == path {
@@ -90,7 +90,7 @@ impl ItemRef {
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
         member: &str,
     ) -> std::fmt::Result {
-        f.member(member, nojson::json(|f| self.fmt_json_value(f, path)))
+        f.member(member, nojson::json(|f| self.fmt_json_value(path, f)))
     }
 }
 
@@ -167,7 +167,7 @@ mod tests {
         let at = DocumentPath::new("d/e/bar.json").unwrap();
         let item = ItemRef::new(ItemName::new(at.clone(), "red").unwrap());
 
-        let text = nojson::json(|f| item.fmt_json_value(f, &at)).to_string();
+        let text = nojson::json(|f| item.fmt_json_value(&at, f)).to_string();
 
         assert_eq!(text, "\"red\"");
     }
@@ -178,7 +178,7 @@ mod tests {
         let shared = DocumentPath::new("d/e/shared.json").unwrap();
         let item = ItemRef::new(ItemName::new(shared, "red").unwrap());
 
-        let text = nojson::json(|f| item.fmt_json_value(f, &at)).to_string();
+        let text = nojson::json(|f| item.fmt_json_value(&at, f)).to_string();
 
         assert_eq!(text, "\"red@shared.json\"");
     }
@@ -191,7 +191,7 @@ mod tests {
             let item = ItemRef::from_json_value(&at, json.value()).expect("the reference is valid");
 
             assert_eq!(
-                nojson::json(|f| item.fmt_json_value(f, &at)).to_string(),
+                nojson::json(|f| item.fmt_json_value(&at, f)).to_string(),
                 text
             );
         }
@@ -206,7 +206,7 @@ mod tests {
         let mut out = String::new();
         let result = std::fmt::write(
             &mut out,
-            format_args!("{}", nojson::json(|f| item.fmt_json_value(f, &at))),
+            format_args!("{}", nojson::json(|f| item.fmt_json_value(&at, f))),
         );
 
         assert!(result.is_err());

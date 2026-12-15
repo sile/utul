@@ -119,7 +119,7 @@ impl Tilemap {
                             f.array(|f| {
                                 for tile in line.tiles() {
                                     f.element(nojson::json(|f| {
-                                        tile.fmt_json_value(f, path)
+                                        tile.fmt_json_value(path, f)
                                     }))?;
                                 }
                                 Ok(())
