@@ -51,6 +51,16 @@ impl ItemRef {
         Ok(Self::new(name))
     }
 
+    /// Reads the reference written as the `member` of the object `value`,
+    /// in the document at `path`.
+    pub(crate) fn from_json_member(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+        member: &str,
+    ) -> Result<Self, nojson::JsonParseError> {
+        Self::from_json_value(path, value.to_member(member)?.required()?)
+    }
+
     /// Writes the reference as it is written in the document at `path`.
     ///
     /// A reference in the document at `path` is written as its local name;
@@ -70,6 +80,17 @@ impl ItemRef {
         }
         let relative = self.path().relative_to(path).ok_or(std::fmt::Error)?;
         f.value(format!("{name}@{relative}"))
+    }
+
+    /// Writes the reference as the `member` of an object, as it is written
+    /// in the document at `path`.
+    pub(crate) fn fmt_json_member(
+        &self,
+        path: &DocumentPath,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+        member: &str,
+    ) -> std::fmt::Result {
+        f.member(member, nojson::json(|f| self.fmt_json_value(f, path)))
     }
 }
 
