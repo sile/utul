@@ -1,6 +1,6 @@
 //! A composition: several pictures placed on one canvas.
 
-use crate::tmp::{DocumentPath, ItemName, ItemRef};
+use crate::tmp::{DocumentPath, ItemName, ItemRef, Position};
 use crate::Size;
 
 /// One picture placed on a composition's canvas.
@@ -8,12 +8,8 @@ use crate::Size;
 pub struct Placement {
     /// The picture placed here.
     pub item: ItemRef,
-    /// How far right of the canvas' left edge the picture starts, in cells.
-    /// Negative puts it partly or wholly outside the canvas.
-    pub x: i32,
-    /// How far down from the canvas' top edge the picture starts, in cells.
-    /// Negative puts it partly or wholly outside the canvas.
-    pub y: i32,
+    /// Where on the canvas the picture starts.
+    pub position: Position,
 }
 
 impl Placement {
@@ -24,15 +20,8 @@ impl Placement {
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["item", "x", "y"])?;
         let item = ItemRef::from_json_member(path, value, "item")?;
-        let x = match value.to_member("x")?.optional() {
-            Some(member) => member.try_into()?,
-            None => 0,
-        };
-        let y = match value.to_member("y")?.optional() {
-            Some(member) => member.try_into()?,
-            None => 0,
-        };
-        Ok(Self { item, x, y })
+        let position = Position::from_members(value)?;
+        Ok(Self { item, position })
     }
 
     /// Writes the placement as it is written in the document at `path`.
@@ -43,13 +32,7 @@ impl Placement {
     ) -> std::fmt::Result {
         f.object(|f| {
             self.item.fmt_json_member(path, f, "item")?;
-            if self.x != 0 {
-                f.member("x", self.x)?;
-            }
-            if self.y != 0 {
-                f.member("y", self.y)?;
-            }
-            Ok(())
+            self.position.fmt_members(f)
         })
     }
 }

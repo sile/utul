@@ -206,9 +206,9 @@ Rules:
 Grabs a rectangle of the picture, with the picture's top-left corner at
 `(0, 0)`.
 
-- `x`, `y` (required) — the top-left corner of the rectangle, in cells.
-  Either may be **negative**, which puts the corner left of or above the
-  picture.
+- `x`, `y` (optional, default 0) — the top-left corner of the rectangle, in
+  cells. Either may be **negative**, which puts the corner left of or above
+  the picture.
 - `width`, `height` (required) — the size of the rectangle in cells; either
   may be 0.
 
