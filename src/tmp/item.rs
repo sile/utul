@@ -56,7 +56,7 @@ impl Item {
 
     /// Writes the item's members as they are written in the document at
     /// `path`.
-    pub(crate) fn fmt_members(
+    pub(crate) fn fmt_json_members(
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
@@ -64,39 +64,39 @@ impl Item {
         match self {
             Self::Sprite(sprite) => {
                 f.member("type", "sprite")?;
-                sprite.fmt_members(path, f)
+                sprite.fmt_json_members(f)
             }
             Self::Composition(composition) => {
                 f.member("type", "composition")?;
-                composition.fmt_members(path, f)
+                composition.fmt_json_members(path, f)
             }
             Self::Transformation(transformation) => {
                 f.member("type", "transformation")?;
-                transformation.fmt_members(path, f)
+                transformation.fmt_json_members(path, f)
             }
             Self::Tilemap(tilemap) => {
                 f.member("type", "tilemap")?;
-                tilemap.fmt_members(path, f)
+                tilemap.fmt_json_members(path, f)
             }
             Self::Timeline(timeline) => {
                 f.member("type", "timeline")?;
-                timeline.fmt_members(path, f)
+                timeline.fmt_json_members(path, f)
             }
             Self::Alias(alias) => {
                 f.member("type", "alias")?;
-                alias.fmt_members(path, f)
+                alias.fmt_json_members(path, f)
             }
             Self::Palette(palette) => {
                 f.member("type", "palette")?;
-                palette.fmt_members(path, f)
+                palette.fmt_json_members(path, f)
             }
             Self::Tint(tint) => {
                 f.member("type", "tint")?;
-                tint.fmt_members(path, f)
+                tint.fmt_json_members(path, f)
             }
             Self::Rendering(rendering) => {
                 f.member("type", "rendering")?;
-                rendering.fmt_members(path, f)
+                rendering.fmt_json_members(path, f)
             }
         }
     }

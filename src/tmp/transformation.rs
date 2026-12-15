@@ -74,7 +74,7 @@ impl Clip {
     ) -> std::fmt::Result {
         f.object(|f| {
             f.member("op", "clip")?;
-            self.position.fmt_members(f)?;
+            self.position.fmt_json_members(f)?;
             self.size.fmt_members(f)?;
             Ok(())
         })
@@ -113,7 +113,7 @@ impl Transformation {
 
     /// Writes the transformation's members as they are written in the
     /// document at `path`.
-    pub(crate) fn fmt_members(
+    pub(crate) fn fmt_json_members(
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,

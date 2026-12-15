@@ -32,7 +32,7 @@ impl Tint {
 
     /// Writes the tint's members as they are written in the document at
     /// `path`.
-    pub(crate) fn fmt_members(
+    pub(crate) fn fmt_json_members(
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,

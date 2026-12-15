@@ -37,7 +37,7 @@ impl<'text, 'raw> Position {
 
     /// Writes the position as the `x` and `y` members of `f`, leaving out a
     /// member that is 0.
-    pub(crate) fn fmt_members(
+    pub(crate) fn fmt_json_members(
         &self,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> std::fmt::Result {

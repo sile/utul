@@ -40,11 +40,9 @@ impl SpriteItem {
         })
     }
 
-    /// Writes the sprite's members as they are written in the document at
-    /// `path`.
-    pub(crate) fn fmt_members(
+    /// Writes the sprite's members as they are written.
+    pub(crate) fn fmt_json_members(
         &self,
-        _path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> std::fmt::Result {
         self.name.fmt_json_member(f)?;
