@@ -28,7 +28,7 @@ impl ItemName {
     }
 
     /// Reads the name written as `name` in the document at `path`.
-    pub(crate) fn from_json_value(
+    pub(crate) fn from_json_member(
         path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
@@ -93,7 +93,7 @@ mod tests {
         let json = parse(r#"{"name": "cat"}"#);
         let at = DocumentPath::new("d/e/cat.json").unwrap();
 
-        let name = ItemName::from_json_value(&at, json.value()).expect("`cat` has no `@`");
+        let name = ItemName::from_json_member(&at, json.value()).expect("`cat` has no `@`");
 
         assert_eq!(name.path(), &at);
         assert_eq!(name.local_name(), "cat");
@@ -104,7 +104,7 @@ mod tests {
         let json = parse(r#"{"name": "cat@other.json"}"#);
         let at = DocumentPath::new("cat.json").unwrap();
 
-        let err = ItemName::from_json_value(&at, json.value())
+        let err = ItemName::from_json_member(&at, json.value())
             .expect_err("`cat@other.json` has an `@`");
 
         assert!(err.to_string().contains('@'), "{err}");
@@ -115,7 +115,7 @@ mod tests {
         let json = parse(r#"{}"#);
         let at = DocumentPath::new("cat.json").unwrap();
 
-        ItemName::from_json_value(&at, json.value()).expect_err("the object has no `name`");
+        ItemName::from_json_member(&at, json.value()).expect_err("the object has no `name`");
     }
 
     #[test]

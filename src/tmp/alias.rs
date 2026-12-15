@@ -23,7 +23,7 @@ impl Alias {
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "item"])?;
         Ok(Self {
-            name: ItemName::from_json_value(path, value)?,
+            name: ItemName::from_json_member(path, value)?,
             item: ItemRef::from_json_member(path, value, "item")?,
         })
     }
