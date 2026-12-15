@@ -4,10 +4,16 @@
 //! layout as `lib.rs`, until they are settled and moved into `src/`.
 
 pub mod alias;
+pub mod composition;
 pub mod item_ref;
 pub mod name;
+pub mod tint;
+pub mod transformation;
 
 pub use alias::Alias;
+pub use composition::{Composition, Placement};
 pub use crate::DocumentPath;
 pub use item_ref::ItemRef;
 pub use name::ItemName;
+pub use tint::Tint;
+pub use transformation::Transformation;
