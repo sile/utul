@@ -21,11 +21,11 @@ is closed as met by this work.
       builds.
 - [x] Under `src/tmp/`, let `Document` hold its own path, and
       `Document::parse` take it; the crate builds.
-- [ ] Under `src/tmp/`, join references at parse to the writing
+- [x] Under `src/tmp/`, join references at parse to the writing
       document's path, and make every walk ask by `ItemName` alone.
-- [ ] Under `src/tmp/`, drop the path argument from `Document::check`,
+- [x] Under `src/tmp/`, drop the path argument from `Document::check`,
       and make `Workspace` and its callers ask by `ItemName`.
-- [ ] Under `src/tmp/`, write a document back from `Document`'s JSON form
+- [x] Under `src/tmp/`, write a document back from `Document`'s JSON form
       with paths relative to the document's own path; drop the JSON form
       of `ItemRef` and `ItemName`.
 - [x] Under `src/tmp/`, write an `ItemName` as `local_name@path` in
