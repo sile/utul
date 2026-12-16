@@ -693,9 +693,6 @@ impl Document {
     }
 }
 
-/// The version this crate reads.
-const VERSION: &str = "0.1";
-
 /// Checks the first element of a document: an object holding `utul` and
 /// nothing else, whose value is the version this crate reads.
 fn read_header(value: nojson::RawJsonValue<'_, '_>) -> Result<(), nojson::JsonParseError> {
@@ -709,8 +706,8 @@ fn read_header(value: nojson::RawJsonValue<'_, '_>) -> Result<(), nojson::JsonPa
     if !is_digits(major) || !is_digits(minor) {
         return Err(version.invalid("the version is `major.minor`"));
     }
-    if text != VERSION {
-        return Err(version.invalid(format!("this crate reads version {VERSION}")));
+    if text != crate::VERSION {
+        return Err(version.invalid(format!("this crate reads version {}", crate::VERSION)));
     }
     Ok(())
 }

@@ -1,8 +1,8 @@
 //! One item of a document.
 
 use crate::tmp::{
-    Alias, Composition, DocumentPath, Palette, Rendering, SpriteItem, Tilemap, Timeline, Tint,
-    Transformation,
+    Alias, Composition, DocumentPath, ItemName, Palette, Rendering, SpriteItem, Tilemap, Timeline,
+    Tint, Transformation,
 };
 
 /// One item of a document, whichever kind it is.
@@ -29,6 +29,24 @@ pub enum Item {
 }
 
 impl Item {
+    /// The name the item is written under.
+    ///
+    /// Every item has one, and the names of a document are shared: no two
+    /// items in one document have the same name.
+    pub fn name(&self) -> &ItemName {
+        match self {
+            Self::Sprite(sprite) => &sprite.name,
+            Self::Composition(composition) => &composition.name,
+            Self::Transformation(transformation) => &transformation.name,
+            Self::Tilemap(tilemap) => &tilemap.name,
+            Self::Timeline(timeline) => &timeline.name,
+            Self::Alias(alias) => &alias.name,
+            Self::Palette(palette) => &palette.name,
+            Self::Tint(tint) => &tint.name,
+            Self::Rendering(rendering) => &rendering.name,
+        }
+    }
+
     /// Reads an item written in the document at `path`.
     pub(crate) fn from_json_value(
         path: &DocumentPath,

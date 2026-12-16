@@ -5,6 +5,7 @@
 
 pub mod alias;
 pub mod composition;
+pub mod document;
 pub mod item;
 pub mod item_ref;
 pub mod name;
@@ -20,6 +21,7 @@ pub mod transformation;
 pub use alias::Alias;
 pub use composition::{Composition, Placement};
 pub use crate::DocumentPath;
+pub use document::Document;
 pub use item::Item;
 pub use item_ref::ItemRef;
 pub use name::ItemName;

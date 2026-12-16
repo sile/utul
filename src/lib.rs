@@ -3,6 +3,9 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+/// The version this crate reads.
+pub const VERSION: &str = "0.1";
+
 mod alias;
 mod composition;
 mod document;
