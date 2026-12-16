@@ -706,8 +706,11 @@ fn read_header(value: nojson::RawJsonValue<'_, '_>) -> Result<(), nojson::JsonPa
     if !is_digits(major) || !is_digits(minor) {
         return Err(version.invalid("the version is `major.minor`"));
     }
-    if text != crate::VERSION {
-        return Err(version.invalid(format!("this crate reads version {}", crate::VERSION)));
+    if text != crate::FORMAT_VERSION {
+        return Err(version.invalid(format!(
+            "this crate reads version {}",
+            crate::FORMAT_VERSION
+        )));
     }
     Ok(())
 }
