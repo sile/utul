@@ -56,6 +56,20 @@ impl Document {
     }
 }
 
+impl nojson::DisplayJson for Document {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+        f.array(|f| {
+            f.element(nojson::object(|f| {
+                f.member("utul", crate::FORMAT_VERSION)
+            }))?;
+            for item in &self.items {
+                f.element(nojson::object(|f| item.fmt_json_members(&self.path, f)))?;
+            }
+            Ok(())
+        })
+    }
+}
+
 /// Checks the first element of a document: an object holding `utul` and
 /// nothing else, whose value is the version this crate reads.
 fn read_header(value: nojson::RawJsonValue<'_, '_>) -> Result<(), nojson::JsonParseError> {
