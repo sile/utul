@@ -44,10 +44,15 @@ pub enum ReferentKind {
 impl ReferentKind {
     /// Whether an item of this kind is one this may point at.
     pub(crate) fn allows(self, item: &Item) -> bool {
+        self.allows_kind(item.kind())
+    }
+
+    /// Whether an item of `kind` is one this may point at.
+    pub(crate) fn allows_kind(self, kind: ItemKind) -> bool {
         match self {
-            Self::Picture => !matches!(item, Item::Rendering(_) | Item::Palette(_)),
-            Self::Palette => matches!(item, Item::Palette(_)),
-            Self::Tint => matches!(item, Item::Tint(_)),
+            Self::Picture => !matches!(kind, ItemKind::Rendering | ItemKind::Palette),
+            Self::Palette => matches!(kind, ItemKind::Palette),
+            Self::Tint => matches!(kind, ItemKind::Tint),
             Self::Any => true,
         }
     }

@@ -80,6 +80,21 @@ impl Item {
         }
     }
 
+    /// The kind of the item.
+    pub fn kind(&self) -> crate::ItemKind {
+        match self {
+            Self::Sprite(_) => crate::ItemKind::Sprite,
+            Self::Composition(_) => crate::ItemKind::Composition,
+            Self::Transformation(_) => crate::ItemKind::Transformation,
+            Self::Tilemap(_) => crate::ItemKind::Tilemap,
+            Self::Timeline(_) => crate::ItemKind::Timeline,
+            Self::Alias(_) => crate::ItemKind::Alias,
+            Self::Palette(_) => crate::ItemKind::Palette,
+            Self::Tint(_) => crate::ItemKind::Tint,
+            Self::Rendering(_) => crate::ItemKind::Rendering,
+        }
+    }
+
     /// Adds the paths this item refers to into `paths`.
     ///
     /// Only the documents are collected, once each: a name in this document

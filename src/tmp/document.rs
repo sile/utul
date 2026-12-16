@@ -4,10 +4,15 @@ use crate::tmp::{DocumentPath, Item, ItemName, ItemRef};
 
 /// Why the crate refused a document.
 ///
-/// This holds the errors the walk of a document returns for now; the rest
-/// come here with `Document::check`.
+/// This holds the errors `Document::check` returns for now; the rest come
+/// here with the rest of the check.
 #[derive(Debug)]
 pub enum DocumentError {
+    /// Documents named by a document are not in the workspace yet.
+    Missing {
+        /// The paths that are not in the workspace, once each, in order.
+        paths: Vec<DocumentPath>,
+    },
     /// A reference names an item no document defines.
     UnresolvedReference {
         /// The item that makes the reference.
@@ -24,24 +29,99 @@ pub enum DocumentError {
         /// first.
         references: Vec<ItemRef>,
     },
+    /// A reference points at an item of a kind it may not point at.
+    WrongReferentKind {
+        /// The item that makes the reference.
+        item: ItemName,
+        /// The reference, as it is written.
+        reference: ItemRef,
+        /// The kind the reference may point at.
+        expected: crate::ReferentKind,
+        /// The kind of the item it points at.
+        actual: crate::ItemKind,
+    },
+    /// Two pictures that must be the same size are not.
+    SizeMismatch {
+        /// The item that puts them together.
+        item: ItemName,
+        /// The reference to the picture that is the other size.
+        reference: ItemRef,
+        /// The size the pictures before it are.
+        expected: crate::Size,
+        /// The size this one is.
+        actual: crate::Size,
+    },
+    /// A timeline frame begins at or past the end of the picture it shows.
+    StartTooFar {
+        /// The item that holds the frame.
+        item: ItemName,
+        /// The reference to the picture the frame shows.
+        reference: ItemRef,
+        /// Where in the picture the frame begins.
+        start: crate::Ticks,
+        /// How long one turn of the picture is.
+        duration: crate::Ticks,
+    },
+    /// A length does not fit in a tick count.
+    TicksOverflow {
+        /// The item whose length does not fit.
+        item: ItemName,
+    },
 }
 
 impl std::fmt::Display for DocumentError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Missing { paths } => {
+                write!(f, "the workspace does not hold")?;
+                for (index, path) in paths.iter().enumerate() {
+                    let separator = if index == 0 { " " } else { ", " };
+                    write!(f, "{separator}`{}`", path.as_str())?;
+                }
+                Ok(())
+            }
             Self::UnresolvedReference { item, reference } => {
-                write!(
-                    f,
-                    "`{}` names {reference}, which no document has",
-                    item.local_name()
-                )
+                write!(f, "`{item}` names {reference}, which no document has")
             }
             Self::ReferenceCycle { item, references } => {
-                write!(f, "`{}` names", item.local_name())?;
+                write!(f, "`{item}` names")?;
                 for reference in references {
-                    write!(f, " {}, which names", reference.name().local_name())?;
+                    write!(f, " {reference}, which names")?;
                 }
-                write!(f, " `{}`, where the cycle starts", item.local_name())
+                write!(f, " `{item}`, where the cycle starts")
+            }
+            Self::WrongReferentKind {
+                item,
+                reference,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "`{item}` names {reference}, which is a {actual}, but it must be {expected}"
+            ),
+            Self::SizeMismatch {
+                item,
+                reference,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "`{item}` puts pictures together, and {reference} is {} by {}, but the others are {} by {}",
+                actual.width, actual.height, expected.width, expected.height
+            ),
+            Self::StartTooFar {
+                item,
+                reference,
+                start,
+                duration,
+            } => write!(
+                f,
+                "`{item}` shows {reference} from tick {}, but one turn of it takes {}",
+                start.get(),
+                duration.get()
+            ),
+            Self::TicksOverflow { item } => {
+                write!(f, "`{item}` lasts longer than a tick count can hold")
             }
         }
     }
@@ -160,6 +240,289 @@ impl Document {
                 _ => return Ok(found),
             }
         }
+    }
+
+    /// Checks this document against `workspace`.
+    ///
+    /// Every reference must find an item, and the item it finds must be of a
+    /// kind the reference may point at; an `alias` is followed to what it
+    /// stands for. A reference that leads back to its own item is an error.
+    ///
+    /// The pictures put together must fit: a `tilemap`'s tiles must be one
+    /// size, a `timeline`'s frames must be one size, a frame must begin
+    /// inside its picture, and every length must be a tick count.
+    ///
+    /// The workspace must hold every document this one names: the ones it
+    /// does not are reported together, before anything is resolved.
+    pub fn check(&self, workspace: &crate::tmp::Workspace) -> Result<(), DocumentError> {
+        let missing = self
+            .external_paths()
+            .filter(|path| workspace.get(path).is_none())
+            .cloned()
+            .collect::<Vec<_>>();
+        if !missing.is_empty() {
+            return Err(DocumentError::Missing { paths: missing });
+        }
+        for item in &self.items {
+            for (reference, expected) in item.references() {
+                let found = Self::find(item.name(), reference, workspace)?;
+                if !expected.allows_kind(found.kind()) {
+                    return Err(DocumentError::WrongReferentKind {
+                        item: item.name().clone(),
+                        reference: reference.clone(),
+                        expected,
+                        actual: found.kind(),
+                    });
+                }
+            }
+        }
+        for item in &self.items {
+            self.check_cycles(item, workspace)?;
+        }
+        self.check_shapes(workspace)?;
+        Ok(())
+    }
+
+    /// The size of the picture `reference` names and how long one turn of it
+    /// takes, or `None` if it names no picture.
+    ///
+    /// The reference is resolved in `workspace`: every item it names must be
+    /// there, and calling this on a document that [`check`](Self::check)
+    /// refused may walk a reference that is not there or leads back to
+    /// itself.
+    ///
+    /// The outer `Err` is a length that does not fit in a tick count.
+    fn measure(
+        reference: &ItemRef,
+        workspace: &crate::tmp::Workspace,
+    ) -> Result<Option<crate::PictureInfo>, DocumentError> {
+        let Some(item) = workspace.get_item(reference.name()) else {
+            return Ok(None);
+        };
+        Self::measure_item(item, workspace)
+    }
+
+    /// The size of `item` and how long one turn of it takes.
+    ///
+    /// Every reference `item` makes is resolved in `workspace`.
+    fn measure_item(
+        item: &Item,
+        workspace: &crate::tmp::Workspace,
+    ) -> Result<Option<crate::PictureInfo>, DocumentError> {
+        let overflow = || DocumentError::TicksOverflow {
+            item: item.name().clone(),
+        };
+        let info = match item {
+            Item::Sprite(sprite) => crate::PictureInfo {
+                size: sprite.size(),
+                duration: crate::Ticks::new(1),
+            },
+            Item::Composition(composition) => {
+                let mut durations = Vec::new();
+                for placement in &composition.placements {
+                    let info = Self::find(item.name(), &placement.item, workspace)?;
+                    let info = Self::measure_item(info, workspace)?.unwrap_or(crate::PictureInfo {
+                        size: crate::Size::EMPTY,
+                        duration: crate::Ticks::new(1),
+                    });
+                    durations.push(info.duration);
+                }
+                crate::PictureInfo {
+                    size: composition.size,
+                    duration: crate::Ticks::lcm_all(durations).ok_or_else(overflow)?,
+                }
+            }
+            Item::Transformation(transformation) => {
+                let Some(mut info) = Self::measure(&transformation.item, workspace)? else {
+                    return Ok(None);
+                };
+                for op in &transformation.ops {
+                    match op {
+                        crate::tmp::Op::Clip(clip) => info.size = clip.size,
+                    }
+                }
+                info
+            }
+            Item::Tilemap(tilemap) => {
+                let mut tiles = Vec::new();
+                for tile in tilemap.tiles.lines().iter().flat_map(|line| line.tiles()) {
+                    let Some(info) = Self::measure(tile, workspace)? else {
+                        return Ok(None);
+                    };
+                    tiles.push(info);
+                }
+                let Some(cell) = tiles.first() else {
+                    return Ok(Some(crate::PictureInfo {
+                        size: crate::Size::EMPTY,
+                        duration: crate::Ticks::new(1),
+                    }));
+                };
+                let size = crate::Size {
+                    width: tilemap
+                        .tiles
+                        .size()
+                        .width
+                        .checked_mul(cell.size.width)
+                        .ok_or_else(overflow)?,
+                    height: tilemap
+                        .tiles
+                        .size()
+                        .height
+                        .checked_mul(cell.size.height)
+                        .ok_or_else(overflow)?,
+                };
+                let duration = crate::Ticks::lcm_all(tiles.iter().map(|info| info.duration))
+                    .ok_or_else(overflow)?;
+                crate::PictureInfo { size, duration }
+            }
+            Item::Timeline(timeline) => {
+                let mut shown = Vec::new();
+                for frame in &timeline.frames {
+                    let Some(info) = Self::measure(&frame.item, workspace)? else {
+                        return Ok(None);
+                    };
+                    shown.push(info);
+                }
+                let Some(first) = shown.first() else {
+                    return Ok(Some(crate::PictureInfo {
+                        size: crate::Size::EMPTY,
+                        duration: crate::Ticks::new(0),
+                    }));
+                };
+                let duration = timeline
+                    .frames
+                    .iter()
+                    .map(|frame| frame.duration.get() as u64)
+                    .sum::<u64>();
+                let duration = u32::try_from(duration).map_err(|_| overflow())?;
+                crate::PictureInfo {
+                    size: first.size,
+                    duration: crate::Ticks::new(duration),
+                }
+            }
+            Item::Tint(tint) => return Self::measure(&tint.item, workspace),
+            Item::Alias(alias) => return Self::measure(&alias.item, workspace),
+            Item::Palette(_) | Item::Rendering(_) => return Ok(None),
+        };
+        Ok(Some(info))
+    }
+
+    /// Checks that every picture is well formed in its size and its length.
+    ///
+    /// A `tilemap`'s tiles must all be the same size, and so must a
+    /// `timeline`'s frames; a frame's `start` must be inside the picture it
+    /// shows; and every length and size must fit in the numbers that hold
+    /// them.
+    ///
+    /// This runs after every reference is known to resolve, so it walks
+    /// references without the checks [`check`](Self::check) makes.
+    fn check_shapes(&self, workspace: &crate::tmp::Workspace) -> Result<(), DocumentError> {
+        for item in &self.items {
+            self.check_item_shape(item, workspace)?;
+            // A `palette` and a `rendering` are not pictures: there is no
+            // length to work out. Every other item has one, and a length that
+            // does not fit is the only `Err` left once the references
+            // resolve and make no cycle. An item that names no picture at all
+            // is an `alias` of a `rendering`, which is allowed to name one,
+            // and has no length of its own.
+            Self::measure_item(item, workspace)?;
+        }
+        Ok(())
+    }
+
+    /// Checks the size and the length of one item.
+    fn check_item_shape(
+        &self,
+        item: &Item,
+        workspace: &crate::tmp::Workspace,
+    ) -> Result<(), DocumentError> {
+        match item {
+            Item::Tilemap(tilemap) => {
+                let mut cell: Option<crate::Size> = None;
+                for tile in tilemap.tiles.lines().iter().flat_map(|line| line.tiles()) {
+                    let info = Self::measure(tile, workspace)?
+                        .expect("check resolved every reference before the shapes");
+                    match cell {
+                        None => cell = Some(info.size),
+                        Some(expected) if expected != info.size => {
+                            return Err(DocumentError::SizeMismatch {
+                                item: item.name().clone(),
+                                reference: tile.clone(),
+                                expected,
+                                actual: info.size,
+                            });
+                        }
+                        Some(_) => {}
+                    }
+                }
+            }
+            Item::Timeline(timeline) => {
+                let mut picture: Option<crate::PictureInfo> = None;
+                for frame in &timeline.frames {
+                    let info = Self::measure(&frame.item, workspace)?
+                        .expect("check resolved every reference before the shapes");
+                    if frame.start >= info.duration {
+                        return Err(DocumentError::StartTooFar {
+                            item: item.name().clone(),
+                            reference: frame.item.clone(),
+                            start: frame.start,
+                            duration: info.duration,
+                        });
+                    }
+                    match picture {
+                        None => picture = Some(info),
+                        Some(shown) if shown.size != info.size => {
+                            return Err(DocumentError::SizeMismatch {
+                                item: item.name().clone(),
+                                reference: frame.item.clone(),
+                                expected: shown.size,
+                                actual: info.size,
+                            });
+                        }
+                        Some(_) => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// Walks from `item` through every reference it makes, and reports a
+    /// walk that comes back to it.
+    ///
+    /// An `alias` is followed by [`find`](Self::find), so a cycle of
+    /// `alias`es is reported there; this walks the references of the items
+    /// that are not aliases, which place, hold, or mark other items, and
+    /// which a reference may come back to.
+    fn check_cycles(
+        &self,
+        item: &Item,
+        workspace: &crate::tmp::Workspace,
+    ) -> Result<(), DocumentError> {
+        // Every reference reached so far, in the order they were walked. An
+        // item seen again is its own cycle elsewhere, and walking it again
+        // would only repeat that walk.
+        let mut seen = std::collections::BTreeSet::new();
+        let mut stack = vec![(item, Vec::new())];
+        while let Some((current, walked)) = stack.pop() {
+            for (reference, _) in current.references() {
+                let mut walked = walked.clone();
+                walked.push(reference.clone());
+                if reference.name() == item.name() {
+                    return Err(DocumentError::ReferenceCycle {
+                        item: item.name().clone(),
+                        references: walked,
+                    });
+                }
+                if !seen.insert(reference.clone()) {
+                    continue;
+                }
+                let found = Self::find(item.name(), reference, workspace)?;
+                stack.push((found, walked));
+            }
+        }
+        Ok(())
     }
 }
 
