@@ -32,7 +32,10 @@ impl ItemName {
         path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
-        let text = value.to_member("name")?.required()?.to_unquoted_string_str()?;
+        let text = value
+            .to_member("name")?
+            .required()?
+            .to_unquoted_string_str()?;
         Self::new(path.clone(), text.as_ref())
             .ok_or_else(|| value.invalid("an item name must not contain `@`"))
     }
@@ -53,6 +56,12 @@ impl ItemName {
     /// The name the item is written under, in its document.
     pub fn local_name(&self) -> &str {
         &self.local_name
+    }
+}
+
+impl std::fmt::Display for ItemName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}@{}", self.local_name, self.path)
     }
 }
 
@@ -104,8 +113,8 @@ mod tests {
         let json = parse(r#"{"name": "cat@other.json"}"#);
         let at = DocumentPath::new("cat.json").unwrap();
 
-        let err = ItemName::from_json_member(&at, json.value())
-            .expect_err("`cat@other.json` has an `@`");
+        let err =
+            ItemName::from_json_member(&at, json.value()).expect_err("`cat@other.json` has an `@`");
 
         assert!(err.to_string().contains('@'), "{err}");
     }
@@ -126,5 +135,13 @@ mod tests {
         let text = nojson::object(|f| name.fmt_json_member(f)).to_string();
 
         assert_eq!(text, "{\"name\":\"cat\"}");
+    }
+
+    #[test]
+    fn a_name_prints_its_document_too() {
+        let path = DocumentPath::new("d/e/cat.json").unwrap();
+        let name = ItemName::new(path, "cat").unwrap();
+
+        assert_eq!(name.to_string(), "cat@d/e/cat.json");
     }
 }

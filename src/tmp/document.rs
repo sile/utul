@@ -79,9 +79,10 @@ impl Document {
         let mut names = std::collections::BTreeSet::new();
         for item in &items {
             if !names.insert(item.name()) {
-                return Err(json
-                    .value()
-                    .invalid(format!("`{}` is the name of two items", item.name().local_name())));
+                return Err(json.value().invalid(format!(
+                    "`{}` is the name of two items",
+                    item.name().local_name()
+                )));
             }
         }
         Ok(Self { path, items })
@@ -130,10 +131,7 @@ impl Document {
             // A chain that comes back to a name it has followed is a cycle:
             // the references from where it comes back are the cycle, and the
             // first of them is the one written on `item`.
-            if let Some(start) = followed
-                .iter()
-                .position(|seen| seen.name() == &cursor)
-            {
+            if let Some(start) = followed.iter().position(|seen| seen.name() == &cursor) {
                 return Err(DocumentError::ReferenceCycle {
                     item: item.clone(),
                     references: followed.split_off(start),
@@ -162,9 +160,7 @@ impl Document {
 impl nojson::DisplayJson for Document {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
         f.array(|f| {
-            f.element(nojson::object(|f| {
-                f.member("utul", crate::FORMAT_VERSION)
-            }))?;
+            f.element(nojson::object(|f| f.member("utul", crate::FORMAT_VERSION)))?;
             for item in &self.items {
                 f.element(nojson::object(|f| item.fmt_json_members(&self.path, f)))?;
             }

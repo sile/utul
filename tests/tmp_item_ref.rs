@@ -15,7 +15,10 @@ fn a_reference_names_an_item_in_its_own_document() {
 #[test]
 fn references_are_equal_when_their_names_are() {
     let form = utul::tmp::ItemRef::new(item_name("shared.json", "red"));
-    assert_eq!(form, utul::tmp::ItemRef::new(item_name("shared.json", "red")));
+    assert_eq!(
+        form,
+        utul::tmp::ItemRef::new(item_name("shared.json", "red"))
+    );
 
     let other_document = utul::tmp::ItemRef::new(item_name("shared.json", "blue"));
     assert_ne!(form, other_document);

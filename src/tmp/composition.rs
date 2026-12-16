@@ -1,7 +1,7 @@
 //! A composition: several pictures placed on one canvas.
 
-use crate::tmp::{DocumentPath, ItemName, ItemRef, Position};
 use crate::Size;
+use crate::tmp::{DocumentPath, ItemName, ItemRef, Position};
 
 /// One picture placed on a composition's canvas.
 #[derive(Clone, Debug, PartialEq, Eq)]

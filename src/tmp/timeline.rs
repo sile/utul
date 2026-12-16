@@ -1,7 +1,7 @@
 //! A timeline: pictures shown one after another in time.
 
-use crate::tmp::{DocumentPath, ItemName, ItemRef};
 use crate::Ticks;
+use crate::tmp::{DocumentPath, ItemName, ItemRef};
 
 /// One picture a timeline shows, and when.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,8 +1,8 @@
 //! A transformation: a picture derived from another by a sequence of
 //! operations.
 
-use crate::tmp::{DocumentPath, ItemName, ItemRef, Position};
 use crate::Size;
+use crate::tmp::{DocumentPath, ItemName, ItemRef, Position};
 
 /// One operation a transformation applies.
 #[derive(Clone, Debug, PartialEq, Eq)]

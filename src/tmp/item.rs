@@ -109,7 +109,9 @@ impl Item {
             .to_unquoted_string_str()?;
         match kind.as_ref() {
             "sprite" => Ok(Self::Sprite(SpriteItem::from_json_value(path, value)?)),
-            "composition" => Ok(Self::Composition(Composition::from_json_value(path, value)?)),
+            "composition" => Ok(Self::Composition(Composition::from_json_value(
+                path, value,
+            )?)),
             "transformation" => Ok(Self::Transformation(Transformation::from_json_value(
                 path, value,
             )?)),

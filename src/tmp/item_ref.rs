@@ -96,12 +96,7 @@ impl ItemRef {
 
 impl std::fmt::Display for ItemRef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{}@{}",
-            self.name().local_name(),
-            self.path().as_str()
-        )
+        self.0.fmt(f)
     }
 }
 
@@ -206,6 +201,16 @@ mod tests {
                 text
             );
         }
+    }
+
+    #[test]
+    fn a_reference_prints_like_the_name_it_names() {
+        let shared = DocumentPath::new("d/e/shared.json").unwrap();
+        let name = ItemName::new(shared, "red").unwrap();
+        let item = ItemRef::new(name.clone());
+
+        assert_eq!(item.to_string(), "red@d/e/shared.json");
+        assert_eq!(item.to_string(), name.to_string());
     }
 
     #[test]

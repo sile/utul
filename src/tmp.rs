@@ -18,9 +18,9 @@ pub mod timeline;
 pub mod tint;
 pub mod transformation;
 
+pub use crate::DocumentPath;
 pub use alias::Alias;
 pub use composition::{Composition, Placement};
-pub use crate::DocumentPath;
 pub use document::Document;
 pub use item::Item;
 pub use item_ref::ItemRef;
