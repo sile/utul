@@ -64,8 +64,7 @@ and `d/foo.json` naming `e/bar.json` asks it for `d/e/bar.json`.
 
 The path of the writing document therefore has to be in hand wherever a
 reference is resolved, and a `Document` does not know its own path, which
-[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
-settles. Instead the caller hands it in:
+`20261128-rfc-the-public-api-of-the-crate` settles. Instead the caller hands it in:
 
 ```rust
 impl Document {
@@ -79,7 +78,7 @@ impl Document {
 
 This `path` is the smallest fix and is what the workspace carries today's rule
 with; a later RFC
-([20261214-rfc-a-name-that-carries-the-document-it-is-written-in](20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md))
+(`20261214-rfc-a-name-that-carries-the-document-it-is-written-in`)
 removes the argument again, by joining the path into each item's name at
 parse. Both carry the same rule; this one carries it as written, the other
 carries it as the shape of the value.
@@ -152,3 +151,12 @@ handful of documents wants them in directories.
   reference's path.
 
 ## Outcome
+
+Met by the work of the plan
+`20261214-plan-a-name-that-carries-the-document-it-is-written-in`, which
+went further than this RFC's own design: a document now holds its
+own path, `ItemName` carries the path of the document it is written in,
+and every reference is joined to that path at parse, so `check` takes no
+path argument at all. The rule is the one this RFC set out -- a reference
+is read against the path of the document that writes it -- and `.` and
+`..` stay refused.

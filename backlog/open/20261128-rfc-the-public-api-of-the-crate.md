@@ -112,7 +112,10 @@ caller has already looked it up, and a name would only be looked up a second
 time. It takes the document's path beside it because a `Rendering` names
 its `item` and palettes with references that are read from the document
 that writes them, and neither a `Rendering` nor a `Document` knows its own
-path -- see *A `Document` that knows its own path*.
+path -- see *A `Document` that knows its own path*. That question is taken
+up again by
+[20261214-rfc-a-path-a-reference-is-read-against](../closed/20261214-rfc-a-path-a-reference-is-read-against.md)
+and the work it led to.
 
 It takes the tick because the crate holds no clock: which turn to draw is
 the caller's to say. See

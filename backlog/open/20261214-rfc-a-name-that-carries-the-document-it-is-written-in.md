@@ -13,7 +13,7 @@ the name, and every comparison and look-up becomes a comparison and look-up
 of that one value.
 
 The specification does not change. What a reference means is exactly what
-[20261214-rfc-a-path-a-reference-is-read-against](20261214-rfc-a-path-a-reference-is-read-against.md)
+[20261214-rfc-a-path-a-reference-is-read-against](../closed/20261214-rfc-a-path-a-reference-is-read-against.md)
 says -- a path read against the document that writes it. This RFC changes
 how the implementation carries that rule, so the code is simple enough to
 follow.
@@ -56,7 +56,7 @@ At parse time an item's name is joined to the path of the document that
 writes it. The path of the writing document is always in hand when a
 document is parsed -- the caller hands the text and the path to `parse`, and
 that path is the one the workspace holds the document under
-([20261214-rfc-a-path-a-reference-is-read-against](20261214-rfc-a-path-a-reference-is-read-against.md))
+([20261214-rfc-a-path-a-reference-is-read-against](../closed/20261214-rfc-a-path-a-reference-is-read-against.md))
 -- so the join happens once, at `parse`, and never again.
 
 A document therefore holds its own path, which the public API RFC decided it
@@ -153,7 +153,7 @@ document it is asking about.
 
 **Keep the plain `ItemName` and pass the writing document's path to every
 step that needs it.** This is the shape
-[20261214-rfc-a-path-a-reference-is-read-against](20261214-rfc-a-path-a-reference-is-read-against.md)
+[20261214-rfc-a-path-a-reference-is-read-against](../closed/20261214-rfc-a-path-a-reference-is-read-against.md)
 proposes. Turned down because it pushes the join into every walk that asks a
 reference question: the same join is written by hand on each of a palette,
 an alias, a tile, a frame, an item and a placement, no two of which have to
@@ -174,6 +174,9 @@ argument. Turned down because the join would still happen at every walk
 reading `Document::path`, rather than at parse; the path belongs in the
 `ItemName`s, which are exactly the values whose meaning depends on where the
 document is.
+
+The order the work is done in is the plan
+[20261214-plan-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-plan-a-name-that-carries-the-document-it-is-written-in.md).
 
 ## Open questions
 

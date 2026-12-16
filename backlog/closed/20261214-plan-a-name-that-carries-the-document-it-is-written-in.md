@@ -6,10 +6,9 @@
 and `ItemRef` is a newtype over it; a `Document` holds its own
 `DocumentPath` and `parse` takes it; every reference is joined at parse, so
 `check` takes no path argument; a document is written back by `Document`'s
-JSON form with relative paths; and the tests cover the new shape. The RFC
-[20261214-rfc-a-name-that-carries-the-document-it-is-written-in](20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md)
+JSON form with relative paths; and the tests cover the new shape. The RFC `20261214-rfc-a-name-that-carries-the-document-it-is-written-in`
 is implemented, and the path RFC
-[20261214-rfc-a-path-a-reference-is-read-against](20261214-rfc-a-path-a-reference-is-read-against.md)
+[20261214-rfc-a-path-a-reference-is-read-against](../closed/20261214-rfc-a-path-a-reference-is-read-against.md)
 is closed as met by this work.
 
 ## Steps
@@ -50,3 +49,16 @@ its own, such as `DocumentPath`, is not copied into `src/tmp/`; it is
 changed in place and reached from there.
 
 ## Outcome
+
+Every step is done. `src/tmp/` is gone and its shapes are in `src/`:
+`ItemName` holds `path` and `local_name`, `ItemRef` is a newtype over
+`ItemName`, a `Document` holds its own path and `parse` takes it,
+references are joined at parse, and every walk asks by `ItemName` alone.
+The tests pass, and the item reference round-trip test writes a document
+back from `Document`'s JSON form with relative paths.
+
+What the steps did not say and was settled while doing them: a document
+is put in the workspace while it is checked, so that the names it writes
+in itself resolve; it is taken out again when the check fails. The path RFC
+`20261214-rfc-a-path-a-reference-is-read-against` is closed as met by
+this work.
