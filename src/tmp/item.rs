@@ -1,8 +1,9 @@
 //! One item of a document.
 
+use crate::ReferentKind;
 use crate::tmp::{
-    Alias, Composition, DocumentPath, ItemName, Palette, Rendering, SpriteItem, Tilemap, Timeline,
-    Tint, Transformation,
+    Alias, Composition, DocumentPath, ItemName, ItemRef, Palette, Rendering, SpriteItem, Tilemap,
+    Timeline, Tint, Transformation,
 };
 
 /// One item of a document, whichever kind it is.
@@ -29,6 +30,56 @@ pub enum Item {
 }
 
 impl Item {
+    /// Every reference this item makes, and what each may point at.
+    ///
+    /// The references are in the order they are written, and a document
+    /// named more than once appears every time: this is what the check of
+    /// the whole walks, and it has to see each of them.
+    pub(crate) fn references(&self) -> Vec<(&ItemRef, ReferentKind)> {
+        match self {
+            Self::Sprite(_) => Vec::new(),
+            Self::Composition(composition) => composition
+                .placements
+                .iter()
+                .map(|placement| (&placement.item, ReferentKind::Picture))
+                .collect(),
+            Self::Transformation(transformation) => {
+                vec![(&transformation.item, ReferentKind::Picture)]
+            }
+            Self::Tilemap(tilemap) => tilemap
+                .tiles
+                .lines()
+                .iter()
+                .flat_map(|line| line.tiles())
+                .map(|tile| (tile, ReferentKind::Picture))
+                .collect(),
+            Self::Timeline(timeline) => timeline
+                .frames
+                .iter()
+                .map(|frame| (&frame.item, ReferentKind::Picture))
+                .collect(),
+            Self::Alias(alias) => vec![(&alias.item, ReferentKind::Any)],
+            Self::Palette(palette) => palette
+                .colors
+                .iter()
+                .filter_map(|color| color.tint.as_ref())
+                .map(|tint| (tint, ReferentKind::Tint))
+                .collect(),
+            Self::Tint(tint) => vec![(&tint.item, ReferentKind::Picture)],
+            Self::Rendering(rendering) => {
+                let mut references: Vec<(&ItemRef, ReferentKind)> =
+                    vec![(&rendering.item, ReferentKind::Picture)];
+                references.extend(
+                    rendering
+                        .palettes
+                        .iter()
+                        .map(|palette| (palette, ReferentKind::Palette)),
+                );
+                references
+            }
+        }
+    }
+
     /// The name the item is written under.
     ///
     /// Every item has one, and the names of a document are shared: no two

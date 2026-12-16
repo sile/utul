@@ -94,6 +94,17 @@ impl ItemRef {
     }
 }
 
+impl std::fmt::Display for ItemRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}@{}",
+            self.name().local_name(),
+            self.path().as_str()
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

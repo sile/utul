@@ -1,6 +1,53 @@
 //! One document: the text of one file, and the items in it.
 
-use crate::tmp::{DocumentPath, Item, ItemName};
+use crate::tmp::{DocumentPath, Item, ItemName, ItemRef};
+
+/// Why the crate refused a document.
+///
+/// This holds the errors the walk of a document returns for now; the rest
+/// come here with `Document::check`.
+#[derive(Debug)]
+pub enum DocumentError {
+    /// A reference names an item no document defines.
+    UnresolvedReference {
+        /// The item that makes the reference.
+        item: ItemName,
+        /// The reference, as it is written.
+        reference: ItemRef,
+    },
+    /// References lead from an item back to itself.
+    ReferenceCycle {
+        /// The item whose reference the cycle starts from.
+        item: ItemName,
+        /// Every reference the cycle follows, in order, from the one written
+        /// on `item` back to itself: the last names the same item as the
+        /// first.
+        references: Vec<ItemRef>,
+    },
+}
+
+impl std::fmt::Display for DocumentError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnresolvedReference { item, reference } => {
+                write!(
+                    f,
+                    "`{}` names {reference}, which no document has",
+                    item.local_name()
+                )
+            }
+            Self::ReferenceCycle { item, references } => {
+                write!(f, "`{}` names", item.local_name())?;
+                for reference in references {
+                    write!(f, " {}, which names", reference.name().local_name())?;
+                }
+                write!(f, " `{}`, where the cycle starts", item.local_name())
+            }
+        }
+    }
+}
+
+impl std::error::Error for DocumentError {}
 
 /// One document: the text of one file, read into its items, and the path
 /// the file is written at.
@@ -53,6 +100,62 @@ impl Document {
     /// The item written under `name`, if the document has one.
     pub fn get_item(&self, name: &ItemName) -> Option<&Item> {
         self.items.iter().find(|item| item.name() == name)
+    }
+
+    /// The item a reference points at, with `alias`es followed.
+    ///
+    /// Every reference already carries the document it names: a name in
+    /// this document holds this document's path, and one in another
+    /// document holds that document's path joined at parse. So the walk asks
+    /// by [`ItemName`] alone, in `workspace`, whichever document the name is
+    /// in.
+    ///
+    /// An alias whose chain comes back to a name it has already followed is
+    /// a [`ReferenceCycle`](DocumentError::ReferenceCycle).
+    ///
+    /// The reference is asked in `documents`, the documents the workspace
+    /// holds by path: a name is looked up in the document its own path
+    /// names, with no other path to pass.
+    pub(crate) fn find<'a>(
+        &'a self,
+        item: &ItemName,
+        reference: &ItemRef,
+        documents: &'a std::collections::BTreeMap<DocumentPath, Document>,
+    ) -> Result<&'a Item, DocumentError> {
+        // An error names the reference as it is written, so the walk moves a
+        // cursor of its own and leaves `reference` alone.
+        let mut cursor = reference.name().clone();
+        let mut followed: Vec<ItemRef> = Vec::new();
+        loop {
+            // A chain that comes back to a name it has followed is a cycle:
+            // the references from where it comes back are the cycle, and the
+            // first of them is the one written on `item`.
+            if let Some(start) = followed
+                .iter()
+                .position(|seen| seen.name() == &cursor)
+            {
+                return Err(DocumentError::ReferenceCycle {
+                    item: item.clone(),
+                    references: followed.split_off(start),
+                });
+            }
+            followed.push(ItemRef::new(cursor.clone()));
+            let found = if cursor.path() == self.path() {
+                self.get_item(&cursor)
+            } else {
+                documents
+                    .get(cursor.path())
+                    .and_then(|document| document.get_item(&cursor))
+            };
+            let found = found.ok_or_else(|| DocumentError::UnresolvedReference {
+                item: item.clone(),
+                reference: reference.clone(),
+            })?;
+            match found {
+                Item::Alias(alias) => cursor = alias.item.name().clone(),
+                _ => return Ok(found),
+            }
+        }
     }
 }
 
