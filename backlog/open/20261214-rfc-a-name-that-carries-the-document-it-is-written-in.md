@@ -121,6 +121,15 @@ pub struct ItemRef(ItemName);
 already carries the document, so a reference and a name cannot disagree
 about whether the item is in the document being read.
 
+`ItemName` carries the document in every place, so its text form (`Display`)
+writes the path too: `red@shared.json`, not the bare `red` that the
+definition used to print. An item name is a name with the document it is
+written in, and a message naming it is clearer with the document in it. The
+JSON text leaves the path out when the item is in the same document, which is
+only because writing it there says nothing the reader does not already know
+-- the path is omitted in the text, not missing from the name. `ItemRef` is a
+newtype over `ItemName` and prints the same way, by delegating to it.
+
 The document's JSON text is unchanged: `red` and `red@shared.json` are read
 and written the same as before. The spelling as written is not kept -- a
 path written as `@baz.json` in `d/e/bar.json` and one written as

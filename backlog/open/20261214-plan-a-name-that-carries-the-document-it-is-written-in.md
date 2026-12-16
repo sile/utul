@@ -28,6 +28,8 @@ is closed as met by this work.
 - [ ] Under `src/tmp/`, write a document back from `Document`'s JSON form
       with paths relative to the document's own path; drop the JSON form
       of `ItemRef` and `ItemName`.
+- [x] Under `src/tmp/`, write an `ItemName` as `local_name@path` in
+      `Display`, and have `ItemRef` delegate its `Display` to it.
 - [ ] Move the shapes under `src/tmp/` into `src/` and switch the crate to
       them.
 - [ ] Bring the tests to the new shape, including the round-trip test; the
