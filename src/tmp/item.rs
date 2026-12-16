@@ -80,6 +80,24 @@ impl Item {
         }
     }
 
+    /// Adds the paths this item refers to into `paths`.
+    ///
+    /// Only the documents are collected, once each: a name in this document
+    /// is not a path, and an item naming the same document twice adds it
+    /// once. An item's own document is not listed either: a reference whose
+    /// path is the document's own is a name in this document.
+    pub(crate) fn add_paths<'a>(
+        &'a self,
+        paths: &mut std::collections::BTreeSet<&'a crate::DocumentPath>,
+    ) {
+        let own = self.name().path();
+        for (reference, _) in self.references() {
+            if reference.path() != own {
+                paths.insert(reference.path());
+            }
+        }
+    }
+
     /// The name the item is written under.
     ///
     /// Every item has one, and the names of a document are shared: no two

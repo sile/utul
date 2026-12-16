@@ -17,6 +17,7 @@ pub mod tilemap;
 pub mod timeline;
 pub mod tint;
 pub mod transformation;
+pub mod workspace;
 
 pub use crate::DocumentPath;
 pub use alias::Alias;
@@ -33,3 +34,4 @@ pub use tilemap::{TileLine, TileLines, Tilemap};
 pub use timeline::{Timeline, TimelineFrame};
 pub use tint::Tint;
 pub use transformation::{Clip, Op, Transformation};
+pub use workspace::Workspace;

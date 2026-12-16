@@ -103,6 +103,19 @@ impl Document {
         self.items.iter().find(|item| item.name() == name)
     }
 
+    /// The paths to the documents outside this one, once each, in order.
+    ///
+    /// A name in this document is not a path, and a path written in more
+    /// than one item is listed once. The documents themselves are not read:
+    /// a path is listed whether or not the file it names exists.
+    pub fn external_paths(&self) -> impl Iterator<Item = &DocumentPath> {
+        let mut paths = std::collections::BTreeSet::new();
+        for item in &self.items {
+            item.add_paths(&mut paths);
+        }
+        paths.into_iter()
+    }
+
     /// The item a reference points at, with `alias`es followed.
     ///
     /// Every reference already carries the document it names: a name in
@@ -114,14 +127,13 @@ impl Document {
     /// An alias whose chain comes back to a name it has already followed is
     /// a [`ReferenceCycle`](DocumentError::ReferenceCycle).
     ///
-    /// The reference is asked in `documents`, the documents the workspace
-    /// holds by path: a name is looked up in the document its own path
-    /// names, with no other path to pass.
+    /// The reference is asked in `workspace`, which holds the documents by
+    /// path: a name is looked up in the document its own path names, with no
+    /// other path to pass.
     pub(crate) fn find<'a>(
-        &'a self,
         item: &ItemName,
         reference: &ItemRef,
-        documents: &'a std::collections::BTreeMap<DocumentPath, Document>,
+        workspace: &'a crate::tmp::Workspace,
     ) -> Result<&'a Item, DocumentError> {
         // An error names the reference as it is written, so the walk moves a
         // cursor of its own and leaves `reference` alone.
@@ -138,13 +150,7 @@ impl Document {
                 });
             }
             followed.push(ItemRef::new(cursor.clone()));
-            let found = if cursor.path() == self.path() {
-                self.get_item(&cursor)
-            } else {
-                documents
-                    .get(cursor.path())
-                    .and_then(|document| document.get_item(&cursor))
-            };
+            let found = workspace.get_item(&cursor);
             let found = found.ok_or_else(|| DocumentError::UnresolvedReference {
                 item: item.clone(),
                 reference: reference.clone(),
