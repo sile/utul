@@ -19,7 +19,7 @@ is closed as met by this work.
 - [x] Under `src/tmp/`, bring the item types to the new `ItemName` and
       `ItemRef`: the types that hold a reference and `Item`; the crate
       builds.
-- [ ] Under `src/tmp/`, let `Document` hold its own path, and
+- [x] Under `src/tmp/`, let `Document` hold its own path, and
       `Document::parse` take it; the crate builds.
 - [ ] Under `src/tmp/`, join references at parse to the writing
       document's path, and make every walk ask by `ItemName` alone.
