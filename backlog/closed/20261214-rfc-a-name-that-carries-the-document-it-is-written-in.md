@@ -37,8 +37,7 @@ and all four are written by hand on each walk, so a walk over a palette, an
 alias, a tile, a frame, an item and a placement all repeat them, and each
 repeat is a place the rule can slip and a place a bug can hide. The same
 split blocks the question
-[20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
-asks: whether two references to the same tint are the same mark. The answer
+`20261214-rfc-how-a-name-is-told-apart-once-resolved` asks: whether two references to the same tint are the same mark. The answer
 needs the resolved pair of document and name, which a plain `ItemName`
 cannot spell. `red@shared.json` written in `x.json` and `red` written in
 `shared.json` both mean `shared.json`'s `red`, yet stored as a
@@ -184,8 +183,7 @@ The order the work is done in is the plan
   `ItemName`? Yes: both name `shared.json`'s `red`, so both are the same
   `ItemName`, and `PartialEq` says so with no extra step. That is exactly
   the identity
-  [20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
-  is asking for, and with this RFC it falls out of equality.
+  `20261214-rfc-how-a-name-is-told-apart-once-resolved` is asking for, and with this RFC it falls out of equality.
 - Must an alias be followed before two `ItemName`s are compared? Yes, for a
   tint or anything else that asks whether two references are the same mark:
   an alias of `red` named `crimson` is a different `ItemName` from `red`, and
@@ -203,3 +201,16 @@ The order the work is done in is the plan
   those.
 
 ## Outcome
+
+Implemented by the plan
+[20261214-plan-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-plan-a-name-that-carries-the-document-it-is-written-in.md),
+in `src/`: `ItemName` holds `path` and `local_name`, `ItemRef` is a newtype
+over it, a `Document` holds its own path and `parse` takes it, references
+are joined at parse, and every walk asks by `ItemName` alone. `check` takes
+no path argument, and the document is written back by `Document`'s JSON
+form with relative paths. `ItemName` prints `local_name@path` and `ItemRef`
+delegates to it.
+
+One thing the design did not spell out was settled while implementing: a
+document is put in the workspace while it is checked, so the names it
+writes in itself resolve, and it is taken out again when the check fails.

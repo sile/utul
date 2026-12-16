@@ -16,6 +16,10 @@ language asks whether two references name the same item -- a palette rule's
 timeline frame -- compares resolved items, and every such comparison sits
 behind the workspace, which is the one place a reference is resolved.
 
+The name this identity is carried by is the one
+[20261214-rfc-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md)
+settles.
+
 ## Motivation
 
 A reference is written either `red` (the same document) or `red@other.json`
