@@ -1,8 +1,7 @@
 //! A timeline: pictures shown one after another in time.
 
-use crate::ItemName;
-use crate::ItemRef;
 use crate::Ticks;
+use crate::{DocumentPath, ItemName, ItemRef};
 
 /// One picture a timeline shows, and when.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,29 +14,36 @@ pub struct TimelineFrame {
     pub duration: Ticks,
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for TimelineFrame {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+impl TimelineFrame {
+    /// Reads a frame written in the document at `path`.
+    pub(crate) fn from_json_value(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+    ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["item", "start", "duration"])?;
+        let start = match value.to_member("start")?.optional() {
+            Some(start) => start.try_into()?,
+            None => Ticks::new(0),
+        };
+        let duration = match value.to_member("duration")?.optional() {
+            Some(duration) => duration.try_into()?,
+            None => Ticks::new(1),
+        };
         Ok(Self {
-            item: value.to_member("item")?.required()?.try_into()?,
-            start: match value.to_member("start")?.optional() {
-                Some(start) => start.try_into()?,
-                None => Ticks::new(0),
-            },
-            duration: match value.to_member("duration")?.optional() {
-                Some(duration) => duration.try_into()?,
-                None => Ticks::new(1),
-            },
+            item: ItemRef::from_json_member(path, value, "item")?,
+            start,
+            duration,
         })
     }
-}
 
-impl nojson::DisplayJson for TimelineFrame {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+    /// Writes the frame as it is written in the document at `path`.
+    pub(crate) fn fmt_json_value(
+        &self,
+        path: &DocumentPath,
+        f: &mut nojson::JsonFormatter<'_, '_>,
+    ) -> std::fmt::Result {
         f.object(|f| {
-            f.member("item", &self.item)?;
+            self.item.fmt_json_member(path, f, "item")?;
             if self.start.get() != 0 {
                 f.member("start", self.start)?;
             }
@@ -58,29 +64,42 @@ pub struct Timeline {
     pub frames: Vec<TimelineFrame>,
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Timeline {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+impl Timeline {
+    /// Reads a timeline written in the document at `path`.
+    pub(crate) fn from_json_value(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+    ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "frames"])?;
         Ok(Self {
-            name: value.to_member("name")?.required()?.try_into()?,
-            frames: value.to_member("frames")?.required()?.try_into()?,
+            name: ItemName::from_json_member(path, value)?,
+            frames: value
+                .to_member("frames")?
+                .required()?
+                .to_array()?
+                .map(|value| TimelineFrame::from_json_value(path, value))
+                .collect::<Result<Vec<_>, _>>()?,
         })
     }
-}
 
-impl Timeline {
-    /// Writes the timeline's members into `f`.
-    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
-        f.member("name", &self.name)?;
-        f.member("frames", &self.frames)?;
-        Ok(())
-    }
-}
-
-impl nojson::DisplayJson for Timeline {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| self.fmt_members(f))
+    /// Writes the timeline's members as they are written in the document at
+    /// `path`.
+    pub(crate) fn fmt_json_members(
+        &self,
+        path: &DocumentPath,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+    ) -> std::fmt::Result {
+        self.name.fmt_json_member(f)?;
+        f.member(
+            "frames",
+            nojson::json(|f| {
+                f.array(|f| {
+                    for frame in &self.frames {
+                        f.element(nojson::json(|f| frame.fmt_json_value(path, f)))?;
+                    }
+                    Ok(())
+                })
+            }),
+        )
     }
 }

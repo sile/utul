@@ -1,5 +1,6 @@
 //! An alias: a second name for an item.
 
+use crate::DocumentPath;
 use crate::ItemName;
 use crate::ItemRef;
 
@@ -16,29 +17,27 @@ pub struct Alias {
     pub item: ItemRef,
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Alias {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+impl Alias {
+    /// Reads an alias written in the document at `path`.
+    pub(crate) fn from_json_value(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+    ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "item"])?;
         Ok(Self {
-            name: value.to_member("name")?.required()?.try_into()?,
-            item: value.to_member("item")?.required()?.try_into()?,
+            name: ItemName::from_json_member(path, value)?,
+            item: ItemRef::from_json_member(path, value, "item")?,
         })
     }
-}
 
-impl Alias {
-    /// Writes the alias' members into `f`.
-    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
-        f.member("name", &self.name)?;
-        f.member("item", &self.item)?;
-        Ok(())
-    }
-}
-
-impl nojson::DisplayJson for Alias {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| self.fmt_members(f))
+    /// Writes the alias' members as they are written in the document at
+    /// `path`.
+    pub(crate) fn fmt_json_members(
+        &self,
+        path: &DocumentPath,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+    ) -> std::fmt::Result {
+        self.name.fmt_json_member(f)?;
+        self.item.fmt_json_member(path, f, "item")
     }
 }

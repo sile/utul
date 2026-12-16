@@ -1,26 +1,26 @@
-fn document(text: &str) -> utul::Document {
-    utul::Document::parse(text).expect("the test document is valid")
-}
-
-fn workspace(document: utul::Document) -> utul::Workspace {
-    let mut workspace = utul::Workspace::new();
-    workspace
-        .add(path("a.json"), document)
-        .expect("the document is checked");
-    workspace
-}
-
 fn path(text: &str) -> utul::DocumentPath {
     utul::DocumentPath::new(text).expect("the test path is a path")
 }
 
-fn name(text: &str) -> utul::ItemName {
-    utul::ItemName::new(text).expect("the test name is a name")
+fn document(at: &str, text: &str) -> utul::Document {
+    utul::Document::parse(path(at), text).expect("the test document is valid")
+}
+
+fn workspace(at: &str, text: &str) -> utul::Workspace {
+    let mut workspace = utul::Workspace::new();
+    workspace
+        .add(document(at, text))
+        .expect("the document is checked");
+    workspace
+}
+
+fn name(at: &str, text: &str) -> utul::ItemName {
+    utul::ItemName::new(path(at), text).expect("the test name is a name")
 }
 
 fn info(workspace: &utul::Workspace, item: &str) -> utul::PictureInfo {
     workspace
-        .get_picture_info(&path("a.json"), &name(item))
+        .get_picture_info(&name("a.json", item))
         .unwrap_or_else(|| panic!("`{item}` is a picture"))
 }
 
@@ -30,9 +30,10 @@ fn size(width: u32, height: u32) -> utul::Size {
 
 #[test]
 fn a_sprite_is_its_grid_and_one_tick() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},{"type":"sprite","name":"cat","pixels":["⬛⬜⬛","⬜⬛⬜"]}]"#,
-    ));
+    );
 
     assert_eq!(
         info(&workspace, "cat"),
@@ -45,12 +46,13 @@ fn a_sprite_is_its_grid_and_one_tick() {
 
 #[test]
 fn a_composition_is_its_canvas_and_the_lcm_of_its_pictures() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛"]},
            {"type":"timeline","name":"blink","frames":[{"item":"dot","duration":3},{"item":"dot","duration":3}]},
            {"type":"composition","name":"scene","width":4,"height":2,"placements":[{"item":"dot"},{"item":"blink"}]}]"#,
-    ));
+    );
 
     assert_eq!(
         info(&workspace, "scene"),
@@ -63,12 +65,13 @@ fn a_composition_is_its_canvas_and_the_lcm_of_its_pictures() {
 
 #[test]
 fn a_tilemap_is_cells_times_cell_size_and_the_lcm_of_its_tiles() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛⬜"]},
            {"type":"timeline","name":"blink","frames":[{"item":"dot","duration":4}]},
            {"type":"tilemap","name":"field","tiles":[["dot","blink"],["blink","dot"]]}]"#,
-    ));
+    );
 
     assert_eq!(
         info(&workspace, "field"),
@@ -81,12 +84,13 @@ fn a_tilemap_is_cells_times_cell_size_and_the_lcm_of_its_tiles() {
 
 #[test]
 fn a_transformation_is_its_picture_unless_a_clip_sizes_it() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛⬜⬛","⬛⬜⬛"]},
            {"type":"transformation","name":"same","item":"dot","ops":[]},
            {"type":"transformation","name":"cut","item":"dot","ops":[{"op":"clip","x":0,"y":0,"width":1,"height":5}]}]"#,
-    ));
+    );
 
     assert_eq!(
         info(&workspace, "same"),
@@ -106,11 +110,12 @@ fn a_transformation_is_its_picture_unless_a_clip_sizes_it() {
 
 #[test]
 fn a_timeline_is_as_long_as_its_frames_are_held() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛⬜"]},
            {"type":"timeline","name":"blink","frames":[{"item":"dot","duration":2},{"item":"dot","duration":5}]}]"#,
-    ));
+    );
 
     assert_eq!(
         info(&workspace, "blink"),
@@ -123,12 +128,13 @@ fn a_timeline_is_as_long_as_its_frames_are_held() {
 
 #[test]
 fn a_tint_and_an_alias_are_the_picture_they_hold() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛⬜"]},
            {"type":"tint","name":"warm","item":"dot"},
            {"type":"alias","name":"also-dot","item":"dot"}]"#,
-    ));
+    );
 
     let expected = utul::PictureInfo {
         size: size(2, 1),
@@ -140,17 +146,18 @@ fn a_tint_and_an_alias_are_the_picture_they_hold() {
 
 #[test]
 fn a_palette_and_a_rendering_have_no_picture_info() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛"]},
            {"type":"palette","name":"cats","colors":[]},
            {"type":"rendering","name":"main","item":"dot"},
            {"type":"alias","name":"also-cats","item":"cats"}]"#,
-    ));
+    );
 
     for item in ["cats", "main", "also-cats"] {
         assert_eq!(
-            workspace.get_picture_info(&path("a.json"), &name(item)),
+            workspace.get_picture_info(&name("a.json", item)),
             None,
             "`{item}` is not a picture"
         );
@@ -159,9 +166,10 @@ fn a_palette_and_a_rendering_have_no_picture_info() {
 
 #[test]
 fn an_empty_tilemap_is_empty_and_one_tick() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},{"type":"tilemap","name":"field","tiles":[]}]"#,
-    ));
+    );
 
     assert_eq!(
         info(&workspace, "field"),
@@ -174,9 +182,10 @@ fn an_empty_tilemap_is_empty_and_one_tick() {
 
 #[test]
 fn an_empty_timeline_is_empty_and_no_tick() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},{"type":"timeline","name":"nothing","frames":[]}]"#,
-    ));
+    );
 
     assert_eq!(
         info(&workspace, "nothing"),
@@ -191,19 +200,17 @@ fn an_empty_timeline_is_empty_and_no_tick() {
 fn a_picture_of_another_document_is_measured_where_it_is() {
     let mut workspace = utul::Workspace::new();
     workspace
-        .add(
-            path("common.json"),
-            document(r#"[{"utul":"0.1"},{"type":"sprite","name":"dot","pixels":["⬛⬜⬛"]}]"#),
-        )
+        .add(document(
+            "common.json",
+            r#"[{"utul":"0.1"},{"type":"sprite","name":"dot","pixels":["⬛⬜⬛"]}]"#,
+        ))
         .expect("the document is checked");
     workspace
-        .add(
-            path("a.json"),
-            document(
-                r#"[{"utul":"0.1"},
-                   {"type":"composition","name":"scene","width":1,"height":1,"placements":[{"item":"dot@common.json"}]}]"#,
-            ),
-        )
+        .add(document(
+            "a.json",
+            r#"[{"utul":"0.1"},
+               {"type":"composition","name":"scene","width":1,"height":1,"placements":[{"item":"dot@common.json"}]}]"#,
+        ))
         .expect("the document is checked");
 
     assert_eq!(
@@ -217,16 +224,17 @@ fn a_picture_of_another_document_is_measured_where_it_is() {
 
 #[test]
 fn a_document_or_a_name_that_is_not_there_has_no_picture_info() {
-    let workspace = workspace(document(
+    let workspace = workspace(
+        "a.json",
         r#"[{"utul":"0.1"},{"type":"sprite","name":"cat","pixels":["⬛"]}]"#,
-    ));
+    );
 
     assert_eq!(
-        workspace.get_picture_info(&path("b.json"), &name("cat")),
+        workspace.get_picture_info(&name("b.json", "cat")),
         None
     );
     assert_eq!(
-        workspace.get_picture_info(&path("a.json"), &name("dog")),
+        workspace.get_picture_info(&name("a.json", "dog")),
         None
     );
 }

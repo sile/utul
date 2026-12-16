@@ -1,6 +1,7 @@
 //! A palette: the colors the two kinds of cell take.
 
 use crate::ClassName;
+use crate::DocumentPath;
 use crate::ItemName;
 use crate::ItemRef;
 use crate::Rgba;
@@ -21,14 +22,16 @@ pub struct PaletteColor {
     pub blank: Option<Rgba>,
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for PaletteColor {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+impl PaletteColor {
+    /// Reads a rule written in the document at `path`.
+    pub(crate) fn from_json_value(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+    ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["tint", "class", "ink", "blank"])?;
         let mut tint = None;
         if let Some(member) = value.to_member("tint")?.optional() {
-            tint = Some(member.try_into()?);
+            tint = Some(ItemRef::from_json_value(path, member)?);
         }
         let mut class = None;
         if let Some(member) = value.to_member("class")?.optional() {
@@ -39,6 +42,29 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for PaletteColor {
             class,
             ink: color_member(value, "ink")?,
             blank: color_member(value, "blank")?,
+        })
+    }
+
+    /// Writes the rule as it is written in the document at `path`.
+    pub(crate) fn fmt_json_value(
+        &self,
+        path: &DocumentPath,
+        f: &mut nojson::JsonFormatter<'_, '_>,
+    ) -> std::fmt::Result {
+        f.object(|f| {
+            if let Some(tint) = &self.tint {
+                tint.fmt_json_member(path, f, "tint")?;
+            }
+            if let Some(class) = &self.class {
+                f.member("class", class)?;
+            }
+            if let Some(ink) = &self.ink {
+                f.member("ink", ink.to_string())?;
+            }
+            if let Some(blank) = &self.blank {
+                f.member("blank", blank.to_string())?;
+            }
+            Ok(())
         })
     }
 }
@@ -59,26 +85,6 @@ fn color_member(
     }
 }
 
-impl nojson::DisplayJson for PaletteColor {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| {
-            if let Some(tint) = &self.tint {
-                f.member("tint", tint)?;
-            }
-            if let Some(class) = &self.class {
-                f.member("class", class)?;
-            }
-            if let Some(ink) = &self.ink {
-                f.member("ink", ink.to_string())?;
-            }
-            if let Some(blank) = &self.blank {
-                f.member("blank", blank.to_string())?;
-            }
-            Ok(())
-        })
-    }
-}
-
 /// What colors the two kinds of cell (ink and blank) take.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Palette {
@@ -88,58 +94,42 @@ pub struct Palette {
     pub colors: Vec<PaletteColor>,
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Palette {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+impl Palette {
+    /// Reads a palette written in the document at `path`.
+    pub(crate) fn from_json_value(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+    ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "colors"])?;
         Ok(Self {
-            name: value.to_member("name")?.required()?.try_into()?,
-            colors: value.to_member("colors")?.required()?.try_into()?,
+            name: ItemName::from_json_member(path, value)?,
+            colors: value
+                .to_member("colors")?
+                .required()?
+                .to_array()?
+                .map(|value| PaletteColor::from_json_value(path, value))
+                .collect::<Result<Vec<_>, _>>()?,
         })
     }
-}
 
-impl Palette {
-    /// Adds the paths the palette's rules name into `paths`.
-    ///
-    /// A rule's `tint` may name another document with `@path`, and that
-    /// document is one this palette depends on.
-    pub(crate) fn add_paths<'a>(
-        &'a self,
-        paths: &mut std::collections::BTreeSet<&'a crate::DocumentPath>,
-    ) {
-        for color in &self.colors {
-            if let Some(tint) = &color.tint
-                && let Some(path) = tint.path()
-            {
-                paths.insert(path);
-            }
-        }
-    }
-
-    /// Every tint the palette's rules name, and that each may point at a
-    /// `tint`.
-    ///
-    /// A rule without a `tint` names nothing here.
-    pub(crate) fn references(&self) -> Vec<(&crate::ItemRef, crate::ReferentKind)> {
-        self.colors
-            .iter()
-            .filter_map(|color| color.tint.as_ref())
-            .map(|tint| (tint, crate::ReferentKind::Tint))
-            .collect()
-    }
-
-    /// Writes the palette's members into `f`.
-    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
-        f.member("name", &self.name)?;
-        f.member("colors", &self.colors)?;
-        Ok(())
-    }
-}
-
-impl nojson::DisplayJson for Palette {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| self.fmt_members(f))
+    /// Writes the palette's members as they are written in the document at
+    /// `path`.
+    pub(crate) fn fmt_json_members(
+        &self,
+        path: &DocumentPath,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+    ) -> std::fmt::Result {
+        self.name.fmt_json_member(f)?;
+        f.member(
+            "colors",
+            nojson::json(|f| {
+                f.array(|f| {
+                    for color in &self.colors {
+                        f.element(nojson::json(|f| color.fmt_json_value(path, f)))?;
+                    }
+                    Ok(())
+                })
+            }),
+        )
     }
 }

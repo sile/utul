@@ -1,22 +1,32 @@
-fn parse(text: &str) -> nojson::RawJsonOwned {
-    nojson::RawJsonOwned::parse(text).expect("the test document is valid JSON")
+fn path(text: &str) -> utul::DocumentPath {
+    utul::DocumentPath::new(text).expect("the test path is a path")
+}
+
+fn document(text: &str) -> utul::Document {
+    let text = format!("[{{\"utul\":\"0.1\"}},{text}]");
+    utul::Document::parse(path("a.json"), &text).expect("the test document is valid JSON")
+}
+
+fn transformation(text: &str) -> utul::Transformation {
+    let document = document(&format!(r#"{{"type":"transformation",{text}}}"#));
+    let utul::Item::Transformation(transformation) = document.items()[0].clone() else {
+        panic!("the item is a transformation")
+    };
+    transformation
 }
 
 #[test]
 fn a_transformation_clips_its_picture() {
-    let json = parse(
-        r#"{"name": "tail", "item": "cat-tail", "ops": [{"op": "clip", "x": 1, "y": 2, "width": 3, "height": 4}]}"#,
+    let transformation = transformation(
+        r#""name": "tail", "item": "cat-tail", "ops": [{"op": "clip", "x": 1, "y": 2, "width": 3, "height": 4}]"#,
     );
-    let transformation =
-        utul::Transformation::try_from(json.value()).expect("the transformation is valid");
 
-    assert_eq!(transformation.name.as_str(), "tail");
-    assert_eq!(transformation.item.name().as_str(), "cat-tail");
+    assert_eq!(transformation.name.local_name(), "tail");
+    assert_eq!(transformation.item.name().local_name(), "cat-tail");
     assert_eq!(
         transformation.ops,
         [utul::Op::Clip(utul::Clip {
-            x: 1,
-            y: 2,
+            position: utul::Position { x: 1, y: 2 },
             size: utul::Size {
                 width: 3,
                 height: 4
@@ -27,9 +37,7 @@ fn a_transformation_clips_its_picture() {
 
 #[test]
 fn ops_may_be_empty() {
-    let json = parse(r#"{"name": "tail", "item": "cat-tail", "ops": []}"#);
-    let transformation =
-        utul::Transformation::try_from(json.value()).expect("an empty ops is allowed");
+    let transformation = transformation(r#""name": "tail", "item": "cat-tail", "ops": []"#);
 
     assert!(transformation.ops.is_empty());
 }
@@ -37,35 +45,33 @@ fn ops_may_be_empty() {
 #[test]
 fn ops_and_item_are_required() {
     for text in [
-        r#"{"name": "tail", "ops": []}"#,
-        r#"{"name": "tail", "item": "cat-tail"}"#,
+        r#"[{"utul":"0.1"},{"type":"transformation","name": "tail", "ops": []}]"#,
+        r#"[{"utul":"0.1"},{"type":"transformation","name": "tail", "item": "cat-tail"}]"#,
     ] {
-        let json = parse(text);
-        utul::Transformation::try_from(json.value()).expect_err("a member is missing");
+        utul::Document::parse(path("a.json"), text).expect_err("a member is missing");
     }
 }
 
 #[test]
 fn an_unknown_op_is_an_error() {
-    let json = parse(r#"{"name": "tail", "item": "cat-tail", "ops": [{"op": "flip"}]}"#);
-    let err = utul::Transformation::try_from(json.value()).expect_err("`flip` is not an op");
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"transformation\",\"name\": \"tail\", \"item\": \"cat-tail\", \"ops\": [{{\"op\": \"flip\"}}]}}]"
+    );
+    let err = utul::Document::parse(path("a.json"), &text).expect_err("`flip` is not an op");
 
     assert!(err.to_string().contains("flip"), "{err}");
 }
 
 #[test]
 fn a_negative_clip_corner_is_allowed() {
-    let json = parse(
-        r#"{"name": "tail", "item": "cat-tail", "ops": [{"op": "clip", "x": -1, "y": -2, "width": 1, "height": 1}]}"#,
+    let transformation = transformation(
+        r#""name": "tail", "item": "cat-tail", "ops": [{"op": "clip", "x": -1, "y": -2, "width": 1, "height": 1}]"#,
     );
-    let transformation =
-        utul::Transformation::try_from(json.value()).expect("the corner may be negative");
 
     assert_eq!(
         transformation.ops,
         [utul::Op::Clip(utul::Clip {
-            x: -1,
-            y: -2,
+            position: utul::Position { x: -1, y: -2 },
             size: utul::Size {
                 width: 1,
                 height: 1
@@ -76,24 +82,25 @@ fn a_negative_clip_corner_is_allowed() {
 
 #[test]
 fn a_clip_may_not_hold_a_member_it_does_not_define() {
-    let json = parse(
-        r#"{"name": "tail", "item": "cat-tail", "ops": [{"op": "clip", "x": 0, "y": 0, "width": 1, "height": 1, "angle": 90}]}"#,
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"transformation\",\"name\": \"tail\", \"item\": \"cat-tail\", \"ops\": [{{\"op\": \"clip\", \"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1, \"angle\": 90}}]}}]"
     );
-    utul::Transformation::try_from(json.value()).expect_err("a clip has no `angle`");
+    utul::Document::parse(path("a.json"), &text).expect_err("a clip has no `angle`");
 }
 
 #[test]
 fn a_transformation_may_not_hold_a_member_it_does_not_define() {
-    let json = parse(r#"{"name": "tail", "item": "cat-tail", "ops": [], "classes": []}"#);
-    utul::Transformation::try_from(json.value()).expect_err("a transformation has no `classes`");
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"transformation\",\"name\": \"tail\", \"item\": \"cat-tail\", \"ops\": [], \"classes\": []}}]"
+    );
+    utul::Document::parse(path("a.json"), &text)
+        .expect_err("a transformation has no `classes`");
 }
 
 #[test]
 fn a_transformation_is_written_back_as_it_was_read() {
-    let text = r#"{"name":"tail","item":"cat-tail","ops":[{"op":"clip","x":0,"y":0,"width":2,"height":1}]}"#;
-    let json = parse(text);
-    let transformation =
-        utul::Transformation::try_from(json.value()).expect("the transformation is valid");
+    let text = r#"[{"utul":"0.1"},{"type":"transformation","name":"tail","item":"cat-tail","ops":[{"op":"clip","width":2,"height":1}]}]"#;
+    let document = utul::Document::parse(path("a.json"), text).expect("the transformation is valid");
 
-    assert_eq!(nojson::json(|f| f.value(&transformation)).to_string(), text);
+    assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
 }

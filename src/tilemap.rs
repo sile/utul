@@ -1,5 +1,6 @@
 //! A tilemap: pictures tiled on a grid.
 
+use crate::DocumentPath;
 use crate::ItemName;
 use crate::ItemRef;
 
@@ -26,25 +27,6 @@ impl TileLine {
     /// Whether the row has no cells.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
-    }
-}
-
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for TileLine {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
-        Ok(Self(
-            value
-                .to_array()?
-                .map(ItemRef::try_from)
-                .collect::<Result<_, _>>()?,
-        ))
-    }
-}
-
-impl nojson::DisplayJson for TileLine {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.value(&self.0)
     }
 }
 
@@ -82,36 +64,6 @@ impl TileLines {
     }
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for TileLines {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
-        let mut lines = Vec::new();
-        let mut width = None;
-        for line in value.to_array()? {
-            let parsed = TileLine::try_from(line)?;
-            match width {
-                None => width = Some(parsed.len()),
-                Some(width) if width != parsed.len() => {
-                    return Err(line.invalid(format!(
-                        "this row has {} cells, but the first row has {width}",
-                        parsed.len()
-                    )));
-                }
-                Some(_) => {}
-            }
-            lines.push(parsed);
-        }
-        Ok(Self::new(lines).expect("every row was checked against the first"))
-    }
-}
-
-impl nojson::DisplayJson for TileLines {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.value(&self.0)
-    }
-}
-
 /// A picture built by tiling pictures on a grid.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tilemap {
@@ -121,29 +73,62 @@ pub struct Tilemap {
     pub tiles: TileLines,
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Tilemap {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
-        crate::check_members(value, &["type", "name", "tiles"])?;
-        Ok(Self {
-            name: value.to_member("name")?.required()?.try_into()?,
-            tiles: value.to_member("tiles")?.required()?.try_into()?,
-        })
-    }
-}
-
 impl Tilemap {
-    /// Writes the tilemap's members into `f`.
-    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
-        f.member("name", &self.name)?;
-        f.member("tiles", &self.tiles)?;
-        Ok(())
+    /// Reads a tilemap written in the document at `path`.
+    pub(crate) fn from_json_value(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+    ) -> Result<Self, nojson::JsonParseError> {
+        crate::check_members(value, &["type", "name", "tiles"])?;
+        let name = ItemName::from_json_member(path, value)?;
+        let mut lines = Vec::new();
+        let mut width: Option<usize> = None;
+        for line in value.to_member("tiles")?.required()?.to_array()? {
+            let mut tiles = Vec::new();
+            for cell in line.to_array()? {
+                tiles.push(ItemRef::from_json_value(path, cell)?);
+            }
+            match width {
+                None => width = Some(tiles.len()),
+                Some(width) if width != tiles.len() => {
+                    return Err(line.invalid(format!(
+                        "this row has {} cells, but the first row has {width}",
+                        tiles.len()
+                    )));
+                }
+                Some(_) => {}
+            }
+            lines.push(TileLine::new(tiles));
+        }
+        let tiles = TileLines::new(lines).expect("every row was checked against the first");
+        Ok(Self { name, tiles })
     }
-}
 
-impl nojson::DisplayJson for Tilemap {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| self.fmt_members(f))
+    /// Writes the tilemap's members as they are written in the document at
+    /// `path`.
+    pub(crate) fn fmt_json_members(
+        &self,
+        path: &DocumentPath,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+    ) -> std::fmt::Result {
+        self.name.fmt_json_member(f)?;
+        f.member(
+            "tiles",
+            nojson::json(|f| {
+                f.array(|f| {
+                    for line in self.tiles.lines() {
+                        f.element(nojson::json(|f| {
+                            f.array(|f| {
+                                for tile in line.tiles() {
+                                    f.element(nojson::json(|f| tile.fmt_json_value(path, f)))?;
+                                }
+                                Ok(())
+                            })
+                        }))?;
+                    }
+                    Ok(())
+                })
+            }),
+        )
     }
 }

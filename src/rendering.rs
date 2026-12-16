@@ -1,5 +1,6 @@
 //! A rendering: a picture with the settings it is meant to be drawn with.
 
+use crate::DocumentPath;
 use crate::ItemName;
 use crate::ItemRef;
 use crate::Timescale;
@@ -22,43 +23,58 @@ pub struct Rendering {
     pub timescale: Timescale,
 }
 
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Rendering {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
+impl Rendering {
+    /// Reads a rendering written in the document at `path`.
+    pub(crate) fn from_json_value(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+    ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "item", "palettes", "timescale"])?;
+        let name = ItemName::from_json_member(path, value)?;
+        let item = ItemRef::from_json_member(path, value, "item")?;
+        let mut palettes = Vec::new();
+        if let Some(member) = value.to_member("palettes")?.optional() {
+            for palette in member.to_array()? {
+                palettes.push(ItemRef::from_json_value(path, palette)?);
+            }
+        }
+        let timescale = match value.to_member("timescale")?.optional() {
+            Some(timescale) => timescale.try_into()?,
+            None => Timescale::default_val(),
+        };
         Ok(Self {
-            name: value.to_member("name")?.required()?.try_into()?,
-            item: value.to_member("item")?.required()?.try_into()?,
-            palettes: match value.to_member("palettes")?.optional() {
-                Some(palettes) => palettes.try_into()?,
-                None => Vec::new(),
-            },
-            timescale: match value.to_member("timescale")?.optional() {
-                Some(timescale) => timescale.try_into()?,
-                None => Timescale::default_val(),
-            },
+            name,
+            item,
+            palettes,
+            timescale,
         })
     }
-}
 
-impl Rendering {
-    /// Writes the rendering's members into `f`.
-    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
-        f.member("name", &self.name)?;
-        f.member("item", &self.item)?;
+    /// Writes the rendering's members as they are written in the document at
+    /// `path`.
+    pub(crate) fn fmt_json_members(
+        &self,
+        path: &DocumentPath,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+    ) -> std::fmt::Result {
+        self.name.fmt_json_member(f)?;
+        self.item.fmt_json_member(path, f, "item")?;
         if !self.palettes.is_empty() {
-            f.member("palettes", &self.palettes)?;
+            f.member(
+                "palettes",
+                nojson::json(|f| {
+                    f.array(|f| {
+                        for palette in &self.palettes {
+                            f.element(nojson::json(|f| palette.fmt_json_value(path, f)))?;
+                        }
+                        Ok(())
+                    })
+                }),
+            )?;
         }
         if self.timescale != Timescale::default_val() {
             f.member("timescale", self.timescale)?;
         }
         Ok(())
-    }
-}
-
-impl nojson::DisplayJson for Rendering {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| self.fmt_members(f))
     }
 }

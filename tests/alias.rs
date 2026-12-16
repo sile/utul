@@ -1,64 +1,81 @@
-fn parse(text: &str) -> nojson::RawJsonOwned {
-    nojson::RawJsonOwned::parse(text).expect("the test document is valid JSON")
+fn path(text: &str) -> utul::DocumentPath {
+    utul::DocumentPath::new(text).expect("the test path is a path")
+}
+
+fn parse(text: &str) -> utul::Document {
+    let text = format!("[{{\"utul\":\"0.1\"}},{text}]");
+    utul::Document::parse(path("a.json"), &text).expect("the test document is valid JSON")
+}
+
+fn alias(text: &str) -> utul::Alias {
+    let document = parse(&format!(r#"{{"type":"alias",{text}}}"#));
+    let utul::Item::Alias(alias) = document.items()[0].clone() else {
+        panic!("the item is an alias")
+    };
+    alias
 }
 
 #[test]
 fn an_alias_names_an_item() {
-    let json = parse(r#"{"name": "g", "item": "grass"}"#);
-    let alias = utul::Alias::try_from(json.value()).expect("the alias is valid");
+    let alias = alias(r#""name": "g", "item": "grass""#);
 
-    assert_eq!(alias.name.as_str(), "g");
-    assert_eq!(alias.item.name().as_str(), "grass");
-    assert!(alias.item.path().is_none());
+    assert_eq!(alias.name.local_name(), "g");
+    assert_eq!(alias.item.name().local_name(), "grass");
+    assert_eq!(alias.item.path().as_str(), "a.json");
 }
 
 #[test]
 fn an_alias_may_name_an_item_of_another_document() {
-    let json = parse(r#"{"name": "g", "item": "grass@common.json"}"#);
-    let alias = utul::Alias::try_from(json.value()).expect("the alias is valid");
+    let alias = alias(r#""name": "g", "item": "grass@common.json""#);
 
-    assert_eq!(alias.item.name().as_str(), "grass");
-    assert_eq!(
-        alias.item.path().expect("it is external").as_str(),
-        "common.json"
-    );
+    assert_eq!(alias.item.name().local_name(), "grass");
+    assert_eq!(alias.item.path().as_str(), "common.json");
 }
 
 #[test]
 fn name_and_item_are_required() {
-    for text in [r#"{"item": "grass"}"#, r#"{"name": "g"}"#] {
-        let json = parse(text);
-        utul::Alias::try_from(json.value()).expect_err("a member is missing");
+    for text in [
+        r#"[{"utul":"0.1"},{"type":"alias","item": "grass"}]"#,
+        r#"[{"utul":"0.1"},{"type":"alias","name": "g"}]"#,
+    ] {
+        utul::Document::parse(path("a.json"), text).expect_err("a member is missing");
     }
 }
 
 #[test]
 fn an_alias_name_may_not_hold_an_at() {
-    let json = parse(r#"{"name": "g@a.json", "item": "grass"}"#);
-    utul::Alias::try_from(json.value()).expect_err("an item name never holds `@`");
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"alias\",\"name\": \"g@a.json\", \"item\": \"grass\"}}]"
+    );
+    utul::Document::parse(path("a.json"), &text)
+        .expect_err("an item name never holds `@`");
 }
 
 #[test]
 fn an_alias_has_no_classes() {
-    let json = parse(r#"{"name": "g", "item": "grass", "classes": ["body"]}"#);
-    utul::Alias::try_from(json.value()).expect_err("an alias does not define classes");
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"alias\",\"name\": \"g\", \"item\": \"grass\", \"classes\": [\"body\"]}}]"
+    );
+    utul::Document::parse(path("a.json"), &text)
+        .expect_err("an alias does not define classes");
 }
 
 #[test]
 fn an_alias_may_not_be_written_twice() {
-    let json = parse(r#"{"name": "g", "item": "grass", "item": "reed"}"#);
-    utul::Alias::try_from(json.value()).expect_err("`item` is written twice");
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"alias\",\"name\": \"g\", \"item\": \"grass\", \"item\": \"reed\"}}]"
+    );
+    utul::Document::parse(path("a.json"), &text).expect_err("`item` is written twice");
 }
 
 #[test]
 fn an_alias_is_written_back_as_it_was_read() {
     for text in [
-        r#"{"name":"g","item":"grass"}"#,
-        r#"{"name":"g","item":"grass@common.json"}"#,
+        r#"[{"utul":"0.1"},{"type":"alias","name":"g","item":"grass"}]"#,
+        r#"[{"utul":"0.1"},{"type":"alias","name":"g","item":"grass@common.json"}]"#,
     ] {
-        let json = parse(text);
-        let alias = utul::Alias::try_from(json.value()).expect("the alias is valid");
+        let document = utul::Document::parse(path("a.json"), text).expect("the alias is valid");
 
-        assert_eq!(nojson::json(|f| f.value(&alias)).to_string(), text);
+        assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
     }
 }

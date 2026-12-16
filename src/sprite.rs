@@ -3,8 +3,81 @@
 use std::collections::BTreeSet;
 
 use crate::ClassName;
+use crate::DocumentPath;
 use crate::ItemName;
 use crate::Rgba;
+
+/// One sprite of a document, with its name carrying the document it is
+/// written in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpriteItem {
+    /// The name the sprite is defined under.
+    pub name: ItemName,
+    /// The classes the sprite carries. The order carries no meaning.
+    pub classes: BTreeSet<ClassName>,
+    /// The sprite's rows.
+    pub pixels: SpritePixels,
+}
+
+impl SpriteItem {
+    /// Reads a sprite written in the document at `path`.
+    pub(crate) fn from_json_value(
+        path: &DocumentPath,
+        value: nojson::RawJsonValue<'_, '_>,
+    ) -> Result<Self, nojson::JsonParseError> {
+        crate::check_members(value, &["type", "name", "classes", "pixels"])?;
+        let name = ItemName::from_json_member(path, value)?;
+        let classes: BTreeSet<ClassName> = match value.to_member("classes")?.optional() {
+            Some(member) => member.try_into()?,
+            None => BTreeSet::new(),
+        };
+        let pixels = value.to_member("pixels")?.required()?.try_into()?;
+        Ok(Self {
+            name,
+            classes,
+            pixels,
+        })
+    }
+
+    /// Writes the sprite's members as they are written.
+    pub(crate) fn fmt_json_members(
+        &self,
+        f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
+    ) -> std::fmt::Result {
+        self.name.fmt_json_member(f)?;
+        if !self.classes.is_empty() {
+            f.member("classes", &self.classes)?;
+        }
+        f.member("pixels", &self.pixels)?;
+        Ok(())
+    }
+
+    /// The size of the sprite: the size of its grid.
+    pub fn size(&self) -> crate::Size {
+        self.pixels.size()
+    }
+}
+
+/// Draws the sprite into a frame of its own size.
+///
+/// Every cell is painted: an ink cell with [`Colors::ink`] and a blank
+/// cell with [`Colors::blank`].
+impl SpriteItem {
+    pub fn to_frame(&self, colors: Colors) -> crate::Frame {
+        let size = self.size();
+        let mut frame = crate::Frame::new(size);
+        let stride = size.width as usize;
+        for (y, line) in self.pixels.lines().iter().enumerate() {
+            for (x, pixel) in line.pixels().iter().enumerate() {
+                frame.pixels[y * stride + x] = match pixel {
+                    crate::SpritePixel::Ink => colors.ink,
+                    crate::SpritePixel::Blank => colors.blank,
+                };
+            }
+        }
+        frame
+    }
+}
 
 /// One cell of a sprite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -183,84 +256,5 @@ impl Default for Colors {
             ink: Rgba::BLACK,
             blank: Rgba::TRANSPARENT,
         }
-    }
-}
-
-/// The smallest unit of drawing: a grid of cells.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Sprite {
-    /// The name the sprite is defined under.
-    pub name: ItemName,
-    /// The classes the sprite carries. The order carries no meaning.
-    pub classes: BTreeSet<ClassName>,
-    /// The sprite's rows.
-    pub pixels: SpritePixels,
-}
-
-impl Sprite {
-    /// The size of the sprite: the size of its grid.
-    ///
-    /// A sprite has no size beyond its cells, so this is
-    /// [`SpritePixels::size`] of [`pixels`](Sprite::pixels).
-    pub fn size(&self) -> crate::Size {
-        self.pixels.size()
-    }
-
-    /// Draws the sprite into a frame of its own size.
-    ///
-    /// Every cell is painted: an ink cell with [`Colors::ink`] and a blank
-    /// cell with [`Colors::blank`].
-    pub fn to_frame(&self, colors: Colors) -> crate::Frame {
-        let size = self.size();
-        let mut frame = crate::Frame::new(size);
-        let stride = size.width as usize;
-        for (y, line) in self.pixels.lines().iter().enumerate() {
-            for (x, pixel) in line.pixels().iter().enumerate() {
-                frame.pixels[y * stride + x] = match pixel {
-                    SpritePixel::Ink => colors.ink,
-                    SpritePixel::Blank => colors.blank,
-                };
-            }
-        }
-        frame
-    }
-}
-
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Sprite {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
-        crate::check_members(value, &["type", "name", "classes", "pixels"])?;
-        let name = value.to_member("name")?.required()?.try_into()?;
-
-        let classes: BTreeSet<ClassName> = match value.to_member("classes")?.optional() {
-            Some(member) => member.try_into()?,
-            None => BTreeSet::new(),
-        };
-        let pixels = value.to_member("pixels")?.required()?.try_into()?;
-        Ok(Self {
-            name,
-            classes,
-            pixels,
-        })
-    }
-}
-
-impl Sprite {
-    /// Writes the sprite's members into `f`.
-    pub fn fmt_members(&self, f: &mut nojson::JsonObjectFormatter<'_, '_, '_>) -> std::fmt::Result {
-        f.member("name", &self.name)?;
-
-        if !self.classes.is_empty() {
-            f.member("classes", &self.classes)?;
-        }
-        f.member("pixels", &self.pixels)?;
-        Ok(())
-    }
-}
-
-impl nojson::DisplayJson for Sprite {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
-        f.object(|f| self.fmt_members(f))
     }
 }
