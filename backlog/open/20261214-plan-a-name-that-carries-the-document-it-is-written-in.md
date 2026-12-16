@@ -30,9 +30,9 @@ is closed as met by this work.
       of `ItemRef` and `ItemName`.
 - [x] Under `src/tmp/`, write an `ItemName` as `local_name@path` in
       `Display`, and have `ItemRef` delegate its `Display` to it.
-- [ ] Move the shapes under `src/tmp/` into `src/` and switch the crate to
+- [x] Move the shapes under `src/tmp/` into `src/` and switch the crate to
       them.
-- [ ] Bring the tests to the new shape, including the round-trip test; the
+- [x] Bring the tests to the new shape, including the round-trip test; the
       suite passes.
 - [ ] Close the path RFC as met by this work, with an Outcome naming this
       plan.
