@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::tmp::document::DocumentError;
 use crate::tmp::{Document, DocumentPath, Item, ItemName};
 
 /// The documents one document is used with.
@@ -29,6 +30,57 @@ impl Workspace {
     /// The document added at `path`, if there is one.
     pub fn get(&self, path: &DocumentPath) -> Option<&Document> {
         self.documents.iter().find(|document| document.path() == path)
+    }
+
+    /// Adds `document` at the path it holds itself, or leaves the workspace
+    /// as it was.
+    ///
+    /// The document is checked against the workspace before it is added:
+    /// the paths it names that are not in the workspace yet are named
+    /// together, so that a caller reads them and adds them before it tries
+    /// again. A path already in the workspace is refused: a path names one
+    /// document, and adding it twice is a mistake in the caller.
+    pub fn add(&mut self, document: Document) -> Result<(), DocumentError> {
+        if self.get(document.path()).is_some() {
+            return Err(DocumentError::DuplicatePath {
+                path: document.path().clone(),
+            });
+        }
+        document.check(self)?;
+        self.documents.push(document);
+        Ok(())
+    }
+
+    /// Puts `document` in place of the document at the path it holds itself,
+    /// or leaves the workspace as it was.
+    ///
+    /// The new document is checked first, against the workspace with the old
+    /// one taken out. Then every document that reaches `path` is checked
+    /// again, since it was checked against the old document.
+    pub fn update(&mut self, document: Document) -> Result<(), DocumentError> {
+        let path = document.path().clone();
+        if self.get(&path).is_none() {
+            return Err(DocumentError::NotFound { path });
+        }
+        let at = self
+            .documents
+            .iter()
+            .position(|held| held.path() == &path)
+            .expect("the document was found");
+        let old = std::mem::replace(&mut self.documents[at], document);
+        let check = (|| {
+            self.documents[at].check(self)?;
+            for reached in self.reaches(&path) {
+                self.get(&reached)
+                    .expect("a reaching document is in the workspace")
+                    .check(self)?;
+            }
+            Ok(())
+        })();
+        if check.is_err() {
+            self.documents[at] = old;
+        }
+        check
     }
 
     /// The item `name` names, in the document the name's own path points

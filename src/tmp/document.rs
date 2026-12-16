@@ -13,6 +13,16 @@ pub enum DocumentError {
         /// The paths that are not in the workspace, once each, in order.
         paths: Vec<DocumentPath>,
     },
+    /// A document was added at a path the workspace already holds.
+    DuplicatePath {
+        /// The path the workspace already holds a document at.
+        path: DocumentPath,
+    },
+    /// A document was replaced at a path the workspace holds no document at.
+    NotFound {
+        /// The path the workspace holds no document at.
+        path: DocumentPath,
+    },
     /// A reference names an item no document defines.
     UnresolvedReference {
         /// The item that makes the reference.
@@ -79,6 +89,12 @@ impl std::fmt::Display for DocumentError {
                     write!(f, "{separator}`{}`", path.as_str())?;
                 }
                 Ok(())
+            }
+            Self::DuplicatePath { path } => {
+                write!(f, "the workspace already holds `{}`", path.as_str())
+            }
+            Self::NotFound { path } => {
+                write!(f, "the workspace holds no document at `{}`", path.as_str())
             }
             Self::UnresolvedReference { item, reference } => {
                 write!(f, "`{item}` names {reference}, which no document has")
