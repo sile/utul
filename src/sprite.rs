@@ -63,6 +63,7 @@ impl SpriteItem {
 /// Every cell is painted: an ink cell with [`Colors::ink`] and a blank
 /// cell with [`Colors::blank`].
 impl SpriteItem {
+    /// Paints the sprite into a frame of its own size, using `colors`.
     pub fn to_frame(&self, colors: Colors) -> crate::Frame {
         let size = self.size();
         let mut frame = crate::Frame::new(size);

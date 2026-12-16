@@ -16,16 +16,6 @@ fn path(path: &str) -> utul::DocumentPath {
     utul::DocumentPath::new(path).expect("the path is relative")
 }
 
-fn item_name(at: &str, name: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), name).expect("the name has no `@`")
-}
-
-fn item(at: &str, text: &str) -> utul::Item {
-    let text = format!("[{HEADER},{text}]");
-    let document = utul::Document::parse(path(at), &text).expect("the item is valid");
-    document.items()[0].clone()
-}
-
 #[test]
 fn an_empty_workspace_holds_nothing() {
     let workspace = utul::Workspace::new();
@@ -337,24 +327,4 @@ fn a_replacement_no_document_reaches_is_taken() {
         ))
         .expect("nothing new is named");
     assert!(workspace.get(&path("wild.json")).is_some());
-}
-
-fn a_name_in_this_document_is_never_missing() {
-    let workspace = utul::Workspace::new();
-    let document = document(
-        "pets.json",
-        &format!(
-            r#"{},
-        {{"type":"alias","name":"cat2","item":"cat"}}"#,
-            sprite("cat")
-        ),
-    );
-
-    assert_eq!(
-        document
-            .external_paths()
-            .filter(|path| workspace.get(path).is_none())
-            .count(),
-        0
-    );
 }
