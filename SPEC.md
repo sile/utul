@@ -110,7 +110,7 @@ Rules:
   character is an error.
 - **All rows have the same length**: rows that differ in length are an error.
 - An empty grid (`"pixels": []`) is allowed; it is a sprite 0 wide and 0 tall.
-- There is no upper bound on the size.
+- A sprite may not be wider or taller than 1024 cells (see *Size limit*).
 - A sprite has no size of its own beyond its cells; its width and height come
   from the grid.
 - Whether a blank cell shows at all is not the sprite's business: the
@@ -161,7 +161,7 @@ Rules:
 - An element may be a picture longer than 1 tick (a `timeline`, or a
   composition built from one); `x` and `y` still apply, and the composition is
   then as long as the rule below says.
-- There is no upper bound on the size.
+- A composition may not be wider or taller than 1024 cells (see *Size limit*).
 - As with `sprite`, what a blank cell looks like comes from the palette,
   not from the item.
 
@@ -286,6 +286,26 @@ Rules:
   transformed, used as a tile of another tilemap, or put in a timeline.
 - Tiles may be longer than 1 tick (a `timeline`, or a picture built from
   one). The result is then as long as the rule below says.
+
+
+## Size limit
+
+No picture may be wider or taller than **1024** cells: `1024` is the most
+any picture may be across, and the most it may be down. A picture of `1024`
+by `1024` is allowed, and a picture of `1025` by 0 is not. The limit is on
+each side, not on the number of pixels.
+
+- It is the picture's size that is limited. A frame is exactly as big as
+the picture it was drawn from, so it is never over the limit either.
+- A `sprite`'s rows and cells, a `composition`'s `width` and `height`, and a
+  `clip`'s `width` and `height` are written in the document: one over the
+  limit is refused when the document is read.
+- A `tilemap`'s size is its cells times its cell size, which is not written
+  as one number. A tilemap over the limit is refused when the document is
+  checked.
+- A `transformation` takes the size of its picture, and a `clip` is refused
+  as it is read; a `timeline` and a `tint` take the size of the picture they
+  hold. So a picture that passes the limit passes through them too.
 
 
 ## Time
