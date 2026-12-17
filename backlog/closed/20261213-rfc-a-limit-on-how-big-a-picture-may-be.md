@@ -108,3 +108,13 @@ picture. `1024` is the most any picture may be, whatever draws it.
 None.
 
 ## Outcome
+
+Adopted. `Size` keeps its `width` and `height` private, with `Size::MAX = 1024`,
+`Size::new` and `width()`/`height()` to read them back. A size written in a
+document is refused while it is read, as a `JsonParseError`: the `width` and
+`height` of a `composition`, the `width` and `height` of a `clip`, and a
+`sprite`'s rows and cells. A size that follows from the pictures a document
+names is refused while the document is checked, as
+`DocumentError::SizeOverLimit { item, size }`: a `tilemap`'s cells times its cell
+size. The tests for the limit use a 32 by 32 tile and 32 or 33 cells rather
+than a 1024 by 1024 tilemap, so they stay quick.
