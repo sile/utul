@@ -230,6 +230,20 @@ impl Document {
         paths.into_iter()
     }
 
+    /// The paths of the documents this one names that `library` does not
+    /// hold, once each, in order.
+    ///
+    /// The same paths [`external_paths`](Self::external_paths) lists, minus
+    /// the ones `library` holds a document at. They are the paths a caller
+    /// reads next, before it tries to add this document again.
+    pub fn missing_external_paths<'a>(
+        &'a self,
+        library: &'a crate::Library,
+    ) -> impl Iterator<Item = &'a DocumentPath> + 'a {
+        self.external_paths()
+            .filter(move |path| library.get(path).is_none())
+    }
+
     /// The item a reference points at, with `alias`es followed.
     ///
     /// Every reference already carries the document it names: a name in
@@ -290,8 +304,7 @@ impl Document {
     /// does not are reported together, before anything is resolved.
     pub fn check(&self, library: &crate::Library) -> Result<(), DocumentError> {
         let missing = self
-            .external_paths()
-            .filter(|path| library.get(path).is_none())
+            .missing_external_paths(library)
             .cloned()
             .collect::<Vec<_>>();
         if !missing.is_empty() {
