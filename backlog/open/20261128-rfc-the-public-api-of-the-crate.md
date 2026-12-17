@@ -351,7 +351,7 @@ noticing, where a type hierarchy is a change to every match arm.
 - How is the set of documents handed to a painting? As documents, not text,
   and as a value of the crate's own rather than a collection of the
   caller's: `Library`, in
-  [20261209-rfc-the-set-of-documents](20261209-rfc-the-set-of-documents.md).
+  [20261209-rfc-the-set-of-documents](../closed/20261209-rfc-the-set-of-documents.md).
 - Does `Document` own its text? No: the text is only needed at parse time,
   and keeping it would make a document a copy of the file rather than a table
   of items.

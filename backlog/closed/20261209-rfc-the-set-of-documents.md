@@ -301,3 +301,21 @@ taken out of the library.
   against, and nothing is added, so no document changes hands.
 
 ## Outcome
+
+Implemented as this RFC first drew it: a `Library` of the crate's own,
+filled one document at a time and checked as each is taken, holding the
+promise that every name its documents use is defined, every path they name
+is in it, and no document in it reaches itself. `Document::check` and
+`Document::missing_external_paths` are methods of the document, and the
+missing paths are worked out by the same filter `add` uses, so the two
+cannot disagree.
+
+What the implementation changed, and what came after this RFC:
+
+- A document knows its own path, so `add` takes a document with no path
+  beside it, and `Library::get_item` takes an `ItemName` alone.
+- `update`, `add_item`, `update_item` and `remove_item` were added by the
+two RFCs this one links to, so a library no longer only grows.
+- The failures `add` and `update` give back are `DocumentError::Missing`,
+  `DuplicatePath` and `NotFound`.
+- The type was renamed from `Workspace` to `Library`.
