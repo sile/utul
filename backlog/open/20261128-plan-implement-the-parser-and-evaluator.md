@@ -81,8 +81,9 @@ whether `start` is allowed on a picture in a timeline.
 to be accepted, then give the crate the frame type it decides and write the
 tests that go with it.
 - [ ] Draw a `sprite` into a frame: the ink/blank cell, the palette painting
-order, and the colours of a palette that is not given. Waits on how a tint
-is recognised (note 9).
+order, and the colours of a palette that is not given. `Sprite::to_frame`
+does the cell and the colours it is handed; the palette order and a tint wait
+on how a tint is recognised (note 9).
 - [ ] Draw over space: a composition's positions, the negative ones, clipping
 to the canvas, and a nested composition's own clipping; a tilemap's cells and
 its cell size.
@@ -153,9 +154,14 @@ to the tool.
    `ItemRef`, and a `name@path` written in one document and the same item
    named from another are written differently while being the same item. So
    whether a rule matches a sprite cannot be answered by comparing the
-   written reference, and the plan's step 9 waits on a proposal that settles
-   how a tint is recognised: by the name alone, by the reference as written,
-   or by a position the library has resolved. Nothing is drawn before
-   that is decided.
+   written reference, and the tint part of the drawing waits on a proposal
+   that settles how a tint is recognised: by the name alone, by the reference
+   as written, or by a position the library has resolved
+   ([20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)).
+   Drawing a `sprite` into a frame is not one of those parts: a sprite is
+   drawn with the two colors it is handed
+   ([20261212-rfc-what-a-sprite-is-drawn-with](../closed/20261212-rfc-what-a-sprite-is-drawn-with.md)),
+   so `Sprite::to_frame` stands whether or not the tint is decided. What
+   waits is which colors are passed in.
 
 ## Outcome

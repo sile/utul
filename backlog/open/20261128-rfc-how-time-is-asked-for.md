@@ -73,7 +73,7 @@ Nothing more is settled here about the call that draws. Its name, its
 arguments and whether it hands back a frame or draws into one are for
 [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
 to settle, together with
-[20261212-rfc-what-a-sprite-is-drawn-with](20261212-rfc-what-a-sprite-is-drawn-with.md);
+[20261212-rfc-what-a-sprite-is-drawn-with](../closed/20261212-rfc-what-a-sprite-is-drawn-with.md);
 this RFC settles only that the turn is among those arguments and that a
 still picture takes the same call as a moving one, a still picture being one
 of length one. The frame carries only its pixels, and no moment, because the
