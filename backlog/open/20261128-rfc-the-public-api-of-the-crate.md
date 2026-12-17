@@ -48,16 +48,19 @@ first thing the tool has to do is argue with it.
   reads a file, and it has no trait a caller implements to let it: what a
   path means, and which document answers to one, is decided before the crate
   is called. A `Document` is told about them after it is parsed, not while it
-  is: parsing never waits for a second file.
-- **A painting** is what a caller asks a library for: a document's path,
-  one of its renderings, the turn to draw, and the frame that comes back.
+  is: parsing never waits for a second file. (It takes its own path, which
+  is not a second file: a document knows its own path, as
+  [20261214-rfc-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md)
+  settles.)
+- **A painting** is what a caller asks a library for: one of its renderings
+  by name, the turn to draw, and the frame that comes back.
   Everything that has to be added up for it is worked out while painting, and
   nothing is kept between two paintings. Two paintings of one document do the
   same arithmetic twice, on purpose: a picture is a few hundred pixels and the
   work is over in less than a frame, so nothing is cached before a measurement
   says a cache is needed.
 - **A painting is of one turn.** This RFC settles the shape of one frame:
-  the document, the rendering, the turn, and the pixels. Which turn to show
+  the rendering, the turn, and the pixels. Which turn to show
   is given by the caller, and how a turn is worked out in seconds is
   [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md)'s,
   as is whether the language should say a rendering is still or moving. A
@@ -87,16 +90,11 @@ A caller finds a rendering in a library and asks the library to render
 it:
 
 ```rust
-pub fn get_rendering(
-    &self,
-    path: &DocumentPath,
-    name: &ItemName,
-) -> Option<&Rendering>;
+pub fn get_rendering(&self, name: &ItemName) -> Option<&Rendering>;
 
 pub fn render(
     &self,
-    path: &DocumentPath,
-    rendering: &Rendering,
+    rendering: &ItemName,
     tick: Ticks,
 ) -> Result<Frame, DocumentError>;
 ```
@@ -104,32 +102,83 @@ pub fn render(
 `get_rendering` is the only way a `Rendering` is had, and it is had by
 borrowing it out of the library, not as a copy: a rendering is an item of
 a document, and the thing an editor changes is the same one the crate
-paints from. It gives back `None` when the path or the name is not there,
-as `get` does for a document.
+paints from. It gives back `None` when the name is not there, as `get`
+does for a document.
 
-`render` takes the rendering as a value rather than a name because the
-caller has already looked it up, and a name would only be looked up a second
-time. It takes the document's path beside it because a `Rendering` names
-its `item` and palettes with references that are read from the document
-that writes them, and neither a `Rendering` nor a `Document` knows its own
-path -- see *A `Document` that knows its own path*. That question is taken
-up again by
-[20261214-rfc-a-path-a-reference-is-read-against](../closed/20261214-rfc-a-path-a-reference-is-read-against.md)
-and the work it led to.
+The rendering is named by `ItemName`, because a name carries the document it
+is written in: the document is the name's own path, so no path is passed
+beside it. This is what
+[20261214-rfc-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md)
+settled; a document knows its own path, which overturns the *A `Document`
+that knows its own path* rejection in *Alternatives* of this RFC.
+
+`render` takes the rendering's `ItemName` rather than the `&Rendering`
+value. The value `get_rendering` hands out is there for an editor to read;
+the painting is of a rendering of the library, and the name it is found by
+is the `ItemName` that carries its document, so `render` looks it up in the
+library. A caller that holds a `&Rendering` from `get_rendering` renders it
+by the name it asked with.
 
 It takes the tick because the crate holds no clock: which turn to draw is
 the caller's to say. See
 [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md)
 for why, and for why a still picture takes the same call.
 
-It gives back `Result`, not `Frame`, because the references it is handed
-may not be found: the `path` is given beside the `Rendering` exactly so that
-the document's own scope is known, and a `Rendering` that came from
-somewhere else may name a palette, an `item` or another document that the
-document at `path` does not have. What `render` checks is that much and no
-more: the whole is already held together by the library, which only takes
-documents that were checked against it, so `render` never re-runs the check
-of the whole. Every failure is a `DocumentError`.
+It gives back `Result`, not `Frame`, because the name may not name a
+rendering in the library. What `render` checks is that much and no more: the
+whole is already held together by the library, which only takes documents
+that were checked against it, so `render` never re-runs the check of the
+whole. Every failure is a `DocumentError`.
+
+### A resolved reference
+
+[20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
+settles that two written names are the same item when they resolve to the
+same item, with every `alias` followed first, and that the library is the
+one place a written reference becomes a resolved one. The type that
+carries the answer is here:
+
+```rust
+/// The item a written reference resolves to: the document and the name it
+/// is written under, after every alias is followed.
+pub struct ResolvedRef(ItemName);
+
+impl ResolvedRef {
+    /// The item this resolves to: its document and its name.
+    pub fn name(&self) -> &ItemName;
+}
+```
+
+It is a newtype over `ItemName`, like `ItemRef` is the written form: the
+resolved name is an ordinary `ItemName` after aliases are followed, and
+comparing two `ResolvedRef`s compares their `ItemName`s. `ResolvedRef` is
+made only by the library:
+
+```rust
+impl Library {
+    /// The item `reference` resolves to, with every `alias` followed, or
+    /// `None` when a name along the way is not in the library.
+    pub fn resolve(&self, reference: &ItemRef) -> Option<ResolvedRef>;
+}
+```
+
+A reference's written form is `ItemRef`, and its resolved form is
+`ResolvedRef`; the library is the only thing that turns one into the other,
+and everything that compares references compares `ResolvedRef`s.
+
+### What a library resolves
+
+[20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
+settles that the library is the one place a written reference becomes the
+item it names. `Library::resolve(&self, reference: &ItemRef) ->
+Option<ResolvedRef>` looks the reference up in the document its own path
+names and follows every `alias` to its end, every time it is asked; no index
+is kept, because a picture is a few hundred pixels and resolving a reference
+is a handful of lookups, so caching waits until a measurement says it is
+needed. Everything that compares references -- a tint against the tints a
+sprite is inside, a rendering's `palettes` against the palettes it names, a
+placement against what it places -- resolves both sides through the library
+and compares the `ResolvedRef`s.
 
 There is no part for a version, an item type or a palette: those are inside a
 `Document`, reached through it, and are not handed to a caller on their own
@@ -139,24 +188,26 @@ until a caller needs them.
 
 A document is used in three stages, and each hands the next what it needs:
 
-1. **Text to `Document`.** The text of one file is read and checked for
-   everything one file can show, and for nothing that needs a second file:
-   the header, the JSON, the members of every item, unknown keys, the one
-   namespace and duplicate names, and the shape of `name@path`. Nothing else
-   is asked for:
-   parsing takes the text and no other argument, so a document with `@path`
-   parses the same way whether the other file exists or not.
+1. **Text to `Document`.** The text of one file, with the path the document
+   is written at, is read and checked for everything one file can show, and
+   for nothing that needs a second file: the header, the JSON, the members
+   of every item, unknown keys, the one namespace and duplicate names, and
+   the shape of `name@path`. Nothing else is asked for:
+   parsing takes the text and that one path and nothing else (a reference's
+   path is joined against the document's own path as it is read), so a
+   document with `@path` parses the same way whether the other file exists or
+   not.
 2. **`Document` to what it needs.** The document says which documents it
    depends on, as paths, and nothing more: it does not read them and does not
    require them to have been read. This is what a caller collects before it
    reads anything else, and it is also what an editor asks while a person
    types.
-3. **A rendering to pixels.** The library, the document's path, one of its
-   renderings and a turn are given together, and a frame comes back. What an
-   earlier step would have kept is worked out here and thrown away: every
-   reference checked, every size added up. The crate does not choose `main`:
-   the caller asks for a rendering by name through `get_rendering`, and
-   `render` takes what it asked for. The same rendering at the same turn
+3. **A rendering to pixels.** The library, one of its renderings by name and
+   a turn are given together, and a frame comes back. What an earlier step
+   would have kept is worked out here and thrown away: every reference
+   checked, every size added up. The crate does not choose `main`:
+   the caller asks for its rendering by name through `get_rendering`, and
+   `render` takes the name it asked by. The same rendering at the same turn
    gives the same pixels every time, and a frame may be asked for any number
    of times.
 
@@ -174,10 +225,9 @@ possible with the others missing, which is the case an editor lives in.
 Asking for a frame does not run the check of the whole again: a library
 only takes documents that were checked against it, so what it holds is
 already held together, and `render` checks only what its own arguments add
--- that the document at `path` has the rendering it was handed, and that the
-references named by it resolve there. What is repeated is arithmetic over a
-few hundred pixels, and a measurement, not a guess, is what would change
-this.
+-- that the name names a rendering in the library. What is repeated is
+arithmetic over a few hundred pixels, and a measurement, not a guess, is
+what would change this.
 
 An editor is why the first stage stands alone: while a person types, the file
 being edited is checked without reading the others, and only a frame asks for
@@ -192,13 +242,17 @@ the error messages read.
 - The crate defines no trait for a caller to implement. What a document
   depends on is handed in as documents, which is what a caller has anyway
   once it has read them.
-- A path is kept exactly as it was written. The crate does not read it as a
-  path of the filesystem; it is a key that the caller and the crate agree
-  on, so a caller may map it to a name of its own.
-- What is outside one document goes by **external** everywhere: an item in
-  another document is `ItemRef::External`, and the paths a document names
-  are its `external_paths`. One word for one idea, so a reader does not have
-  to work out that "external" and "remote" are the same thing.
+- A path is the caller's key and is kept as the crate normalised it: a
+  reference's path is joined against the document that wrote it when the
+  document is parsed (the path RFC,
+  [20261214-rfc-a-path-a-reference-is-read-against](../closed/20261214-rfc-a-path-a-reference-is-read-against.md)).
+  The crate does not read it as a path of the filesystem, so a caller may
+  map it to a name of its own.
+- What is outside one document goes by **external** everywhere: the paths
+  a document names are its `external_paths`, and the references that carry a
+  path are the ones that point outside. One word for one idea, so a reader
+  does not have to work out that "external" and "remote" are the same
+  thing.
 - Parsing does not depend on any other file, so a caller reads documents in
   whatever order it likes, and each one is checked on its own before anything
   is painted. A library then takes them bottom-up, and the check it applies
@@ -281,14 +335,16 @@ file path. Rejected in Motivation: it decides what a path means for every
 caller, and a document may not be in a file at all.
 
 **A `Document` that knows its own path**, holding the path it was read from
-beside its items. Rejected: a document's text and the path it sits at change
-for different reasons -- the same text is written at one path and edited
-before it is saved at another -- so a document that holds both cannot be the
-one value an editor hands around while a person types. The path belongs to
-the edge between two documents, which is what a reference already says, and
-whoever reads the files is the one that knows it: a caller that wants the
-path on each document says so with a type of its own, `(path, document)` or a
-map from path to document.
+beside its items. Rejected here: a document's text and the path it sits at
+change for different reasons -- the same text is written at one path and
+edited before it is saved at another -- so a document that holds both cannot
+be the one value an editor hands around while a person types. **This
+rejection was overturned later:**
+[20261214-rfc-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md)
+made a document hold its own path, because a name that carries its document
+has to be joined against that path when the document is parsed, and the path
+is also the key the library holds the document under. So `Document::parse`
+takes the path with the text, and every document has one.
 
 **A checked document as a type of its own**, `check` returning a value that
 is the only thing a painting takes, so that a caller cannot paint what was
@@ -320,9 +376,9 @@ noticing, where a type hierarchy is a change to every match arm.
   holds. What it keeps is that each document holds, not the sizes and lengths
   worked out from them, which a `render` redoes every time. Caching those is
   what a measurement would ask for, and no measurement has been taken yet.
-- Does parsing take the documents it depends on? No: it takes only the text.
-  A second argument would make parsing wait for other files, and an editor
-  mid-typing would have nothing to show.
+- Does parsing take the documents it depends on? No: it takes only the text
+  and the document's own path. A document argument would make parsing wait
+  for other files, and an editor mid-typing would have nothing to show.
 - Is the check of the whole a stage between parsing and painting, or a call
   of its own? A call of its own, and the condition under which a library
   takes a document. Keeping it apart from parsing lets a caller ask for the
@@ -333,17 +389,18 @@ noticing, where a type hierarchy is a change to every match arm.
   the whole, yes, but not on the caller having called it: a library only
   takes documents that were checked against it, so the check is already
   behind every document a frame is painted from. `render` adds no check of
-  the whole of its own; it checks only the references its own arguments
-  bring, which may be missing from the document at `path` if the `Rendering`
-  came from elsewhere. So no failure is reachable by forgetting a step --
-  the step cannot be forgotten, because the library makes it a condition of
-  taking a document.
+  the whole of its own; it only asks that the name names a rendering in the
+  library. So no failure is reachable by forgetting a step -- the step cannot
+  be forgotten, because the library makes it a condition of taking a
+  document.
 - What does the check of the whole take, and does it need a path for the
-  document it checks? A document and the library it is put beside, and no
-  path: an editor checks the file a person is typing, which has no path yet
-  and is not added anywhere. A library is a value that keeps a promise
-  about what it holds, and checking is a question about a document, so a
-  library does not check documents of its own.
+  document it checks? A document and the library it is put beside. No path
+  is passed beside the document: the document's own path is the key the
+  library holds it under and the path its names are joined to, so a second
+  path argument could disagree with it. A library is a value that keeps a
+  promise about what it holds, and checking is a question about a document,
+  so `Document::check` is a call of the document against a library the
+  document is not (yet) in.
 - Does parsing find a cycle among the names of one document? No: a document
   this one refers to by path may be part of the same cycle, and parsing has
   not been handed it. Every cycle is found by the check of the whole, which
@@ -355,24 +412,24 @@ noticing, where a type hierarchy is a change to every match arm.
 - Does `Document` own its text? No: the text is only needed at parse time,
   and keeping it would make a document a copy of the file rather than a table
   of items.
-- Does `Document` know the path it was read from? No: parsing takes the text
-  and nothing else, and a path is a name the caller and the crate agree on,
-  not something the items of a document hold. A reference already says the
-  path it reaches through, from the document that writes it, so no other
-  place is needed for it. A caller that wants a path kept beside a document
-  keeps the two together itself, which also lets an editor check a document
-  that has no path yet.
+- Does `Document` know the path it was read from? Yes, since
+  [20261214-rfc-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md):
+  parsing takes the path with the text and the document keeps it, because
+  every name it holds is joined to that path and the join has to happen
+  somewhere. An editor that has no path for a document yet still needs one to
+  parse it; a document's path is its key in the library, so the two cannot
+  disagree.
 - Is a rendering looked up by name, or held as a value? Looked up by name
-  through `get_rendering`, which hands out a `&Rendering`, and then held as
-  the value it is and passed to `render`. A document may hold any number of
-  them, so a caller names the one it wants; `render` takes the value rather
-  than the name so the lookup is done once.
+  through `get_rendering`, which hands out a `&Rendering` for an editor to
+  read. A painting is of a rendering of the library and is asked for by the
+  same name: `render` takes the rendering's `ItemName`, which carries its
+  document, and looks it up itself.
 - Why does `render` hand back the frame rather than draw into one the caller
   made? Because a frame is what the caller wants and what a screen shows;
   drawing into a buffer the caller made is argued for in
   [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md).
   What is settled here is only that the call is named `render`, takes the
-  rendering and the turn, and fails with `DocumentError`.
+  rendering's name and the turn, and fails with `DocumentError`.
 - May one document be painted twice? Yes, and the second painting does the
   same arithmetic again. Nothing read is read again: a document holds what it
   was given.
