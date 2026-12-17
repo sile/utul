@@ -49,6 +49,10 @@ by name, and nothing about how it was made.
 not have, and a reader has to be told it, every time. The type is small and
 new, so the cost of the word is paid now or paid in every reading after.
 
+**`Store` or `Registry`.** Turned down: both say how the type is used (put,
+look up) and nothing about what is held. A reader of `utul::Store` has to be
+told it holds documents.
+
 **`Documents`.** It says exactly what the type holds, and is the answer a
 reader gives first. It reads badly in the place the type appears most:
 `check(&self, documents: &Documents)`, and `missing_external_paths`, which
@@ -64,5 +68,18 @@ items, and `Collection` says nothing about what is collected.
 ## Open questions
 
 None.
+
+## Decisions
+
+- The rename is kept: the type is called `Library`.
+- The question of `Workspace` against `Library` was weighed again, since the
+type has `add`, `update`, `remove_item`, `add_item` and `update_item` and so
+is a place to work in, not only a place to read from. The deciding use is the
+one that reads: a caller more often refers to documents by name than edits
+them one item at a time.
+- The word `Workspace` is left free for a later type that holds documents
+  not yet checked, such as a document an editor is halfway through typing,
+  beside the error it failed with. That need may or may not arrive; if it
+  does, `Workspace` is the name it takes.
 
 ## Outcome
