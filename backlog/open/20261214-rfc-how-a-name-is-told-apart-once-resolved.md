@@ -98,6 +98,13 @@ what the library resolved:
 - A resolved reference is a document path and an item name. The type is the
   API proposal's to name -- `ResolvedRef`, `ItemId` or whatever it settles --
   and this RFC settles only what is compared, not what it is called.
+- The library resolves a written reference by looking it up when it is
+  asked, and follows the alias chain then. It keeps no index from a name to
+  its target: a picture is a few hundred pixels and a walk to resolve a
+  reference is a handful of lookups, so the cache waits until a measurement
+  says it is needed -- the same way the plan leaves the rest of the
+  optimisation until it is needed. The library is still the one place that
+  resolves, and everything else compares what it returns.
 - An alias chain is followed to its end, following short chains of `alias`
   items in the same namespace and across documents. A chain that cycles is
   already refused when a document enters the library, so following it here
@@ -152,20 +159,17 @@ path, and `Document::parse` takes text alone. It would also make a parsed
 document differ from the same text parsed elsewhere, which the round trip
 in the plan forbids.
 
+**An index from a name to its resolved target, kept as documents change.**
+Turned down for now: it is more to keep right (add, update, remove all have
+to keep it in step) and it is not yet needed, since resolving on every
+comparison is a handful of lookups. It can be added later without changing
+anything this RFC says, since the comparison is the same either way.
+
 ## Open questions
 
-- Where does the resolved reference live? The library holds the documents
-  and their paths, so it is the only thing that can make one. The two shapes
-  are: the library resolves a written reference when it is asked, walking
-  the documents and any alias chain each time, or it keeps an index from a
-  written reference -- or from `(path, name)` -- to its resolved target, and
-  keeps it in step as documents are added, updated and removed. Following
-aliases on every comparison is a walk on every comparison; an index is more
-  to keep right but is built once. Which one is decided when `render` and
-  `Library` are written, and either answers this RFC.
 - Does the same rule apply to `rendering.palettes` and to every other
   reference? Yes: the specification says a reference is resolved the same way
   wherever it is written, and this RFC only makes every comparison agree with
-  that.
+  that. This is settled, and nothing is left open here.
 
 ## Outcome
