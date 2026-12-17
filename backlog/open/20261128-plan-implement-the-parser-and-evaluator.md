@@ -80,10 +80,12 @@ whether `start` is allowed on a picture in a timeline.
   [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)
 to be accepted, then give the crate the frame type it decides and write the
 tests that go with it.
-- [ ] Draw a `sprite` into a frame: the ink/blank cell, the palette painting
-order, and the colours of a palette that is not given. `Sprite::to_frame`
-does the cell and the colours it is handed; the palette order and a tint wait
-on how a tint is recognised (note 9).
+- [x] Draw a `sprite` into a frame: the ink/blank cell, and the colours a
+palette that is not given starts from. `Sprite::to_frame` takes the two
+colours it is handed, and `Colors::default()` is the black ink and clear
+blank a painting starts from, as `SPEC.md` says in *Palette*. The palette
+painting order and a tint are not this step: they wait on how a tint is
+recognised (note 9), and are what the next step draws.
 - [ ] Draw over space: a composition's positions, the negative ones, clipping
 to the canvas, and a nested composition's own clipping; a tilemap's cells and
 its cell size.
