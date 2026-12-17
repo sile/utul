@@ -88,14 +88,23 @@ that says where.
 a screen is, and a picture drawn on a big screen and a small one is the same
 picture. `1024` is the most any picture may be, whatever draws it.
 
+## Decisions
+
+- The number is `1024`: `1024` is the most a picture may be across or down.
+  A picture of `1024` by `1024` is allowed and one of `1025` by 0 is not.
+- The limit is about the picture's size, not about a frame's: a picture is
+  what the language describes, and a frame is exactly as big as the picture
+  it was drawn from.
+- A size the document writes down is refused while it is read, as a
+  `JsonParseError`: the `width` and `height` of a `composition`, the
+  `width` and `height` of a `clip`, and a `sprite`'s rows and cells. A size
+  that follows from the pictures a document names is refused while the
+  document is checked, as a `DocumentError`: a `tilemap`'s cells times its
+  cell size. The name of that `DocumentError` variant is the
+  implementation's to choose.
+
 ## Open questions
 
-- Is `1024` the number? It is a power of two and far beyond what a pixel art
-  sprite needs, and it leaves a picture of a million pixels, which a frame
-  holds without trouble. A smaller number is also possible; nothing in the
-  design changes if it is.
-- Is the limit about the picture's size, or about a frame's? A picture is
-  what the language describes, so the limit is the picture's, and a frame is
-  exactly as big as the picture it was drawn from.
+None.
 
 ## Outcome
