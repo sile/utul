@@ -64,8 +64,8 @@ written, tested and read on its own:
   finds is of a kind the reference allows (a picture for a placement, a
   `tint` for `palette.colors[].tint`, a `palette` for `rendering.palettes`),
   an `alias` chain ends without a cycle, and a document does not reach
-  itself. `check` is `Document::check(&self, workspace: &Workspace) ->
-  Result<(), DocumentError>`, and `Workspace::add` runs it too.
+  itself. `check` is `Document::check(&self, library: &Library) ->
+  Result<(), DocumentError>`, and `Library::add` runs it too.
   - [x] Sizes: a `tilemap`'s tiles all have one size, a `timeline`'s
   pictures all have one size, and a `clip`'s rectangle is taken as written.
   - [x] Lengths: a `timeline`'s `start` is within the picture it starts in,
@@ -155,7 +155,7 @@ to the tool.
    whether a rule matches a sprite cannot be answered by comparing the
    written reference, and the plan's step 9 waits on a proposal that settles
    how a tint is recognised: by the name alone, by the reference as written,
-   or by a position the workspace has resolved. Nothing is drawn before
+   or by a position the library has resolved. Nothing is drawn before
    that is decided.
 
 ## Outcome

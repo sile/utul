@@ -11,21 +11,21 @@ use crate::ItemName;
 /// The documents one document is used with.
 ///
 /// A document is added after the documents it names, and every path it names
-/// is in the workspace when it is added.
+/// is in the library when it is added.
 ///
-/// A document holds its own path, so the workspace keeps no path beside it:
+/// A document holds its own path, so the library keeps no path beside it:
 /// a document is found by the path it holds itself.
 ///
-/// An item of the workspace is asked for by [`ItemName`] alone: a name
+/// An item of the library is asked for by [`ItemName`] alone: a name
 /// carries the document it is written in, so a question about an item says
 /// which document to look in by the name itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Workspace {
+pub struct Library {
     documents: Vec<Document>,
 }
 
-impl Workspace {
-    /// Makes an empty workspace.
+impl Library {
+    /// Makes an empty library.
     pub fn new() -> Self {
         Self::default()
     }
@@ -35,13 +35,13 @@ impl Workspace {
         self.documents.iter().find(|document| document.path() == path)
     }
 
-    /// Adds `document` at the path it holds itself, or leaves the workspace
+    /// Adds `document` at the path it holds itself, or leaves the library
     /// as it was.
     ///
-    /// The document is checked against the workspace before it is added:
-    /// the paths it names that are not in the workspace yet are named
+    /// The document is checked against the library before it is added:
+    /// the paths it names that are not in the library yet are named
     /// together, so that a caller reads them and adds them before it tries
-    /// again. A path already in the workspace is refused: a path names one
+    /// again. A path already in the library is refused: a path names one
     /// document, and adding it twice is a mistake in the caller.
     pub fn add(&mut self, document: Document) -> Result<(), DocumentError> {
         if self.get(document.path()).is_some() {
@@ -61,9 +61,9 @@ impl Workspace {
     }
 
     /// Puts `document` in place of the document at the path it holds itself,
-    /// or leaves the workspace as it was.
+    /// or leaves the library as it was.
     ///
-    /// The new document is checked first, against the workspace with the old
+    /// The new document is checked first, against the library with the old
     /// one taken out. Then every document that reaches `path` is checked
     /// again, since it was checked against the old document.
     pub fn update(&mut self, document: Document) -> Result<(), DocumentError> {
@@ -81,7 +81,7 @@ impl Workspace {
             self.documents[at].check(self)?;
             for reached in self.reaches(&path) {
                 self.get(&reached)
-                    .expect("a reaching document is in the workspace")
+                    .expect("a reaching document is in the library")
                     .check(self)?;
             }
             Ok(())
@@ -105,13 +105,13 @@ impl Workspace {
     /// The size of the picture `name` names and how long one turn of it
     /// takes, or `None` if there is no such picture.
     ///
-    /// There is no picture when the workspace holds no document at the
+    /// There is no picture when the library holds no document at the
     /// path `name` carries, when the document has no item under the name,
     /// and when the item is a `palette` or a `rendering`, which are not
     /// pictures.
     ///
     /// Every item named along the way must be there: call this on a
-    /// workspace that holds the documents they are in.
+    /// library that holds the documents they are in.
     pub fn get_picture_info(&self, name: &ItemName) -> Option<crate::PictureInfo> {
         let item = self.get_item(name)?;
         Document::measure_item(item, self).ok().flatten()

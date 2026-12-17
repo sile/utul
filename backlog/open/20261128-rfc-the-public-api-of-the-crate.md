@@ -49,7 +49,7 @@ first thing the tool has to do is argue with it.
   path means, and which document answers to one, is decided before the crate
   is called. A `Document` is told about them after it is parsed, not while it
   is: parsing never waits for a second file.
-- **A painting** is what a caller asks a workspace for: a document's path,
+- **A painting** is what a caller asks a library for: a document's path,
   one of its renderings, the turn to draw, and the frame that comes back.
   Everything that has to be added up for it is worked out while painting, and
   nothing is kept between two paintings. Two paintings of one document do the
@@ -83,7 +83,7 @@ first thing the tool has to do is argue with it.
 
 ### The two calls
 
-A caller finds a rendering in a workspace and asks the workspace to render
+A caller finds a rendering in a library and asks the library to render
 it:
 
 ```rust
@@ -102,7 +102,7 @@ pub fn render(
 ```
 
 `get_rendering` is the only way a `Rendering` is had, and it is had by
-borrowing it out of the workspace, not as a copy: a rendering is an item of
+borrowing it out of the library, not as a copy: a rendering is an item of
 a document, and the thing an editor changes is the same one the crate
 paints from. It gives back `None` when the path or the name is not there,
 as `get` does for a document.
@@ -127,7 +127,7 @@ may not be found: the `path` is given beside the `Rendering` exactly so that
 the document's own scope is known, and a `Rendering` that came from
 somewhere else may name a palette, an `item` or another document that the
 document at `path` does not have. What `render` checks is that much and no
-more: the whole is already held together by the workspace, which only takes
+more: the whole is already held together by the library, which only takes
 documents that were checked against it, so `render` never re-runs the check
 of the whole. Every failure is a `DocumentError`.
 
@@ -151,7 +151,7 @@ A document is used in three stages, and each hands the next what it needs:
    require them to have been read. This is what a caller collects before it
    reads anything else, and it is also what an editor asks while a person
    types.
-3. **A rendering to pixels.** The workspace, the document's path, one of its
+3. **A rendering to pixels.** The library, the document's path, one of its
    renderings and a turn are given together, and a frame comes back. What an
    earlier step would have kept is worked out here and thrown away: every
    reference checked, every size added up. The crate does not choose `main`:
@@ -164,14 +164,14 @@ A fourth thing stands beside the three, and not between them: **a check of
 the whole** -- a `Document` and the documents it depends on, put together and
 asked whether every name is defined, whether every pair of documents is free
 of a cycle, and whether every size and length agrees. It takes a document and
-the workspace it is put beside, and gives back nothing but whether it holds.
-It is what a workspace applies as it takes a document -- `add`, `update`,
+the library it is put beside, and gives back nothing but whether it holds.
+It is what a library applies as it takes a document -- `add`, `update`,
 `add_item` and the rest -- so that what it holds is always held together, and
 it is what a tool asks when a person saves. It is a call of its own rather
 than a stage the growing steps must go through: parsing a document stays
 possible with the others missing, which is the case an editor lives in.
 
-Asking for a frame does not run the check of the whole again: a workspace
+Asking for a frame does not run the check of the whole again: a library
 only takes documents that were checked against it, so what it holds is
 already held together, and `render` checks only what its own arguments add
 -- that the document at `path` has the rendering it was handed, and that the
@@ -201,7 +201,7 @@ the error messages read.
   to work out that "external" and "remote" are the same thing.
 - Parsing does not depend on any other file, so a caller reads documents in
   whatever order it likes, and each one is checked on its own before anything
-  is painted. A workspace then takes them bottom-up, and the check it applies
+  is painted. A library then takes them bottom-up, and the check it applies
   as it takes each one is what holds the set together.
 - **A cycle through files is an error**, checked with the documents in hand:
   a document that, directly or through others, needs itself is rejected.
@@ -210,7 +210,7 @@ the error messages read.
   Parsing does not look for one, because a cycle may pass through a document
   that parsing has not been handed.
 - A document that names a file that was not handed in is an error of the
-  check of the whole, so it is reported when the workspace takes a document
+  check of the whole, so it is reported when the library takes a document
   that names it, and the error names the document it expected.
 - A frame is as big as the drawing, and no bigger: there is no frame to
   clip into, so nothing is cut off and nothing is left over.
@@ -253,7 +253,7 @@ typed and painted at many times, which one call cannot express.
 from many times. Rejected for now: it is a part, a lifetime, and a rule about
 when it may be made, in exchange for arithmetic that a picture of a few
 hundred pixels does not make worth the space. A measurement can ask for it
-later; the shape of a painting does not forbid one. What a workspace keeps is
+later; the shape of a painting does not forbid one. What a library keeps is
 not this: it keeps documents that were each checked as they were taken, and
 the arithmetic of a picture's shape is still redone on every `render`.
 
@@ -293,9 +293,9 @@ map from path to document.
 **A checked document as a type of its own**, `check` returning a value that
 is the only thing a painting takes, so that a caller cannot paint what was
 never checked. Rejected: what holds a promise about being checked is the
-workspace, which takes no document it could not check, so a checked type
+library, which takes no document it could not check, so a checked type
 would add a second promise over the same documents. Every painting is
-painted from a workspace, so every painting is painted from documents that
+painted from a library, so every painting is painted from documents that
 held when they were taken.
 
 **Telling errors apart at the type level**, a type per item, or a generic
@@ -316,7 +316,7 @@ noticing, where a type hierarchy is a change to every match arm.
   editor checks one file while it is typed; the second stage is alone
   because it is what a caller reads before it reads anything else.
 - Is there a checked form of a document, kept between paintings? The
-  workspace is one: it takes no document it could not check against what it
+  library is one: it takes no document it could not check against what it
   holds. What it keeps is that each document holds, not the sizes and lengths
   worked out from them, which a `render` redoes every time. Caching those is
   what a measurement would ask for, and no measurement has been taken yet.
@@ -324,33 +324,33 @@ noticing, where a type hierarchy is a change to every match arm.
   A second argument would make parsing wait for other files, and an editor
   mid-typing would have nothing to show.
 - Is the check of the whole a stage between parsing and painting, or a call
-  of its own? A call of its own, and the condition under which a workspace
+  of its own? A call of its own, and the condition under which a library
   takes a document. Keeping it apart from parsing lets a caller ask for the
   check when a person saves, without asking for a frame, and keeping it out
   of `render` keeps a painting from doing the whole arithmetic again on every
   turn.
 - Does a frame lean on the check having been called first? On the check of
-  the whole, yes, but not on the caller having called it: a workspace only
+  the whole, yes, but not on the caller having called it: a library only
   takes documents that were checked against it, so the check is already
   behind every document a frame is painted from. `render` adds no check of
   the whole of its own; it checks only the references its own arguments
   bring, which may be missing from the document at `path` if the `Rendering`
   came from elsewhere. So no failure is reachable by forgetting a step --
-  the step cannot be forgotten, because the workspace makes it a condition of
+  the step cannot be forgotten, because the library makes it a condition of
   taking a document.
 - What does the check of the whole take, and does it need a path for the
-  document it checks? A document and the workspace it is put beside, and no
+  document it checks? A document and the library it is put beside, and no
   path: an editor checks the file a person is typing, which has no path yet
-  and is not added anywhere. A workspace is a value that keeps a promise
+  and is not added anywhere. A library is a value that keeps a promise
   about what it holds, and checking is a question about a document, so a
-  workspace does not check documents of its own.
+  library does not check documents of its own.
 - Does parsing find a cycle among the names of one document? No: a document
   this one refers to by path may be part of the same cycle, and parsing has
   not been handed it. Every cycle is found by the check of the whole, which
   is the first place with the documents to look at.
 - How is the set of documents handed to a painting? As documents, not text,
   and as a value of the crate's own rather than a collection of the
-  caller's: `Workspace`, in
+  caller's: `Library`, in
   [20261209-rfc-the-set-of-documents](20261209-rfc-the-set-of-documents.md).
 - Does `Document` own its text? No: the text is only needed at parse time,
   and keeping it would make a document a copy of the file rather than a table

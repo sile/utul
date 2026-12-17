@@ -52,14 +52,14 @@ fn parse_in(name: &str, text: &str) -> utul::Document {
 
 fn unresolved_in(text: &str) -> Result<(), utul::DocumentError> {
     let document = parse_in("doc.json", text);
-    let mut workspace = utul::Workspace::new();
-    workspace.add(document)
+    let mut library = utul::Library::new();
+    library.add(document)
 }
 
 fn check(text: &str) -> Result<(), utul::DocumentError> {
     let document = parse_in("doc.json", text);
-    let mut workspace = utul::Workspace::new();
-    workspace.add(document)
+    let mut library = utul::Library::new();
+    library.add(document)
 }
 
 #[test]

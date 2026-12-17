@@ -35,7 +35,7 @@ the same turn twice gives the same frame twice, and the turns may be asked
 for in any order, so a caller may rewind, stop or run ahead.
 
 The alternatives recorded in *Alternatives* below were both turned down for
-this: a clock inside the crate would turn the workspace from a set of
+this: a clock inside the crate would turn the library from a set of
 checked documents into something that changes as it is drawn, and a clock
 fed by the time passed since the last frame would keep that state in the
 crate all the same.
@@ -82,7 +82,7 @@ caller that asked for it already knows the turn it asked for.
 ## Alternatives
 
 **A clock inside the crate**, a call that takes nothing and advances on its
-own. Turned down: it would make the workspace, a set of checked documents,
+own. Turned down: it would make the library, a set of checked documents,
 into state that changes as it is drawn, and a frame could not be asked for
 twice, rewound or run ahead.
 

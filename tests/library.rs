@@ -17,63 +17,63 @@ fn path(path: &str) -> utul::DocumentPath {
 }
 
 #[test]
-fn an_empty_workspace_holds_nothing() {
-    let workspace = utul::Workspace::new();
+fn an_empty_library_holds_nothing() {
+    let library = utul::Library::new();
 
-    assert!(workspace.get(&path("pets.json")).is_none());
+    assert!(library.get(&path("pets.json")).is_none());
 }
 
 #[test]
 fn a_document_is_added_at_the_path_it_holds() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+    let mut library = utul::Library::new();
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
 
-    let document = workspace.get(&path("pets.json")).expect("it was added");
+    let document = library.get(&path("pets.json")).expect("it was added");
     assert_eq!(document.items().len(), 1);
-    assert!(workspace.get(&path("wild.json")).is_none());
+    assert!(library.get(&path("wild.json")).is_none());
 }
 
 #[test]
 fn a_document_is_added_after_the_documents_it_names() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+    let mut library = utul::Library::new();
+    library
         .add(document(
             "main.json",
             r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#,
         ))
         .expect_err("`pets.json` is not there yet");
 
-    workspace
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("`pets.json` refers to nothing");
-    workspace
+    library
         .add(document(
             "main.json",
             r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#,
         ))
         .expect("`pets.json` is there now");
-    assert!(workspace.get(&path("main.json")).is_some());
+    assert!(library.get(&path("main.json")).is_some());
 }
 
 #[test]
-fn a_document_that_is_refused_leaves_the_workspace_as_it_was() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+fn a_document_that_is_refused_leaves_the_library_as_it_was() {
+    let mut library = utul::Library::new();
+    library
         .add(document(
             "main.json",
             r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#,
         ))
         .expect_err("`pets.json` is not there yet");
 
-    assert!(workspace.get(&path("main.json")).is_none());
+    assert!(library.get(&path("main.json")).is_none());
 }
 
 #[test]
 fn a_refused_add_names_every_missing_path_at_once() {
-    let mut workspace = utul::Workspace::new();
-    let err = workspace
+    let mut library = utul::Library::new();
+    let err = library
         .add(document(
             "main.json",
             r#"{"type":"tint","name":"red","item":"cat@pets.json"},
@@ -90,12 +90,12 @@ fn a_refused_add_names_every_missing_path_at_once() {
 
 #[test]
 fn a_path_holds_one_document() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+    let mut library = utul::Library::new();
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
 
-    let err = workspace
+    let err = library
         .add(document("pets.json", &sprite("dog")))
         .expect_err("`pets.json` is taken");
 
@@ -103,15 +103,15 @@ fn a_path_holds_one_document() {
         panic!("the path is taken: {err}")
     };
     assert_eq!(taken.as_str(), "pets.json");
-    let utul::Item::Sprite(sprite) = &workspace.get(&path("pets.json")).unwrap().items()[0] else {
+    let utul::Item::Sprite(sprite) = &library.get(&path("pets.json")).unwrap().items()[0] else {
         panic!("the item is a sprite")
     };
     assert_eq!(sprite.name.local_name(), "cat");
 }
 
 #[test]
-fn everything_a_document_names_is_missing_from_an_empty_workspace() {
-    let workspace = utul::Workspace::new();
+fn everything_a_document_names_is_missing_from_an_empty_library() {
+    let library = utul::Library::new();
     let document = document(
         "main.json",
         r#"{"type":"tint","name":"red","item":"cat@pets.json"},
@@ -120,16 +120,16 @@ fn everything_a_document_names_is_missing_from_an_empty_workspace() {
 
     let paths: Vec<&str> = document
         .external_paths()
-        .filter(|path| workspace.get(path).is_none())
+        .filter(|path| library.get(path).is_none())
         .map(|path| path.as_str())
         .collect();
     assert_eq!(paths, ["pets.json", "wild.json"]);
 }
 
 #[test]
-fn a_document_the_workspace_holds_is_not_missing() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+fn a_document_the_library_holds_is_not_missing() {
+    let mut library = utul::Library::new();
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
     let document = document(
@@ -140,7 +140,7 @@ fn a_document_the_workspace_holds_is_not_missing() {
 
     let paths: Vec<&str> = document
         .external_paths()
-        .filter(|path| workspace.get(path).is_none())
+        .filter(|path| library.get(path).is_none())
         .map(|path| path.as_str())
         .collect();
     assert_eq!(paths, ["wild.json"]);
@@ -148,8 +148,8 @@ fn a_document_the_workspace_holds_is_not_missing() {
 
 #[test]
 fn a_document_with_everything_it_names_is_missing_nothing() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+    let mut library = utul::Library::new();
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
     let document = document(
@@ -160,7 +160,7 @@ fn a_document_with_everything_it_names_is_missing_nothing() {
     assert_eq!(
         document
             .external_paths()
-            .filter(|path| workspace.get(path).is_none())
+            .filter(|path| library.get(path).is_none())
             .count(),
         0
     );
@@ -168,8 +168,8 @@ fn a_document_with_everything_it_names_is_missing_nothing() {
 
 #[test]
 fn a_document_that_names_a_name_no_document_has_is_refused() {
-    let mut workspace = utul::Workspace::new();
-    let err = workspace
+    let mut library = utul::Library::new();
+    let err = library
         .add(document(
             "pets.json",
             r#"{"type":"alias","name":"cat2","item":"cat"}"#,
@@ -181,13 +181,13 @@ fn a_document_that_names_a_name_no_document_has_is_refused() {
     };
     assert_eq!(item.local_name(), "cat2");
     assert_eq!(reference.name().local_name(), "cat");
-    assert!(workspace.get(&path("pets.json")).is_none());
+    assert!(library.get(&path("pets.json")).is_none());
 }
 
 #[test]
 fn a_document_that_names_a_palette_as_a_picture_is_refused() {
-    let mut workspace = utul::Workspace::new();
-    let err = workspace
+    let mut library = utul::Library::new();
+    let err = library
         .add(document(
             "pets.json",
             r#"{"type":"palette","name":"warm","colors":[]},
@@ -203,8 +203,8 @@ fn a_document_that_names_a_palette_as_a_picture_is_refused() {
 
 #[test]
 fn a_document_that_holds_itself_is_refused() {
-    let mut workspace = utul::Workspace::new();
-    let err = workspace
+    let mut library = utul::Library::new();
+    let err = library
         .add(document(
             "pets.json",
             r#"{"type":"composition","name":"scene","width":1,"height":1,"placements":[{"item":"scene"}]}"#,
@@ -219,15 +219,15 @@ fn a_document_that_holds_itself_is_refused() {
 
 #[test]
 fn a_document_is_replaced_at_the_path_it_was_added_at() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+    let mut library = utul::Library::new();
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
-    workspace
+    library
         .update(document("pets.json", &sprite("dog")))
-        .expect("`pets.json` is in the workspace");
+        .expect("`pets.json` is in the library");
 
-    let document = workspace.get(&path("pets.json")).expect("it is there");
+    let document = library.get(&path("pets.json")).expect("it is there");
     let utul::Item::Sprite(sprite) = &document.items()[0] else {
         panic!("the item is a sprite")
     };
@@ -235,9 +235,9 @@ fn a_document_is_replaced_at_the_path_it_was_added_at() {
 }
 
 #[test]
-fn a_path_the_workspace_does_not_hold_is_not_replaced() {
-    let mut workspace = utul::Workspace::new();
-    let err = workspace
+fn a_path_the_library_does_not_hold_is_not_replaced() {
+    let mut library = utul::Library::new();
+    let err = library
         .update(document("pets.json", &sprite("cat")))
         .expect_err("`pets.json` is not there");
 
@@ -245,17 +245,17 @@ fn a_path_the_workspace_does_not_hold_is_not_replaced() {
         panic!("`pets.json` is not there: {err}")
     };
     assert_eq!(missing.as_str(), "pets.json");
-    assert!(workspace.get(&path("pets.json")).is_none());
+    assert!(library.get(&path("pets.json")).is_none());
 }
 
 #[test]
 fn a_replacement_that_names_nothing_is_refused_and_the_old_document_stays() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+    let mut library = utul::Library::new();
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
 
-    let err = workspace
+    let err = library
         .update(document(
             "pets.json",
             r#"{"type":"alias","name":"cat2","item":"cat"}"#,
@@ -266,7 +266,7 @@ fn a_replacement_that_names_nothing_is_refused_and_the_old_document_stays() {
         panic!("`cat` is nowhere any more: {err}")
     };
     assert_eq!(item.local_name(), "cat2");
-    let document = workspace
+    let document = library
         .get(&path("pets.json"))
         .expect("the old one is there");
     let utul::Item::Sprite(sprite) = &document.items()[0] else {
@@ -277,18 +277,18 @@ fn a_replacement_that_names_nothing_is_refused_and_the_old_document_stays() {
 
 #[test]
 fn a_document_that_reaches_the_replaced_one_is_checked_again() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+    let mut library = utul::Library::new();
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
-    workspace
+    library
         .add(document(
             "scene.json",
             r#"{"type":"alias","name":"mycat","item":"cat@pets.json"}"#,
         ))
         .expect("`pets.json` is there");
 
-    let err = workspace
+    let err = library
         .update(document("pets.json", &sprite("dog")))
         .expect_err("`scene.json` still names `cat`");
 
@@ -298,7 +298,7 @@ fn a_document_that_reaches_the_replaced_one_is_checked_again() {
     assert_eq!(item.local_name(), "mycat");
     assert_eq!(reference.name().local_name(), "cat");
     assert_eq!(reference.path().as_str(), "pets.json");
-    let document = workspace
+    let document = library
         .get(&path("pets.json"))
         .expect("the old one is there");
     let utul::Item::Sprite(sprite) = &document.items()[0] else {
@@ -309,22 +309,22 @@ fn a_document_that_reaches_the_replaced_one_is_checked_again() {
 
 #[test]
 fn a_replacement_no_document_reaches_is_taken() {
-    let mut workspace = utul::Workspace::new();
-    workspace
+    let mut library = utul::Library::new();
+    library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
-    workspace
+    library
         .add(document(
             "wild.json",
             r#"{"type":"alias","name":"wolf","item":"cat@pets.json"}"#,
         ))
         .expect("`pets.json` is there");
 
-    workspace
+    library
         .update(document(
             "wild.json",
             r#"{"type":"alias","name":"wolf","item":"cat@pets.json"}"#,
         ))
         .expect("nothing new is named");
-    assert!(workspace.get(&path("wild.json")).is_some());
+    assert!(library.get(&path("wild.json")).is_some());
 }

@@ -11,19 +11,19 @@ use crate::DocumentPath;
 /// here with the rest of the check.
 #[derive(Debug)]
 pub enum DocumentError {
-    /// Documents named by a document are not in the workspace yet.
+    /// Documents named by a document are not in the library yet.
     Missing {
-        /// The paths that are not in the workspace, once each, in order.
+        /// The paths that are not in the library, once each, in order.
         paths: Vec<DocumentPath>,
     },
-    /// A document was added at a path the workspace already holds.
+    /// A document was added at a path the library already holds.
     DuplicatePath {
-        /// The path the workspace already holds a document at.
+        /// The path the library already holds a document at.
         path: DocumentPath,
     },
-    /// A document was replaced at a path the workspace holds no document at.
+    /// A document was replaced at a path the library holds no document at.
     NotFound {
-        /// The path the workspace holds no document at.
+        /// The path the library holds no document at.
         path: DocumentPath,
     },
     /// A reference names an item no document defines.
@@ -93,7 +93,7 @@ impl std::fmt::Display for DocumentError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Missing { paths } => {
-                write!(f, "the workspace does not hold")?;
+                write!(f, "the library does not hold")?;
                 for (index, path) in paths.iter().enumerate() {
                     let separator = if index == 0 { " " } else { ", " };
                     write!(f, "{separator}`{}`", path.as_str())?;
@@ -101,10 +101,10 @@ impl std::fmt::Display for DocumentError {
                 Ok(())
             }
             Self::DuplicatePath { path } => {
-                write!(f, "the workspace already holds `{}`", path.as_str())
+                write!(f, "the library already holds `{}`", path.as_str())
             }
             Self::NotFound { path } => {
-                write!(f, "the workspace holds no document at `{}`", path.as_str())
+                write!(f, "the library holds no document at `{}`", path.as_str())
             }
             Self::UnresolvedReference { item, reference } => {
                 write!(f, "`{item}` names {reference}, which no document has")
@@ -235,19 +235,19 @@ impl Document {
     /// Every reference already carries the document it names: a name in
     /// this document holds this document's path, and one in another
     /// document holds that document's path joined at parse. So the walk asks
-    /// by [`ItemName`] alone, in `workspace`, whichever document the name is
+    /// by [`ItemName`] alone, in `library`, whichever document the name is
     /// in.
     ///
     /// An alias whose chain comes back to a name it has already followed is
     /// a [`ReferenceCycle`](DocumentError::ReferenceCycle).
     ///
-    /// The reference is asked in `workspace`, which holds the documents by
+    /// The reference is asked in `library`, which holds the documents by
     /// path: a name is looked up in the document its own path names, with no
     /// other path to pass.
     pub(crate) fn find<'a>(
         item: &ItemName,
         reference: &ItemRef,
-        workspace: &'a crate::Workspace,
+        library: &'a crate::Library,
     ) -> Result<&'a Item, DocumentError> {
         // An error names the reference as it is written, so the walk moves a
         // cursor of its own and leaves `reference` alone.
@@ -264,7 +264,7 @@ impl Document {
                 });
             }
             followed.push(ItemRef::new(cursor.clone()));
-            let found = workspace.get_item(&cursor);
+            let found = library.get_item(&cursor);
             let found = found.ok_or_else(|| DocumentError::UnresolvedReference {
                 item: item.clone(),
                 reference: reference.clone(),
@@ -276,7 +276,7 @@ impl Document {
         }
     }
 
-    /// Checks this document against `workspace`.
+    /// Checks this document against `library`.
     ///
     /// Every reference must find an item, and the item it finds must be of a
     /// kind the reference may point at; an `alias` is followed to what it
@@ -286,12 +286,12 @@ impl Document {
     /// size, a `timeline`'s frames must be one size, a frame must begin
     /// inside its picture, and every length must be a tick count.
     ///
-    /// The workspace must hold every document this one names: the ones it
+    /// The library must hold every document this one names: the ones it
     /// does not are reported together, before anything is resolved.
-    pub fn check(&self, workspace: &crate::Workspace) -> Result<(), DocumentError> {
+    pub fn check(&self, library: &crate::Library) -> Result<(), DocumentError> {
         let missing = self
             .external_paths()
-            .filter(|path| workspace.get(path).is_none())
+            .filter(|path| library.get(path).is_none())
             .cloned()
             .collect::<Vec<_>>();
         if !missing.is_empty() {
@@ -299,7 +299,7 @@ impl Document {
         }
         for item in &self.items {
             for (reference, expected) in item.references() {
-                let found = Self::find(item.name(), reference, workspace)?;
+                let found = Self::find(item.name(), reference, library)?;
                 if !expected.allows_kind(found.kind()) {
                     return Err(DocumentError::WrongReferentKind {
                         item: item.name().clone(),
@@ -311,16 +311,16 @@ impl Document {
             }
         }
         for item in &self.items {
-            self.check_cycles(item, workspace)?;
+            self.check_cycles(item, library)?;
         }
-        self.check_shapes(workspace)?;
+        self.check_shapes(library)?;
         Ok(())
     }
 
     /// The size of the picture `reference` names and how long one turn of it
     /// takes, or `None` if it names no picture.
     ///
-    /// The reference is resolved in `workspace`: every item it names must be
+    /// The reference is resolved in `library`: every item it names must be
     /// there, and calling this on a document that [`check`](Self::check)
     /// refused may walk a reference that is not there or leads back to
     /// itself.
@@ -328,20 +328,20 @@ impl Document {
     /// The outer `Err` is a length that does not fit in a tick count.
     fn measure(
         reference: &ItemRef,
-        workspace: &crate::Workspace,
+        library: &crate::Library,
     ) -> Result<Option<crate::PictureInfo>, DocumentError> {
-        let Some(item) = workspace.get_item(reference.name()) else {
+        let Some(item) = library.get_item(reference.name()) else {
             return Ok(None);
         };
-        Self::measure_item(item, workspace)
+        Self::measure_item(item, library)
     }
 
     /// The size of `item` and how long one turn of it takes.
     ///
-    /// Every reference `item` makes is resolved in `workspace`.
+    /// Every reference `item` makes is resolved in `library`.
     pub(crate) fn measure_item(
         item: &Item,
-        workspace: &crate::Workspace,
+        library: &crate::Library,
     ) -> Result<Option<crate::PictureInfo>, DocumentError> {
         let overflow = || DocumentError::TicksOverflow {
             item: item.name().clone(),
@@ -354,8 +354,8 @@ impl Document {
             Item::Composition(composition) => {
                 let mut durations = Vec::new();
                 for placement in &composition.placements {
-                    let info = Self::find(item.name(), &placement.item, workspace)?;
-                    let info = Self::measure_item(info, workspace)?.unwrap_or(crate::PictureInfo {
+                    let info = Self::find(item.name(), &placement.item, library)?;
+                    let info = Self::measure_item(info, library)?.unwrap_or(crate::PictureInfo {
                         size: crate::Size::EMPTY,
                         duration: crate::Ticks::new(1),
                     });
@@ -367,7 +367,7 @@ impl Document {
                 }
             }
             Item::Transformation(transformation) => {
-                let Some(mut info) = Self::measure(&transformation.item, workspace)? else {
+                let Some(mut info) = Self::measure(&transformation.item, library)? else {
                     return Ok(None);
                 };
                 for op in &transformation.ops {
@@ -380,7 +380,7 @@ impl Document {
             Item::Tilemap(tilemap) => {
                 let mut tiles = Vec::new();
                 for tile in tilemap.tiles.lines().iter().flat_map(|line| line.tiles()) {
-                    let Some(info) = Self::measure(tile, workspace)? else {
+                    let Some(info) = Self::measure(tile, library)? else {
                         return Ok(None);
                     };
                     tiles.push(info);
@@ -411,7 +411,7 @@ impl Document {
             Item::Timeline(timeline) => {
                 let mut shown = Vec::new();
                 for frame in &timeline.frames {
-                    let Some(info) = Self::measure(&frame.item, workspace)? else {
+                    let Some(info) = Self::measure(&frame.item, library)? else {
                         return Ok(None);
                     };
                     shown.push(info);
@@ -433,8 +433,8 @@ impl Document {
                     duration: crate::Ticks::new(duration),
                 }
             }
-            Item::Tint(tint) => return Self::measure(&tint.item, workspace),
-            Item::Alias(alias) => return Self::measure(&alias.item, workspace),
+            Item::Tint(tint) => return Self::measure(&tint.item, library),
+            Item::Alias(alias) => return Self::measure(&alias.item, library),
             Item::Palette(_) | Item::Rendering(_) => return Ok(None),
         };
         Ok(Some(info))
@@ -449,16 +449,16 @@ impl Document {
     ///
     /// This runs after every reference is known to resolve, so it walks
     /// references without the checks [`check`](Self::check) makes.
-    fn check_shapes(&self, workspace: &crate::Workspace) -> Result<(), DocumentError> {
+    fn check_shapes(&self, library: &crate::Library) -> Result<(), DocumentError> {
         for item in &self.items {
-            self.check_item_shape(item, workspace)?;
+            self.check_item_shape(item, library)?;
             // A `palette` and a `rendering` are not pictures: there is no
             // length to work out. Every other item has one, and a length that
             // does not fit is the only `Err` left once the references
             // resolve and make no cycle. An item that names no picture at all
             // is an `alias` of a `rendering`, which is allowed to name one,
             // and has no length of its own.
-            Self::measure_item(item, workspace)?;
+            Self::measure_item(item, library)?;
         }
         Ok(())
     }
@@ -467,13 +467,13 @@ impl Document {
     fn check_item_shape(
         &self,
         item: &Item,
-        workspace: &crate::Workspace,
+        library: &crate::Library,
     ) -> Result<(), DocumentError> {
         match item {
             Item::Tilemap(tilemap) => {
                 let mut cell: Option<crate::Size> = None;
                 for tile in tilemap.tiles.lines().iter().flat_map(|line| line.tiles()) {
-                    let info = Self::measure(tile, workspace)?
+                    let info = Self::measure(tile, library)?
                         .expect("check resolved every reference before the shapes");
                     match cell {
                         None => cell = Some(info.size),
@@ -505,7 +505,7 @@ impl Document {
             Item::Timeline(timeline) => {
                 let mut picture: Option<crate::PictureInfo> = None;
                 for frame in &timeline.frames {
-                    let info = Self::measure(&frame.item, workspace)?
+                    let info = Self::measure(&frame.item, library)?
                         .expect("check resolved every reference before the shapes");
                     if frame.start >= info.duration {
                         return Err(DocumentError::StartTooFar {
@@ -544,7 +544,7 @@ impl Document {
     fn check_cycles(
         &self,
         item: &Item,
-        workspace: &crate::Workspace,
+        library: &crate::Library,
     ) -> Result<(), DocumentError> {
         // Every reference reached so far, in the order they were walked. An
         // item seen again is its own cycle elsewhere, and walking it again
@@ -564,7 +564,7 @@ impl Document {
                 if !seen.insert(reference.clone()) {
                     continue;
                 }
-                let found = Self::find(item.name(), reference, workspace)?;
+                let found = Self::find(item.name(), reference, library)?;
                 stack.push((found, walked));
             }
         }

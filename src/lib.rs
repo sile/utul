@@ -26,7 +26,7 @@ mod timeline;
 mod timescale;
 mod tint;
 mod transformation;
-mod workspace;
+mod library;
 
 pub use alias::Alias;
 pub use composition::{Composition, Placement};
@@ -48,4 +48,4 @@ pub use timeline::{Timeline, TimelineFrame};
 pub use timescale::Timescale;
 pub use tint::Tint;
 pub use transformation::{Clip, Op, Transformation};
-pub use workspace::Workspace;
+pub use library::Library;

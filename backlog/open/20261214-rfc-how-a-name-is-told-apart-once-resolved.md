@@ -14,7 +14,7 @@ This is not one rule for tints and another for the rest. Every place the
 language asks whether two references name the same item -- a palette rule's
 `tint`, a rendering's `palettes`, an `item` member, a tilemap cell, a
 timeline frame -- compares resolved items, and every such comparison sits
-behind the workspace, which is the one place a reference is resolved.
+behind the library, which is the one place a reference is resolved.
 
 The name this identity is carried by is the one
 [20261214-rfc-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md)
@@ -75,32 +75,32 @@ promises: the paint depends on the item, not on how it was addressed.
 
 The problem reaches every reference, not only tints: a rendering's palette
 list, a composition's placement, a tilemap's cell and a timeline's frame all
-compare one reference against another. Settling it once, in the workspace,
+compare one reference against another. Settling it once, in the library,
 keeps every one of them from inventing its own answer.
 
 ## Design
 
-An item is identified by **the document the workspace holds it in and the
+An item is identified by **the document the library holds it in and the
 name it is written under, after every alias it is reached through is
 followed**. Two references name the same item when they resolve to the same
 document and the same name; nothing else is compared. An alias names its
 target, so an alias is never an item of its own for this purpose: `crimson`
 that aliases `red` resolves to `(shared.json, red)`, exactly as `red` does.
 
-To make this possible, the workspace resolves, and everything else compares
-what the workspace resolved:
+To make this possible, the library resolves, and everything else compares
+what the library resolved:
 
-- The workspace is the one place a written reference becomes a resolved
+- The library is the one place a written reference becomes a resolved
   one: it holds the documents, it knows each one's path, and it is the only
   thing that can turn `red` or `red@shared.json` or `crimson` into an item.
-  Nothing outside the workspace resolves a reference, which is why the
+  Nothing outside the library resolves a reference, which is why the
   answer is the same wherever the question is asked.
 - A resolved reference is a document path and an item name. The type is the
   API proposal's to name -- `ResolvedRef`, `ItemId` or whatever it settles --
   and this RFC settles only what is compared, not what it is called.
 - An alias chain is followed to its end, following short chains of `alias`
   items in the same namespace and across documents. A chain that cycles is
-  already refused when a document enters the workspace, so following it here
+  already refused when a document enters the library, so following it here
   always ends.
 - Where the language compares one reference against another, it compares
   resolved references: a palette rule's `tint` against the tints a sprite is
@@ -110,8 +110,8 @@ what the workspace resolved:
 
 Nothing is stamped on an item at parse time, and no item holds its own path:
 `Document::parse` takes text alone, so a document parses the same wherever it
-is written, and what a document is called is a fact of the workspace, not of
-the text. A resolved reference is made by the workspace, when asked, from a
+is written, and what a document is called is a fact of the library, not of
+the text. A resolved reference is made by the library, when asked, from a
 written one.
 
 ## Alternatives
@@ -140,10 +140,10 @@ would not expect it.
 
 **Normalise the written path into one form and compare that.** Rewrite
 `red@shared.json` into a form every spelling of the same target shares, and
-compare the result. Turned down because it needs the workspace's root, and
+compare the result. Turned down because it needs the library's root, and
 `Document` does not know its own path; the normal form would have to be
 computed by the caller and handed in on every call, which is what resolving
-through the workspace already does, only with an extra spelling to keep in
+through the library already does, only with an extra spelling to keep in
 step. It also does nothing for aliases.
 
 **Give every item an identity at parse time.** Turned down for now: an
@@ -154,15 +154,15 @@ in the plan forbids.
 
 ## Open questions
 
-- Where does the resolved reference live? The workspace holds the documents
+- Where does the resolved reference live? The library holds the documents
   and their paths, so it is the only thing that can make one. The two shapes
-  are: the workspace resolves a written reference when it is asked, walking
+  are: the library resolves a written reference when it is asked, walking
   the documents and any alias chain each time, or it keeps an index from a
   written reference -- or from `(path, name)` -- to its resolved target, and
   keeps it in step as documents are added, updated and removed. Following
 aliases on every comparison is a walk on every comparison; an index is more
   to keep right but is built once. Which one is decided when `render` and
-  `Workspace` are written, and either answers this RFC.
+  `Library` are written, and either answers this RFC.
 - Does the same rule apply to `rendering.palettes` and to every other
   reference? Yes: the specification says a reference is resolved the same way
   wherever it is written, and this RFC only makes every comparison agree with

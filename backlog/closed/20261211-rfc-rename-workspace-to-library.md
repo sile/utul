@@ -83,3 +83,12 @@ them one item at a time.
   does, `Workspace` is the name it takes.
 
 ## Outcome
+
+The rename is done. `src/library.rs` holds `struct Library` and the type is
+re-exported from `lib.rs` as `utul::Library`. The methods, their signatures
+and the all-or-nothing rule of `add` are unchanged; the file `tests/workspace.rs`
+is now `tests/library.rs`, and the word `library` is used in the crate's
+documentation and in the open RFCs in place of `workspace`. The error messages
+that read `the workspace does not hold` now read `the library does not hold`.
+The word `Workspace` is used nowhere in the crate; it is left free for a
+type that holds documents not yet checked.
