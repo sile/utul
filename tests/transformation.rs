@@ -27,10 +27,7 @@ fn a_transformation_clips_its_picture() {
         transformation.ops,
         [utul::Op::Clip(utul::Clip {
             position: utul::Position { x: 1, y: 2 },
-            size: utul::Size {
-                width: 3,
-                height: 4
-            },
+            size: utul::Size::new(3, 4),
         })]
     );
 }
@@ -72,10 +69,7 @@ fn a_negative_clip_corner_is_allowed() {
         transformation.ops,
         [utul::Op::Clip(utul::Clip {
             position: utul::Position { x: -1, y: -2 },
-            size: utul::Size {
-                width: 1,
-                height: 1
-            },
+            size: utul::Size::new(1, 1),
         })]
     );
 }
@@ -103,4 +97,16 @@ fn a_transformation_is_written_back_as_it_was_read() {
     let document = utul::Document::parse(path("a.json"), text).expect("the transformation is valid");
 
     assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
+}
+
+#[test]
+fn a_clip_wider_than_the_limit_is_an_error() {
+    let max = utul::Size::MAX;
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"transformation\",\"name\": \"tail\", \"item\": \"cat-tail\", \"ops\": [{{\"op\": \"clip\", \"width\": {}, \"height\": 1}}]}}]",
+        max + 1
+    );
+    let err = utul::Document::parse(path("a.json"), &text).expect_err("the clip is over the limit");
+
+    assert!(err.to_string().contains(&max.to_string()), "{err}");
 }

@@ -105,10 +105,10 @@ pub struct Frame {
 impl Frame {
     /// A frame of `size`, every pixel `Rgba::TRANSPARENT`.
     pub fn new(size: Size) -> Self {
-        let len = size.width as usize * size.height as usize;
+        let len = size.width() as usize * size.height() as usize;
         Self {
-            width: size.width,
-            height: size.height,
+            width: size.width(),
+            height: size.height(),
             pixels: vec![Rgba::TRANSPARENT; len],
         }
     }

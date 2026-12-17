@@ -20,13 +20,7 @@ fn a_tilemap_tiles_pictures_on_a_grid() {
     let tilemap = tilemap(r#""name": "field", "tiles": [["grass", "road"], ["road", "grass"]]"#);
 
     assert_eq!(tilemap.name.local_name(), "field");
-    assert_eq!(
-        tilemap.tiles.size(),
-        utul::Size {
-            width: 2,
-            height: 2
-        }
-    );
+    assert_eq!(tilemap.tiles.size(), utul::Size::new(2, 2));
     let first = &tilemap.tiles.lines()[0];
     assert_eq!(first.tiles()[0].name().local_name(), "grass");
     assert_eq!(first.tiles()[0].path().as_str(), "a.json");

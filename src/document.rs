@@ -64,6 +64,13 @@ pub enum DocumentError {
         /// The size this one is.
         actual: crate::Size,
     },
+    /// A picture is wider or taller than the limit.
+    SizeOverLimit {
+        /// The item whose picture is too big.
+        item: ItemName,
+        /// The size it is.
+        size: crate::Size,
+    },
     /// A timeline frame begins at or past the end of the picture it shows.
     StartTooFar {
         /// The item that holds the frame.
@@ -126,7 +133,15 @@ impl std::fmt::Display for DocumentError {
             } => write!(
                 f,
                 "`{item}` puts pictures together, and {reference} is {} by {}, but the others are {} by {}",
-                actual.width, actual.height, expected.width, expected.height
+                actual.width(),
+                actual.height(),
+                expected.width(),
+                expected.height()
+            ),
+            Self::SizeOverLimit { item, size } => write!(
+                f,
+                "`{item}` is {size}, and neither side may be over {}",
+                crate::Size::MAX
             ),
             Self::StartTooFar {
                 item,
@@ -376,20 +391,19 @@ impl Document {
                         duration: crate::Ticks::new(1),
                     }));
                 };
-                let size = crate::Size {
-                    width: tilemap
-                        .tiles
-                        .size()
-                        .width
-                        .checked_mul(cell.size.width)
-                        .ok_or_else(overflow)?,
-                    height: tilemap
-                        .tiles
-                        .size()
-                        .height
-                        .checked_mul(cell.size.height)
-                        .ok_or_else(overflow)?,
-                };
+                let width = tilemap
+                    .tiles
+                    .size()
+                    .width()
+                    .checked_mul(cell.size.width())
+                    .ok_or_else(overflow)?;
+                let height = tilemap
+                    .tiles
+                    .size()
+                    .height()
+                    .checked_mul(cell.size.height())
+                    .ok_or_else(overflow)?;
+                let size = crate::Size::new(width, height);
                 let duration = crate::Ticks::lcm_all(tiles.iter().map(|info| info.duration))
                     .ok_or_else(overflow)?;
                 crate::PictureInfo { size, duration }
@@ -472,6 +486,19 @@ impl Document {
                             });
                         }
                         Some(_) => {}
+                    }
+                }
+                if let Some(cell) = cell {
+                    let cells = tilemap.tiles.size();
+                    let size = crate::Size::new(
+                        cells.width().saturating_mul(cell.width()),
+                        cells.height().saturating_mul(cell.height()),
+                    );
+                    if size.is_over_limit() {
+                        return Err(DocumentError::SizeOverLimit {
+                            item: item.name().clone(),
+                            size,
+                        });
                     }
                 }
             }

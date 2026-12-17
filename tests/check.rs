@@ -324,20 +324,8 @@ fn a_tilemap_of_pictures_of_different_sizes_is_an_error() {
     };
     assert_eq!(item.local_name(), "field");
     assert_eq!(reference.name().local_name(), "tall");
-    assert_eq!(
-        *expected,
-        utul::Size {
-            width: 2,
-            height: 1
-        }
-    );
-    assert_eq!(
-        *actual,
-        utul::Size {
-            width: 1,
-            height: 2
-        }
-    );
+    assert_eq!(*expected, utul::Size::new(2, 1));
+    assert_eq!(*actual, utul::Size::new(1, 2));
 }
 
 #[test]
@@ -536,4 +524,36 @@ fn the_same_reference_in_two_branches_is_walked_once() {
         composition("b", &["leaf", "leaf"])
     ));
     check(&text).expect("nothing comes back to itself");
+}
+
+#[test]
+fn a_tilemap_at_the_limit_is_checked() {
+    // 32 cells of a 32 by 32 tile are 1024 and allowed; 33 cells are 1056 and refused.
+    // Keeping the fixture small keeps the test quick.
+    let cell = format!(
+        r#"{{"type":"sprite","name":"cell","pixels":[{}]}}"#,
+        vec![format!("\"{}\"", "⬛".repeat(32)); 32].join(",")
+    );
+    let square = format!(
+        r#"{{"type":"tilemap","name":"square","tiles":[{}]}}"#,
+        (0..32)
+            .map(|_| format!(r#"[{}]"#, vec!["\"cell\""; 32].join(",")))
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let at_the_limit = with_header(&format!("{cell},{square}"));
+    check(&at_the_limit).expect("32 cells of a 32 by 32 tile are 1024 and allowed");
+
+    let past = format!(
+        r#"{{"type":"tilemap","name":"past","tiles":[[{}]]}}"#,
+        vec!["\"cell\""; 33].join(",")
+    );
+    let text = with_header(&format!("{cell},{past}"));
+    let err = check(&text).expect_err("33 cells of a 32 by 32 tile are 1056 across");
+
+    let utul::DocumentError::SizeOverLimit { item, size } = &err else {
+        panic!("the tilemap is over the limit: {err}")
+    };
+    assert_eq!(item.local_name(), "past");
+    assert_eq!(*size, utul::Size::new(33 * 32, 32));
 }

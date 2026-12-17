@@ -67,7 +67,7 @@ impl SpriteItem {
     pub fn to_frame(&self, colors: Colors) -> crate::Frame {
         let size = self.size();
         let mut frame = crate::Frame::new(size);
-        let stride = size.width as usize;
+        let stride = size.width() as usize;
         for (y, line) in self.pixels.lines().iter().enumerate() {
             for (x, pixel) in line.pixels().iter().enumerate() {
                 frame.pixels[y * stride + x] = match pixel {
@@ -202,10 +202,8 @@ impl SpritePixels {
     /// The size of the grid: the length of its rows across, and how many
     /// rows it has down.
     pub fn size(&self) -> crate::Size {
-        crate::Size {
-            width: self.0.first().map_or(0, |line| line.len() as u32),
-            height: self.0.len() as u32,
-        }
+        let width = self.0.first().map_or(0, |line| line.len() as u32);
+        crate::Size::new(width, self.0.len() as u32)
     }
 }
 
@@ -217,6 +215,12 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpritePixels {
         let mut width = None;
         for line in value.to_array()? {
             let parsed = SpriteLine::try_from(line)?;
+            if parsed.len() > crate::Size::MAX as usize {
+                return Err(line.invalid(format!(
+                    "a row is at most {} cells across",
+                    crate::Size::MAX
+                )));
+            }
             match width {
                 None => width = Some(parsed.len()),
                 Some(width) if width != parsed.len() => {
@@ -228,6 +232,12 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpritePixels {
                 Some(_) => {}
             }
             lines.push(parsed);
+            if lines.len() > crate::Size::MAX as usize {
+                return Err(value.invalid(format!(
+                    "a sprite is at most {} rows down",
+                    crate::Size::MAX
+                )));
+            }
         }
         let pixels = Self::new(lines).expect("every row was checked against the first");
         Ok(pixels)

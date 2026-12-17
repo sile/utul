@@ -20,13 +20,7 @@ fn a_sprite_is_read_from_its_grid() {
     let sprite = sprite(r#""name": "cat", "pixels": ["⬛⬜", "⬜⬛"]"#);
 
     assert_eq!(sprite.name.local_name(), "cat");
-    assert_eq!(
-        sprite.pixels.size(),
-        utul::Size {
-            width: 2,
-            height: 2
-        }
-    );
+    assert_eq!(sprite.pixels.size(), utul::Size::new(2, 2));
     assert_eq!(
         sprite.pixels.lines()[0].pixels(),
         [utul::SpritePixel::Ink, utul::SpritePixel::Blank]
@@ -66,13 +60,41 @@ fn an_empty_grid_is_allowed() {
 fn the_size_of_a_sprite_is_the_size_of_its_grid() {
     let sprite = sprite(r#""name": "cat", "pixels": ["⬛⬜⬛", "⬜⬛⬜"]"#);
 
-    assert_eq!(
-        sprite.size(),
-        utul::Size {
-            width: 3,
-            height: 2
-        }
+    assert_eq!(sprite.size(), utul::Size::new(3, 2));
+}
+
+#[test]
+fn a_row_longer_than_the_limit_is_an_error() {
+    let max = utul::Size::MAX;
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"sprite\",\"name\": \"cat\", \"pixels\": [\"{}\"]}}]",
+        "⬛".repeat(max as usize + 1)
     );
+    let err = utul::Document::parse(path("a.json"), &text).expect_err("the row is over the limit");
+
+    assert!(err.to_string().contains(&max.to_string()), "{err}");
+}
+
+#[test]
+fn more_rows_than_the_limit_is_an_error() {
+    let max = utul::Size::MAX;
+    let rows = vec!["\"⬛\""; max as usize + 1].join(",");
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"sprite\",\"name\": \"cat\", \"pixels\": [{rows}]}}]"
+    );
+    let err = utul::Document::parse(path("a.json"), &text).expect_err("too many rows");
+
+    assert!(err.to_string().contains(&max.to_string()), "{err}");
+}
+
+#[test]
+fn a_sprite_of_the_limit_is_read() {
+    let max = utul::Size::MAX;
+    let rows = vec!["\"⬛\""; max as usize].join(",");
+    let text = format!(
+        "[{{\"utul\":\"0.1\"}},{{\"type\":\"sprite\",\"name\": \"cat\", \"pixels\": [{rows}]}}]"
+    );
+    utul::Document::parse(path("a.json"), &text).expect("1024 rows is allowed");
 }
 
 #[test]

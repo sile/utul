@@ -25,7 +25,7 @@ fn info(workspace: &utul::Workspace, item: &str) -> utul::PictureInfo {
 }
 
 fn size(width: u32, height: u32) -> utul::Size {
-    utul::Size { width, height }
+    utul::Size::new(width, height)
 }
 
 #[test]
