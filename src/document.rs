@@ -244,7 +244,13 @@ impl Document {
             .filter(move |path| library.get(path).is_none())
     }
 
-    /// The item a reference points at, with `alias`es followed.
+    /// The item a reference points at, with `alias`es followed, or the error
+    /// that says why none is reached.
+    ///
+    /// The library is the one place a written reference becomes the item it
+    /// names: [`Library::resolve`](crate::Library::resolve) follows every
+    /// alias. Only when it finds nothing does the walk below run, to say
+    /// which name was missing or where a cycle starts.
     ///
     /// Every reference already carries the document it names: a name in
     /// this document holds this document's path, and one in another
@@ -254,18 +260,11 @@ impl Document {
     ///
     /// An alias whose chain comes back to a name it has already followed is
     /// a [`ReferenceCycle`](DocumentError::ReferenceCycle).
-    ///
-    /// The reference is asked in `library`, which holds the documents by
-    /// path: a name is looked up in the document its own path names, with no
-    /// other path to pass.
     pub(crate) fn find<'a>(
         item: &ItemName,
         reference: &ItemRef,
         library: &'a crate::Library,
     ) -> Result<&'a Item, DocumentError> {
-        // The library resolves the reference, with every alias followed.
-        // Only when it finds nothing does the walk below run, to say which
-        // name was missing or where a cycle starts.
         if let Some(item) = library.resolve(reference) {
             return Ok(item);
         }
@@ -338,18 +337,28 @@ impl Document {
 
     /// The size of the picture `reference` names and how long one turn of it
     /// takes, or `None` if it names no picture.
-    ///
-    /// The reference is resolved in `library`: every item it names must be
-    /// there, and calling this on a document that [`check`](Self::check)
-    /// refused may walk a reference that is not there or leads back to
-    /// itself.
-    ///
-    /// The outer `Err` is a length that does not fit in a tick count.
     fn measure(
         reference: &ItemRef,
         library: &crate::Library,
     ) -> Result<Option<crate::PictureInfo>, DocumentError> {
-        let Some(item) = library.get_item(reference.name()) else {
+        let Some(item) = library.resolve(reference) else {
+            return Ok(None);
+        };
+        Self::measure_item(item, library)
+    }
+
+    /// The size of the picture `item` names and how long one turn of it
+    /// takes, or `None` if it names no picture.
+    ///
+    /// The item is asked for as its name is given, without following an
+    /// alias, because an alias is not a picture: where an alias may stand
+    /// for one, the reference is resolved first. A `tint` is asked for its
+    /// `item` the same way, since a `tint` is a picture of its own.
+    fn measure_name(
+        item: &ItemName,
+        library: &crate::Library,
+    ) -> Result<Option<crate::PictureInfo>, DocumentError> {
+        let Some(item) = library.get_item(item) else {
             return Ok(None);
         };
         Self::measure_item(item, library)
@@ -358,6 +367,8 @@ impl Document {
     /// The size of `item` and how long one turn of it takes.
     ///
     /// Every reference `item` makes is resolved in `library`.
+    ///
+    /// The outer `Err` is a length that does not fit in a tick count.
     pub(crate) fn measure_item(
         item: &Item,
         library: &crate::Library,
@@ -373,11 +384,12 @@ impl Document {
             Item::Composition(composition) => {
                 let mut durations = Vec::new();
                 for placement in &composition.placements {
-                    let info = Self::find(item.name(), &placement.item, library)?;
-                    let info = Self::measure_item(info, library)?.unwrap_or(crate::PictureInfo {
-                        size: crate::Size::EMPTY,
-                        duration: crate::Ticks::new(1),
-                    });
+                    let info = Self::measure(&placement.item, library)?.unwrap_or(
+                        crate::PictureInfo {
+                            size: crate::Size::EMPTY,
+                            duration: crate::Ticks::new(1),
+                        },
+                    );
                     durations.push(info.duration);
                 }
                 crate::PictureInfo {
@@ -386,7 +398,8 @@ impl Document {
                 }
             }
             Item::Transformation(transformation) => {
-                let Some(mut info) = Self::measure(&transformation.item, library)? else {
+                let Some(mut info) = Self::measure_name(transformation.item.name(), library)?
+                else {
                     return Ok(None);
                 };
                 for op in &transformation.ops {
@@ -430,7 +443,7 @@ impl Document {
             Item::Timeline(timeline) => {
                 let mut shown = Vec::new();
                 for frame in &timeline.frames {
-                    let Some(info) = Self::measure(&frame.item, library)? else {
+                    let Some(info) = Self::measure_name(frame.item.name(), library)? else {
                         return Ok(None);
                     };
                     shown.push(info);
@@ -452,8 +465,12 @@ impl Document {
                     duration: crate::Ticks::new(duration),
                 }
             }
-            Item::Tint(tint) => return Self::measure(&tint.item, library),
-            Item::Alias(alias) => return Self::measure(&alias.item, library),
+            Item::Tint(tint) => return Self::measure_name(tint.item.name(), library),
+            // An `alias` is not a picture: it is resolved where a reference is
+            // written, and what it names is measured there. Only a caller that
+            // asked for the alias itself reaches this, and it has no picture
+            // to give.
+            Item::Alias(_) => return Ok(None),
             Item::Palette(_) | Item::Rendering(_) => return Ok(None),
         };
         Ok(Some(info))
@@ -524,7 +541,7 @@ impl Document {
             Item::Timeline(timeline) => {
                 let mut picture: Option<crate::PictureInfo> = None;
                 for frame in &timeline.frames {
-                    let info = Self::measure(&frame.item, library)?
+                    let info = Self::measure_name(frame.item.name(), library)?
                         .expect("check resolved every reference before the shapes");
                     if frame.start >= info.duration {
                         return Err(DocumentError::StartTooFar {
@@ -565,25 +582,27 @@ impl Document {
         item: &Item,
         library: &crate::Library,
     ) -> Result<(), DocumentError> {
-        // Every reference reached so far, in the order they were walked. An
-        // item seen again is its own cycle elsewhere, and walking it again
-        // would only repeat that walk.
+        // The items reached so far, by their resolved name. An item seen
+        // again is its own cycle elsewhere, and walking it again would only
+        // repeat that walk. Resolved, because two references that reach one
+        // item by different names -- through an alias, or from another
+        // document -- are the same item.
         let mut seen = std::collections::BTreeSet::new();
         let mut stack = vec![(item, Vec::new())];
         while let Some((current, walked)) = stack.pop() {
             for (reference, _) in current.references() {
                 let mut walked = walked.clone();
                 walked.push(reference.clone());
-                if reference.name() == item.name() {
+                let found = library.resolve(reference).expect("reference was checked");
+                if found.name() == item.name() {
                     return Err(DocumentError::ReferenceCycle {
                         item: item.name().clone(),
                         references: walked,
                     });
                 }
-                if !seen.insert(reference.clone()) {
+                if !seen.insert(found.name().clone()) {
                     continue;
                 }
-                let found = Self::find(item.name(), reference, library)?;
                 stack.push((found, walked));
             }
         }

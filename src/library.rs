@@ -140,6 +140,10 @@ impl Library {
     ///
     /// Every item named along the way must be there: call this on a
     /// library that holds the documents they are in.
+    ///
+    /// An `alias` is not a picture: the name is looked up as it is given,
+    /// and what an alias stands for is not measured. The references that an
+    /// alias may stand for are resolved first, as `Document::check` does.
     pub fn get_picture_info(&self, name: &ItemName) -> Option<crate::PictureInfo> {
         let item = self.get_item(name)?;
         Document::measure_item(item, self).ok().flatten()
@@ -260,5 +264,20 @@ mod tests {
 
         assert_eq!(library.resolve(&reference("pets.json", "dog")), None);
         assert_eq!(library.resolve(&reference("wild.json", "cat")), None);
+    }
+
+    #[test]
+    fn get_picture_info_does_not_follow_an_alias() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"alias","name":"puss","item":"cat"}"#,
+            ))
+            .expect("the alias names `cat`");
+
+        assert!(library.get_picture_info(&item_name("main.json", "cat")).is_some());
+        assert_eq!(library.get_picture_info(&item_name("main.json", "puss")), None);
     }
 }

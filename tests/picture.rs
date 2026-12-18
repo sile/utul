@@ -127,21 +127,45 @@ fn a_timeline_is_as_long_as_its_frames_are_held() {
 }
 
 #[test]
-fn a_tint_and_an_alias_are_the_picture_they_hold() {
+fn a_tint_is_the_picture_it_holds() {
     let library = library(
         "a.json",
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛⬜"]},
-           {"type":"tint","name":"warm","item":"dot"},
-           {"type":"alias","name":"also-dot","item":"dot"}]"#,
+           {"type":"tint","name":"warm","item":"dot"}]"#,
     );
 
-    let expected = utul::PictureInfo {
-        size: size(2, 1),
-        duration: utul::Ticks::new(1),
-    };
-    assert_eq!(info(&library, "warm"), expected);
-    assert_eq!(info(&library, "also-dot"), expected);
+    assert_eq!(
+        info(&library, "warm"),
+        utul::PictureInfo {
+            size: size(2, 1),
+            duration: utul::Ticks::new(1),
+        }
+    );
+}
+
+#[test]
+fn an_alias_stands_for_the_picture_it_names_where_a_reference_resolves_it() {
+    let library = library(
+        "a.json",
+        r#"[{"utul":"0.1"},
+           {"type":"sprite","name":"dot","pixels":["⬛⬜"]},
+           {"type":"alias","name":"also-dot","item":"dot"},
+           {"type":"composition","name":"scene","width":2,"height":1,"placements":[{"item":"also-dot"}]}]"#,
+    );
+
+    assert_eq!(
+        info(&library, "scene"),
+        utul::PictureInfo {
+            size: size(2, 1),
+            duration: utul::Ticks::new(1),
+        }
+    );
+    assert_eq!(
+        library.get_picture_info(&name("a.json", "also-dot")),
+        None,
+        "an alias is not a picture of its own"
+    );
 }
 
 #[test]
