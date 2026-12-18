@@ -263,6 +263,12 @@ impl Document {
         reference: &ItemRef,
         library: &'a crate::Library,
     ) -> Result<&'a Item, DocumentError> {
+        // The library resolves the reference, with every alias followed.
+        // Only when it finds nothing does the walk below run, to say which
+        // name was missing or where a cycle starts.
+        if let Some(item) = library.resolve(reference) {
+            return Ok(item);
+        }
         // An error names the reference as it is written, so the walk moves a
         // cursor of its own and leaves `reference` alone.
         let mut cursor = reference.name().clone();

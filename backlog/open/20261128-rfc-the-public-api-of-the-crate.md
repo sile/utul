@@ -135,37 +135,44 @@ whole. Every failure is a `DocumentError`.
 [20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
 settles that two written names are the same item when they resolve to the
 same item, with every `alias` followed first, and that the library is the
-one place a written reference becomes a resolved one. The answer is an
-ordinary `ItemName`, the name after aliases are followed:
+one place a written reference becomes a resolved one. The answer is the
+item itself, with every `alias` followed:
 
 ```rust
 impl Library {
     /// The item `reference` resolves to, with every `alias` followed, or
     /// `None` when a name along the way is not in the library.
-    pub fn resolve(&self, reference: &ItemRef) -> Option<ItemName>;
+    pub(crate) fn resolve<'a>(&'a self, reference: &ItemRef) -> Option<&'a Item>;
 }
 ```
 
-No separate type is given to the resolved answer. A reference's written
-form is `ItemRef`, and what it resolves to is an `ItemName`; two references
-name the same item when `resolve` gives them equal `ItemName`s. The
-`ResolvedRef` newtype that was proposed for this was dropped: no operation
-takes a resolved name where a written one would be wrong to pass, so the
-newtype would only repeat `ItemName`'s own API.
+It is `pub(crate)`: a caller who holds a written reference wants the item
+itself, from `Library::get_item`, and its name from `Item::name`; following
+an alias chain is the crate's own need, when it compares references.
+
+`Library::get_item` looks a name up as it is given and does not follow an
+alias; `resolve` follows every alias from a reference as it is written to
+the item at its end. It gives the item
+rather than its name, so a caller that wants the item does not look it up a
+second time; a caller that compares two of them compares their names. No
+separate type is given to the resolved answer: `ResolvedRef` that was
+proposed for this was dropped, because no operation takes a resolved name
+where a written one would be wrong to pass, so the newtype would only repeat
+`ItemName`'s own API.
 
 ### What a library resolves
 
 [20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
 settles that the library is the one place a written reference becomes the
 item it names. `Library::resolve(&self, reference: &ItemRef) ->
-Option<ItemName>` looks the reference up in the document its own path
+Option<&Item>` looks the reference up in the document its own path
 names and follows every `alias` to its end, every time it is asked; no index
 is kept, because a picture is a few hundred pixels and resolving a reference
 is a handful of lookups, so caching waits until a measurement says it is
 needed. Everything that compares references -- a tint against the tints a
 sprite is inside, a rendering's `palettes` against the palettes it names, a
 placement against what it places -- resolves both sides through the library
-and compares the resolved `ItemName`s.
+and compares the names of the items it gives back.
 
 There is no part for a version, an item type or a palette: those are inside a
 `Document`, reached through it, and are not handed to a caller on their own

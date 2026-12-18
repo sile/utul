@@ -7,6 +7,7 @@ use crate::Document;
 use crate::DocumentPath;
 use crate::Item;
 use crate::ItemName;
+use crate::ItemRef;
 
 /// The documents one document is used with.
 ///
@@ -102,6 +103,33 @@ impl Library {
             .and_then(|document| document.get_item(name))
     }
 
+    /// The item `reference` resolves to, with every `alias` followed, or
+    /// `None` when a name along the way is not in the library.
+    ///
+    /// The library is the one place a written reference becomes the item it
+    /// names: the answer is looked up each time it is asked, with no index
+    /// kept from a name to its target. A chain that goes back to a name
+    /// already followed is not followed again: `Document::check` refuses
+    /// such a cycle, so no document that entered the library holds one. A
+    /// chain that does cycle ends at no item, so it gets `None`.
+    ///
+    /// [`Library::get_item`] looks a name up as it is given and does not
+    /// follow an alias; this follows every alias from a reference as it is
+    /// written to the item at its end.
+    pub(crate) fn resolve<'a>(&'a self, reference: &ItemRef) -> Option<&'a Item> {
+        let mut name = reference.name();
+        let mut followed = std::collections::BTreeSet::new();
+        loop {
+            if !followed.insert(name.clone()) {
+                return None;
+            }
+            match self.get_item(name)? {
+                Item::Alias(alias) => name = alias.item.name(),
+                item => return Some(item),
+            }
+        }
+    }
+
     /// The size of the picture `name` names and how long one turn of it
     /// takes, or `None` if there is no such picture.
     ///
@@ -137,5 +165,100 @@ impl Library {
         }
         reached.remove(path);
         reached.into_iter().collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HEADER: &str = r#"{"utul":"0.1"}"#;
+
+    fn with_header(items: &str) -> String {
+        format!("[{HEADER},{items}]")
+    }
+
+    fn sprite(name: &str) -> String {
+        format!(r#"{{"type":"sprite","name":"{name}","pixels":["⬛⬜"]}}"#)
+    }
+
+    fn document(at: &str, items: &str) -> Document {
+        Document::parse(path(at), &with_header(items)).expect("the document is valid")
+    }
+
+    fn path(path: &str) -> DocumentPath {
+        DocumentPath::new(path).expect("the path is relative")
+    }
+
+    fn item_name(at: &str, local_name: &str) -> ItemName {
+        ItemName::new(path(at), local_name).expect("the test name has no `@`")
+    }
+
+    fn reference(at: &str, local_name: &str) -> ItemRef {
+        ItemRef::new(item_name(at, local_name))
+    }
+
+    #[test]
+    fn resolve_names_the_item_a_reference_names() {
+        let mut library = Library::new();
+        library
+            .add(document("pets.json", &sprite("cat")))
+            .expect("the document refers to nothing");
+
+        let resolved = library
+            .resolve(&reference("pets.json", "cat"))
+            .expect("`cat` is there");
+
+        assert_eq!(resolved.name(), &item_name("pets.json", "cat"));
+    }
+
+    #[test]
+    fn resolve_follows_an_alias_to_the_item_it_stands_for() {
+        let mut library = Library::new();
+        library
+            .add(document("pets.json", &sprite("cat")))
+            .expect("the document refers to nothing");
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"alias","name":"puss","item":"cat@pets.json"}"#,
+            ))
+            .expect("`pets.json` is there");
+
+        let resolved = library
+            .resolve(&reference("main.json", "puss"))
+            .expect("`puss` stands for `cat`");
+
+        assert_eq!(resolved.name(), &item_name("pets.json", "cat"));
+    }
+
+    #[test]
+    fn resolve_follows_a_chain_of_aliases_to_its_end() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"alias","name":"puss","item":"cat"},
+                    {"type":"alias","name":"kitty","item":"puss"}"#,
+            ))
+            .expect("the aliases name `cat`");
+
+        let resolved = library
+            .resolve(&reference("main.json", "kitty"))
+            .expect("`kitty` stands for `cat`");
+
+        assert_eq!(resolved.name(), &item_name("main.json", "cat"));
+    }
+
+    #[test]
+    fn resolve_answers_none_for_a_name_the_library_does_not_hold() {
+        let mut library = Library::new();
+        library
+            .add(document("pets.json", &sprite("cat")))
+            .expect("the document refers to nothing");
+
+        assert_eq!(library.resolve(&reference("pets.json", "dog")), None);
+        assert_eq!(library.resolve(&reference("wild.json", "cat")), None);
     }
 }
