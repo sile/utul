@@ -83,7 +83,7 @@ impl Sprite {
         let mut colors = Colors::default();
         for palette in palettes {
             for rule in &palette.colors {
-                if crate::paint::matches_rule(library, rule, self, tints) {
+                if rule.matches(library, self, tints) {
                     colors = rule.paint(colors);
                 }
             }
