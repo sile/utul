@@ -4,7 +4,7 @@
 
 Settle how a caller gets the frame of a picture that lasts more than one
 turn. It is split off
-[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+`20261128-rfc-the-public-api-of-the-crate`
 because that RFC settles a still painting -- a document, a rendering and the
 pixels -- and a picture that moves raises questions a still one does not.
 
@@ -44,6 +44,11 @@ A rendering is not marked still or moving. A document does not say: a
 rendering names a picture, and the picture's length says whether it moves.
 A caller that wants to know reads the length and finds it one.
 
+The language does not say whether a rendering is still or moving, and it is
+not added: a still picture is a picture of length one, and the length is
+already there to be read. A document that said it too would say the same
+thing twice, and could say it wrong.
+
 ### Seconds are the caller's business
 
 A turn is not a second, and the crate does not convert between them. A
@@ -66,12 +71,21 @@ and the shape of its picture, was turned down for leaving the shape stale
 beside a rendering that can change; see *Alternatives*. A caller that runs
 the turns round and round works out from the `duration` that it goes back
 to the start, because the crate never counts past the end: it is handed a
-turn already counted around. See *Open questions* for whether the language
-should say that, or leave it to whatever draws.
+turn already counted around. Whether to loop, stop, or rewind is whatever
+draws; the crate does neither.
+
+A turn past the end is an error, for now. The caller knows the length
+before it asks (it asks for a picture's shape through `get_picture_info`),
+and the drawing call checks that the turn is inside `0..duration` and
+answers [`DocumentError::TickPastEnd`] when it is not. It is not counted
+around inside the crate: a caller that loops counts the turn around itself,
+and a caller that stops gets the error it expects. Counting around here
+would hide a caller that forgot to loop, and a caller that does not loop
+would have no way to ask for a turn past the end at all.
 
 Nothing more is settled here about the call that draws. Its name, its
 arguments and whether it hands back a frame or draws into one are for
-[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+`20261128-rfc-the-public-api-of-the-crate`
 to settle, together with
 [20261212-rfc-what-a-sprite-is-drawn-with](../closed/20261212-rfc-what-a-sprite-is-drawn-with.md);
 this RFC settles only that the turn is among those arguments and that a
@@ -99,7 +113,7 @@ asked for on its own instead, as a picture's shape already is.
 
 **Passing a moment to every painting**, so that a still frame and a moving
 one are one call. Rejected in
-[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md):
+`20261128-rfc-the-public-api-of-the-crate`:
 a still picture has no moment to speak of, and a call with a parameter that
 is always the same is a call that is wrong for its commonest use. This RFC
 settles it the other way: every picture lasts at least one turn, so every
@@ -107,11 +121,17 @@ painting takes a turn, and a still picture is the one that lasts one.
 
 ## Open questions
 
-- Should the language say that a rendering is still or moving, rather than
-  leaving it to be read from the length?
-- Does drawing a picture round and round belong to the crate (a switch of
-  its own), or to whatever draws it? The language says neither. This RFC
-  leaves it to whatever draws, which counts a turn past the end around
-  before asking.
+None left. The two questions the first draft left open are settled above:
+the language does not mark a rendering still or moving (the length says
+it), and drawing round and round is left to whatever draws, which counts a
+turn past the end around before asking; the crate refuses a turn past the
+end with [`DocumentError::TickPastEnd`].
 
 ## Outcome
+
+The RFC is accepted: the turn is counted in turns, passed by the caller and
+checked to be inside `0..duration`, and the rendering keeps only what the
+document says. `Library::render` takes the rendering's name and the turn
+and gives back `Result<Frame, DocumentError>`, as
+`20261128-rfc-the-public-api-of-the-crate`
+settles.

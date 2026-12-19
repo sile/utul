@@ -62,7 +62,7 @@ first thing the tool has to do is argue with it.
 - **A painting is of one turn.** This RFC settles the shape of one frame:
   the rendering, the turn, and the pixels. Which turn to show
   is given by the caller, and how a turn is worked out in seconds is
-  [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md)'s,
+  [20261128-rfc-how-time-is-asked-for](../closed/20261128-rfc-how-time-is-asked-for.md)'s,
   as is whether the language should say a rendering is still or moving. A
   picture that is still is a picture whose length is one, so a still painting
   is not a special case of a moving one: it is the same call.
@@ -121,7 +121,7 @@ by the name it asked with.
 
 It takes the tick because the crate holds no clock: which turn to draw is
 the caller's to say. See
-[20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md)
+[20261128-rfc-how-time-is-asked-for](../closed/20261128-rfc-how-time-is-asked-for.md)
 for why, and for why a still picture takes the same call.
 
 It gives back `Result`, not `Frame`, because the name may not name a
@@ -359,7 +359,7 @@ noticing, where a type hierarchy is a change to every match arm.
   today: a rendering names a picture, and the picture's length is one or it
   is more. Whether that is enough -- for a caller, and for an editor that
   should show which renderings move -- is
-  [20261128-rfc-how-time-is-asked-for](20261128-rfc-how-time-is-asked-for.md),
+  [20261128-rfc-how-time-is-asked-for](../closed/20261128-rfc-how-time-is-asked-for.md),
   since it is time either way.
 - How many stages are there? Three: a document is parsed, then says what it
   needs, then is painted with what it needs. Parsing is alone because an

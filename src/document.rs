@@ -87,6 +87,15 @@ pub enum DocumentError {
         /// The item whose length does not fit.
         item: ItemName,
     },
+    /// A turn was asked for past the end of the picture.
+    TickPastEnd {
+        /// The rendering that was asked for.
+        rendering: ItemName,
+        /// The turn that was asked for.
+        tick: crate::Ticks,
+        /// How long one turn of the picture is.
+        duration: crate::Ticks,
+    },
 }
 
 impl std::fmt::Display for DocumentError {
@@ -157,6 +166,16 @@ impl std::fmt::Display for DocumentError {
             Self::TicksOverflow { item } => {
                 write!(f, "`{item}` lasts longer than a tick count can hold")
             }
+            Self::TickPastEnd {
+                rendering,
+                tick,
+                duration,
+            } => write!(
+                f,
+                "`{rendering}` was asked for tick {}, but one turn of it takes {}",
+                tick.get(),
+                duration.get()
+            ),
         }
     }
 }
