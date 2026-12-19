@@ -56,6 +56,45 @@ impl Sprite {
     pub fn size(&self) -> crate::Size {
         self.pixels.size()
     }
+
+    /// The two colors the sprite's cells are painted with under `palettes`.
+    ///
+    /// The rules of `palettes` are applied top to bottom, each painting the
+    /// sprites it matches, and a rule sets only the parts it holds: an `ink`
+    /// alone leaves `blank` as the rules before it left it, and the other way
+    /// round. A sprite no rule matches keeps the colors a painting starts
+    /// from, [`Colors::default`].
+    ///
+    /// `tints` are the tints the sprite sits inside: every rule's `tint` is
+    /// resolved through `library` before it is compared, so `red`,
+    /// `red@shared.json` and an alias of `red` match the same tint. A rule
+    /// with no `tint` or `class` matches every sprite; a rule with both
+    /// matches only a sprite inside that tint and carrying that class.
+    ///
+    /// Every reference is taken to have been checked by `library`:
+    /// `Document::check` refuses a palette whose `tint` is not a tint, so a
+    /// `tint` a rule names resolves here.
+    pub fn decide_colors(
+        &self,
+        library: &crate::Library,
+        palettes: &[&crate::Palette],
+        tints: &[&ItemName],
+    ) -> Colors {
+        let mut colors = Colors::default();
+        for palette in palettes {
+            for rule in &palette.colors {
+                if crate::paint::matches_rule(library, rule, self, tints) {
+                    if let Some(ink) = rule.ink {
+                        colors.ink = ink;
+                    }
+                    if let Some(blank) = rule.blank {
+                        colors.blank = blank;
+                    }
+                }
+            }
+        }
+        colors
+    }
 }
 
 /// Draws the sprite into a frame of its own size.

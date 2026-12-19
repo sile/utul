@@ -1,54 +1,13 @@
-//! What colours paint a sprite's cells under a palette.
+//! Which palette rules paint a sprite's cells.
 
-use crate::Colors;
 use crate::ItemName;
 use crate::ItemRef;
 use crate::Library;
-use crate::Palette;
 use crate::PaletteColor;
 use crate::Sprite;
 
-/// The colours a sprite's two kinds of cell take under `palettes`.
-///
-/// The rules of `palettes` are applied top to bottom, each painting the
-/// sprites it matches, and a rule sets only the parts it holds: an `ink`
-/// alone leaves `blank` as the rules before it left it, and the other way
-/// round. A sprite no rule matches keeps the colours a painting starts
-/// from, [`Colors::default`].
-///
-/// `tints` are the tints the sprite sits inside: every rule's `tint` is
-/// resolved through `library` before it is compared, as `Library::resolve`
-/// gives it, so `red`, `red@shared.json` and an alias of `red` match the
-/// same tint. A rule with no `tint` or `class` matches every sprite; a rule
-/// with both matches only a sprite inside that tint and carrying that class.
-///
-/// Every reference is taken to have been checked by `library`:
-/// `Document::check` refuses a palette whose `tint` is not a tint, so a
-/// `tint` a rule names resolves here.
-pub(crate) fn colors_for(
-    library: &Library,
-    palettes: &[&Palette],
-    sprite: &Sprite,
-    tints: &[&ItemName],
-) -> Colors {
-    let mut colors = Colors::default();
-    for palette in palettes {
-        for rule in &palette.colors {
-            if matches_rule(library, rule, sprite, tints) {
-                if let Some(ink) = rule.ink {
-                    colors.ink = ink;
-                }
-                if let Some(blank) = rule.blank {
-                    colors.blank = blank;
-                }
-            }
-        }
-    }
-    colors
-}
-
 /// Whether `rule` paints `sprite`, which sits inside `tints`.
-fn matches_rule(
+pub(crate) fn matches_rule(
     library: &Library,
     rule: &PaletteColor,
     sprite: &Sprite,
@@ -96,11 +55,14 @@ fn in_tint(library: &Library, reference: &ItemRef, tints: &[&ItemName]) -> bool 
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::Colors;
     use crate::Document;
     use crate::DocumentPath;
     use crate::Item;
+    use crate::Palette;
     use crate::Rgba;
+
+    use super::*;
 
     fn path(text: &str) -> DocumentPath {
         DocumentPath::new(text).expect("the test path is a path")
@@ -165,7 +127,7 @@ mod tests {
         let cat = sprite(&library, &name("a.json", "cat"));
         let p = palette(&library, &name("a.json", "p"));
 
-        let colors = colors_for(&library, &[p], &cat, &[]);
+        let colors = cat.decide_colors(&library, &[p], &[]);
 
         assert_eq!(colors.ink, red());
         assert_eq!(colors.blank, Colors::default().blank);
@@ -185,7 +147,7 @@ mod tests {
         let cat = sprite(&library, &name("a.json", "cat"));
         let p = palette(&library, &name("a.json", "p"));
 
-        let colors = colors_for(&library, &[p], &cat, &[]);
+        let colors = cat.decide_colors(&library, &[p], &[]);
 
         assert_eq!(colors, Colors::default());
     }
@@ -208,8 +170,8 @@ mod tests {
         let cat = sprite(&library, &name("a.json", "cat"));
         let tail = sprite(&library, &name("a.json", "tail"));
 
-        assert_eq!(colors_for(&library, &[p], &cat, &[]).ink, red());
-        assert_eq!(colors_for(&library, &[p], &tail, &[]), Colors::default());
+        assert_eq!(cat.decide_colors(&library, &[p], &[]).ink, red());
+        assert_eq!(tail.decide_colors(&library, &[p], &[]), Colors::default());
     }
 
     #[test]
@@ -233,11 +195,11 @@ mod tests {
 
         // The tint holds but the class does not.
         assert_eq!(
-            colors_for(&library, &[p], &cat, &[&night]),
+            cat.decide_colors(&library, &[p], &[&night]),
             Colors::default()
         );
         // The class holds but the tint does not.
-        assert_eq!(colors_for(&library, &[p], &cat, &[]), Colors::default());
+        assert_eq!(cat.decide_colors(&library, &[p], &[]), Colors::default());
     }
 
     #[test]
@@ -262,9 +224,9 @@ mod tests {
         let night = name("a.json", "night");
         let other = name("a.json", "red");
 
-        assert_eq!(colors_for(&library, &[p], &cat, &[&night]).ink, red());
+        assert_eq!(cat.decide_colors(&library, &[p], &[&night]).ink, red());
         assert_eq!(
-            colors_for(&library, &[p], &cat, &[&other]),
+            cat.decide_colors(&library, &[p], &[&other]),
             Colors::default()
         );
     }
@@ -293,7 +255,7 @@ mod tests {
         let cat = sprite(&library, &name("shared.json", "cat"));
         let red_tint = name("shared.json", "red");
 
-        let colors = colors_for(&library, &[p], &cat, &[&red_tint]);
+        let colors = cat.decide_colors(&library, &[p], &[&red_tint]);
 
         assert_eq!(colors.ink, red());
     }
@@ -327,12 +289,12 @@ mod tests {
         // tint `crimson` resolves to, which is `red`.
         let red_tint = name("shared.json", "red");
 
-        assert_eq!(colors_for(&library, &[p], &cat, &[&red_tint]).ink, blue());
+        assert_eq!(cat.decide_colors(&library, &[p], &[&red_tint]).ink, blue());
         // `crimson` is not a tint of its own: put in by mistake, it matches
         // nothing, since the rule resolves to `red`.
         let alias = name("shared.json", "crimson");
         assert_eq!(
-            colors_for(&library, &[p], &cat, &[&alias]),
+            cat.decide_colors(&library, &[p], &[&alias]),
             Colors::default()
         );
     }
@@ -354,7 +316,7 @@ mod tests {
         let p = palette(&library, &name("a.json", "p"));
         let cat = sprite(&library, &name("a.json", "cat"));
 
-        let colors = colors_for(&library, &[p], &cat, &[]);
+        let colors = cat.decide_colors(&library, &[p], &[]);
 
         assert_eq!(colors.ink, black());
         assert_eq!(colors.blank, blue());
@@ -377,7 +339,7 @@ mod tests {
         let p = palette(&library, &name("a.json", "p"));
         let cat = sprite(&library, &name("a.json", "cat"));
 
-        let colors = colors_for(&library, &[p], &cat, &[]);
+        let colors = cat.decide_colors(&library, &[p], &[]);
 
         assert_eq!(
             colors,
@@ -408,7 +370,7 @@ mod tests {
         let base = palette(&library, &name("a.json", "base"));
         let touch = palette(&library, &name("a.json", "touch"));
 
-        let colors = colors_for(&library, &[base, touch], &cat, &[]);
+        let colors = cat.decide_colors(&library, &[base, touch], &[]);
 
         assert_eq!(colors.ink, red());
         assert_eq!(colors.blank, blue());
@@ -424,6 +386,6 @@ mod tests {
         )]);
         let cat = sprite(&library, &name("a.json", "cat"));
 
-        assert_eq!(colors_for(&library, &[], &cat, &[]), Colors::default());
+        assert_eq!(cat.decide_colors(&library, &[], &[]), Colors::default());
     }
 }
