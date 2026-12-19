@@ -14,6 +14,7 @@ mod item;
 mod item_ref;
 mod json;
 mod name;
+mod paint;
 mod palette;
 mod picture;
 mod position;
