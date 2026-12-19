@@ -23,6 +23,18 @@ pub struct PaletteColor {
 }
 
 impl PaletteColor {
+    /// `colors` with the parts this rule holds painted over.
+    ///
+    /// A rule sets only the parts it holds: an `ink` alone leaves `blank` as
+    /// `colors` had it, and the other way round. A rule setting neither
+    /// gives `colors` back unchanged.
+    pub(crate) fn paint(&self, colors: crate::Colors) -> crate::Colors {
+        crate::Colors {
+            ink: self.ink.unwrap_or(colors.ink),
+            blank: self.blank.unwrap_or(colors.blank),
+        }
+    }
+
     /// Reads a rule written in the document at `path`.
     pub(crate) fn from_json_value(
         path: &DocumentPath,

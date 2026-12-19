@@ -84,12 +84,7 @@ impl Sprite {
         for palette in palettes {
             for rule in &palette.colors {
                 if crate::paint::matches_rule(library, rule, self, tints) {
-                    if let Some(ink) = rule.ink {
-                        colors.ink = ink;
-                    }
-                    if let Some(blank) = rule.blank {
-                        colors.blank = blank;
-                    }
+                    colors = rule.paint(colors);
                 }
             }
         }
