@@ -369,13 +369,16 @@ Each element of `frames` is an object:
   is no exception: `start` on it is 0 or an error.
 - `duration` (optional, default 1) — how long it is shown, in units. It may
   be 0, which shows nothing. There is no upper bound; a `duration` longer than
-  the referred picture loops it round. The loop goes back to the picture's
-  first turn, not to `start`; `start` is only where the first pass begins.
+  the referred picture loops it round.
 
 Rules:
 
 - A unit is a plain count; how many seconds a unit lasts is decided by the
   `timescale` of the `rendering` that draws it.
+- A frame opens on the referred picture's tick `start` and goes on from
+  there tick by tick. A `duration` running past the picture's last tick loops
+  it round: past the last tick, it starts again from its first tick (tick 0),
+  not from `start`.
 - A `sprite` is 1 tick long when put in a frame, like any other picture of
   that length.
 - An empty timeline (`"frames": []`) is allowed; its length is 0.
