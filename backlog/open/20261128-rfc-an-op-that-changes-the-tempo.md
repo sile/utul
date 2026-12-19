@@ -22,7 +22,9 @@ it is used.
 
 Sketch only; the details are the point of this RFC and are not settled.
 
-An op named `tempo` or `stretch`, inside a `transformation`, whose subject is
+An op named `tempo` or `stretch`, inside
+[`20261219-rfc-rename-transformation-to-effect`](20261219-rfc-rename-transformation-to-effect.md)
+renames `transformation` to `effect`, whose subject is
 a picture with time:
 
 ```jsonc
@@ -43,7 +45,9 @@ settle first, since it changes where the picture lives.
 
 Resampling where the picture is used (an element of a composition, a frame of
 a timeline). Rejected for now because the same resampled picture would then be
-written twice, and because `transformation` already exists as the place for
+written twice, and because `transformation` (renamed to `effect` by
+[20261219-rfc-rename-transformation-to-effect](20261219-rfc-rename-transformation-to-effect.md))
+already exists as the place for
 "the same picture, derived differently".
 
 A `timescale` on a picture itself. Rejected: it would make every item carry a
