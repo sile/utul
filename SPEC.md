@@ -148,7 +148,11 @@ Each element of `placements` is an object:
 
 Rules:
 
-- Elements are drawn in order: the last one is on top.
+- Elements are drawn in order: the last one is on top. An element is blended
+  over what is already drawn, as pixels with alpha are usually blended: a
+  fully opaque pixel covers what is under it, a fully transparent one leaves
+  it as it is, and one in between lets it show through. The canvas starts
+  fully transparent, as if nothing were drawn yet.
 - The canvas is the visible area: whatever an element puts outside it is
   clipped away. A nested composition is clipped by its own size first, then
   by the enclosing one.
@@ -315,6 +319,10 @@ is drawn once and stopped, or drawn round and round, is not part of the
 picture and not part of the `rendering` either: it is decided by whatever
 draws it, in what order it asks for turns.
 
+A picture is not marked still or moving, in a document or in a `rendering`:
+the picture's length says whether it moves, and a still picture is one of
+length 1.
+
 Every picture is a sequence of frames, and takes some length of time to
 turn once. A `sprite` is a frame of its own: it is 1 tick long, and so is a
 `composition` or `tilemap` built only from such pictures. There is no
@@ -361,7 +369,8 @@ Each element of `frames` is an object:
   is no exception: `start` on it is 0 or an error.
 - `duration` (optional, default 1) — how long it is shown, in units. It may
   be 0, which shows nothing. There is no upper bound; a `duration` longer than
-  the referred picture loops it round.
+  the referred picture loops it round. The loop goes back to the picture's
+  first turn, not to `start`; `start` is only where the first pass begins.
 
 Rules:
 
