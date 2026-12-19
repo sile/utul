@@ -7,7 +7,7 @@ fn parse(text: &str) -> utul::Document {
     utul::Document::parse(path("a.json"), &text).expect("the test document is valid JSON")
 }
 
-fn sprite(text: &str) -> utul::SpriteItem {
+fn sprite(text: &str) -> utul::Sprite {
     let document = parse(&format!(r#"{{"type":"sprite",{text}}}"#));
     let utul::Item::Sprite(sprite) = document.items()[0].clone() else {
         panic!("the item is a sprite")

@@ -10,7 +10,7 @@ use crate::Rgba;
 /// One sprite of a document, with its name carrying the document it is
 /// written in.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SpriteItem {
+pub struct Sprite {
     /// The name the sprite is defined under.
     pub name: ItemName,
     /// The classes the sprite carries. The order carries no meaning.
@@ -19,7 +19,7 @@ pub struct SpriteItem {
     pub pixels: SpritePixels,
 }
 
-impl SpriteItem {
+impl Sprite {
     /// Reads a sprite written in the document at `path`.
     pub(crate) fn from_json_value(
         path: &DocumentPath,
@@ -62,7 +62,7 @@ impl SpriteItem {
 ///
 /// Every cell is painted: an ink cell with [`Colors::ink`] and a blank
 /// cell with [`Colors::blank`].
-impl SpriteItem {
+impl Sprite {
     /// Paints the sprite into a frame of its own size, using `colors`.
     pub fn to_frame(&self, colors: Colors) -> crate::Frame {
         let size = self.size();

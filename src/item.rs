@@ -1,12 +1,12 @@
 //! One item of a document.
 
-use crate::{ Alias, Composition, DocumentPath, ItemName, ItemRef, Palette, Rendering, SpriteItem, Tilemap, Timeline, Tint, Transformation };
+use crate::{ Alias, Composition, DocumentPath, ItemName, ItemRef, Palette, Rendering, Sprite, Tilemap, Timeline, Tint, Transformation };
 
 /// One item of a document, whichever kind it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Item {
     /// `sprite`: a grid of ink and blank cells.
-    Sprite(SpriteItem),
+    Sprite(Sprite),
     /// `composition`: several pictures placed on one canvas.
     Composition(Composition),
     /// `transformation`: a picture derived from another by operations.
@@ -225,7 +225,7 @@ impl Item {
             .required()?
             .to_unquoted_string_str()?;
         match kind.as_ref() {
-            "sprite" => Ok(Self::Sprite(SpriteItem::from_json_value(path, value)?)),
+            "sprite" => Ok(Self::Sprite(Sprite::from_json_value(path, value)?)),
             "composition" => Ok(Self::Composition(Composition::from_json_value(
                 path, value,
             )?)),

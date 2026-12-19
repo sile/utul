@@ -6,7 +6,7 @@ use crate::ItemRef;
 use crate::Library;
 use crate::Palette;
 use crate::PaletteColor;
-use crate::SpriteItem;
+use crate::Sprite;
 
 /// The colours a sprite's two kinds of cell take under `palettes`.
 ///
@@ -28,7 +28,7 @@ use crate::SpriteItem;
 pub(crate) fn colors_for(
     library: &Library,
     palettes: &[&Palette],
-    sprite: &SpriteItem,
+    sprite: &Sprite,
     tints: &[&ItemName],
 ) -> Colors {
     let mut colors = Colors::default();
@@ -51,7 +51,7 @@ pub(crate) fn colors_for(
 fn matches_rule(
     library: &Library,
     rule: &PaletteColor,
-    sprite: &SpriteItem,
+    sprite: &Sprite,
     tints: &[&ItemName],
 ) -> bool {
     let tint = match &rule.tint {
@@ -121,7 +121,7 @@ mod tests {
         library
     }
 
-    fn sprite(library: &Library, id: &ItemName) -> SpriteItem {
+    fn sprite(library: &Library, id: &ItemName) -> Sprite {
         match library.get_item(id).expect("the sprite is there") {
             Item::Sprite(sprite) => sprite.clone(),
             item => panic!("`{id}` is a sprite, not {:?}", item.kind()),
