@@ -95,10 +95,14 @@ what the library resolved:
   thing that can turn `red` or `red@shared.json` or `crimson` into an item.
   Nothing outside the library resolves a reference, which is why the
   answer is the same wherever the question is asked.
-- A resolved reference is a document path and an item name. The API
-  proposal settles that this is carried by an ordinary `ItemName` (its
-  `Library::resolve(&self, &ItemRef) -> Option<ItemName>`), with no new
-  type of its own; this RFC settles only what is compared.
+- A resolved reference is a document path and an item name; in code it
+  is the `&Item` that `Library::resolve(&self, reference: &ItemRef) ->
+  Option<&Item>` hands back, whose document and `Item::name()` are the
+  two parts. The API proposal settles that no type of its own is made
+  for it -- a `ResolvedRef` was dropped, since it would only repeat
+  `ItemName`'s own API -- and that a caller that compares references
+  compares the `ItemName`s of the items `resolve` gives; this RFC
+  settles only what is compared.
 - The library resolves a written reference by looking it up when it is
   asked, and follows the alias chain then. It keeps no index from a name to
   its target: a picture is a few hundred pixels and a walk to resolve a
