@@ -123,7 +123,7 @@ impl Composition {
             if duration.get() == 0 {
                 continue;
             }
-            let tick = crate::Ticks::new(ctx.tick().get() % duration.get());
+            let tick = ctx.tick().wrapped_to(duration);
             if let Some(frame) = ctx.with_tick(tick, |ctx| placed.draw(ctx)) {
                 canvas.draw_over(&frame, placement.position);
             }

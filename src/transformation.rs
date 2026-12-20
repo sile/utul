@@ -185,7 +185,7 @@ impl Transformation {
         if duration.get() == 0 {
             return None;
         }
-        let tick = crate::Ticks::new(ctx.tick().get() % duration.get());
+        let tick = ctx.tick().wrapped_to(duration);
         let mut frame = ctx.with_tick(tick, |ctx| inside.draw(ctx))?;
         for op in &self.ops {
             match op {

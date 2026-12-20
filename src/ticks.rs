@@ -19,6 +19,20 @@ impl Ticks {
         self.0
     }
 
+    /// This tick folded into a picture `length` ticks long.
+    ///
+    /// A picture of length `n` is drawn at `self % n`: a tick shorter
+    /// than the picture is left as it is, and one that has reached the
+    /// last tick comes round to tick 0.
+    ///
+    /// `length` 0 says there is no tick to fold into, so the answer is 0.
+    pub const fn wrapped_to(self, length: Self) -> Self {
+        if length.0 == 0 {
+            return Self(0);
+        }
+        Self(self.0 % length.0)
+    }
+
     /// The least common multiple of two lengths, or `None` if it does not
     /// fit in a tick count.
     ///

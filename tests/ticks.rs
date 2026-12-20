@@ -34,6 +34,23 @@ fn a_string_is_not_a_count() {
 }
 
 #[test]
+fn a_tick_shorter_than_the_picture_is_left_as_it_is() {
+    assert_eq!(ticks(0).wrapped_to(ticks(4)), ticks(0));
+    assert_eq!(ticks(3).wrapped_to(ticks(4)), ticks(3));
+}
+
+#[test]
+fn a_tick_at_or_past_the_length_comes_round_to_zero() {
+    assert_eq!(ticks(4).wrapped_to(ticks(4)), ticks(0));
+    assert_eq!(ticks(9).wrapped_to(ticks(4)), ticks(1));
+}
+
+#[test]
+fn a_tick_folded_into_length_zero_is_zero() {
+    assert_eq!(ticks(5).wrapped_to(ticks(0)), ticks(0));
+}
+
+#[test]
 fn the_lcm_of_two_counts_is_the_shortest_turn_they_share() {
     assert_eq!(ticks(2).lcm(ticks(3)), Some(ticks(6)));
     assert_eq!(ticks(4).lcm(ticks(6)), Some(ticks(12)));

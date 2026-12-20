@@ -191,7 +191,7 @@ impl Tilemap {
                 if tile.duration.get() == 0 {
                     continue;
                 }
-                let tick = crate::Ticks::new(ctx.tick().get() % tile.duration.get());
+                let tick = ctx.tick().wrapped_to(tile.duration);
                 if let Some(frame) = ctx.with_tick(tick, |ctx| tile.item.draw(ctx)) {
                     let position = Position {
                         x: (column as u32 * cell.width()) as i32,
