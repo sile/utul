@@ -5,3 +5,6 @@ edition = "2024"
 
 [dependencies]
 nojson = "0.3.16"
+
+[dev-dependencies]
+noprop = "0.2.0"
