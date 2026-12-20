@@ -102,11 +102,12 @@ tints carry all their marks.
 crate does not convert between them -- a caller that counts in seconds reads
 the rendering's `timescale` itself
 ([20261128-rfc-how-time-is-asked-for](../closed/20261128-rfc-how-time-is-asked-for.md)).
-- [ ] Test the crate from `tests/`: a valid document for every item and every
+- [x] Test the crate from `tests/`: a valid document for every item and every
 op; a document per error in `SPEC.md`; the worked example of `tint` in
 `SPEC.md` drawn pixel by pixel; and a document that writes, reads and writes
 again. Properties (with `noprop`) where the rule is "for any": e.g. a
-`clip` result has the rectangle's size.
+`clip` result has the rectangle's size. The drawing is tested end to end in
+`tests/draw.rs` and the write-read-write in `tests/roundtrip.rs`.
 - [ ] Write the crate docs and the `README.md` example so a reader can read
 and draw their first document with nothing but the crate's own docs.
 
