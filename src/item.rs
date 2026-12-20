@@ -282,7 +282,7 @@ impl Item {
                 }
                 todo!("draw a timeline")
             }
-            Self::Transformation(_) => todo!("draw a transformation"),
+            Self::Transformation(transformation) => transformation.draw(ctx),
             Self::Tilemap(_) => todo!("draw a tilemap"),
             // An `alias` is followed before `draw` is reached: the library
             // resolves a reference to the item at the end of the chain.
