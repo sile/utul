@@ -69,6 +69,18 @@ impl<'a> DrawContext<'a> {
         self.tints.pop();
         frame
     }
+
+    /// Runs `draw` with the turn drawn set to `tick`, and puts the old one
+    /// back afterwards.
+    pub(crate) fn with_tick<R, F>(&mut self, tick: crate::Ticks, draw: F) -> R
+    where
+        F: FnOnce(&mut Self) -> R,
+    {
+        let old = std::mem::replace(&mut self.tick, tick);
+        let result = draw(self);
+        self.tick = old;
+        result
+    }
 }
 
 /// One item of a document, whichever kind it is.
