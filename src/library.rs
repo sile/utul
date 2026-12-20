@@ -178,7 +178,7 @@ impl Library {
         let duration = info.duration;
         if tick >= duration {
             return Err(DocumentError::TickPastEnd {
-                rendering: rendering.name.clone(),
+                item: item.name().clone(),
                 tick,
                 duration,
             });
@@ -567,10 +567,10 @@ mod tests {
             matches!(
                 &error,
                 DocumentError::TickPastEnd {
-                    rendering,
+                    item,
                     tick,
                     duration,
-                } if *rendering == item_name("main.json", "main")
+                } if *item == item_name("main.json", "cat")
                     && *tick == crate::Ticks::new(1)
                     && *duration == crate::Ticks::new(1)
             ),

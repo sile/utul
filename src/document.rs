@@ -89,8 +89,8 @@ pub enum DocumentError {
     },
     /// A turn was asked for past the end of the picture.
     TickPastEnd {
-        /// The rendering that was asked for.
-        rendering: ItemName,
+        /// The item that was drawn.
+        item: ItemName,
         /// The turn that was asked for.
         tick: crate::Ticks,
         /// How long one turn of the picture is.
@@ -167,12 +167,12 @@ impl std::fmt::Display for DocumentError {
                 write!(f, "`{item}` lasts longer than a tick count can hold")
             }
             Self::TickPastEnd {
-                rendering,
+                item,
                 tick,
                 duration,
             } => write!(
                 f,
-                "`{rendering}` was asked for tick {}, but one turn of it takes {}",
+                "`{item}` was asked for tick {}, but one turn of it takes {}",
                 tick.get(),
                 duration.get()
             ),
