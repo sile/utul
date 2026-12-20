@@ -97,6 +97,16 @@ impl Sprite {
 /// Every cell is painted: an ink cell with [`Colors::ink`] and a blank
 /// cell with [`Colors::blank`].
 impl Sprite {
+    /// Draws the sprite into a frame of its own size, with the colors
+    /// `decide_colors` picks under the context's palettes and tints.
+    ///
+    /// This is the sprite's part of drawing an item: it is what
+    /// `Item::draw` calls for a sprite.
+    pub(crate) fn draw(&self, ctx: &crate::item::DrawContext) -> crate::Frame {
+        let colors = self.decide_colors(ctx.library(), ctx.palettes(), ctx.tints());
+        self.to_frame(colors)
+    }
+
     /// Paints the sprite into a frame of its own size, using `colors`.
     pub fn to_frame(&self, colors: Colors) -> crate::Frame {
         let size = self.size();

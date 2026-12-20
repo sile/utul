@@ -1,6 +1,75 @@
 //! One item of a document.
 
-use crate::{ Alias, Composition, DocumentPath, ItemName, ItemRef, Palette, Rendering, Sprite, Tilemap, Timeline, Tint, Transformation };
+use crate::{
+    Alias, Composition, DocumentPath, ItemName, ItemRef, Palette, Rendering, Sprite, Tilemap,
+    Timeline, Tint, Transformation,
+};
+
+/// What a drawing walks with: the library references resolve in, the
+/// palettes in painting order, the tints the current item sits inside, and
+/// the turn to draw.
+///
+/// Drawing is not passed four things everywhere: an item takes the
+/// context and hands it down to what it holds, and a `tint` pushes its own
+/// name for as long as it draws what it holds.
+pub(crate) struct DrawContext<'a> {
+    library: &'a crate::Library,
+    palettes: &'a [&'a Palette],
+    /// The tints the current item sits inside, outermost first. Pushed and
+    /// popped by the `tint` that owns them, so a sibling is not tinted by a
+    /// tint that is not its parent.
+    tints: Vec<&'a ItemName>,
+    tick: crate::Ticks,
+}
+
+impl<'a> DrawContext<'a> {
+    /// The context for drawing a picture outside any tint, with `palettes`
+    /// in painting order.
+    pub(crate) fn new(
+        library: &'a crate::Library,
+        tick: crate::Ticks,
+        palettes: &'a [&'a Palette],
+    ) -> Self {
+        Self {
+            library,
+            palettes,
+            tints: Vec::new(),
+            tick,
+        }
+    }
+
+    /// The library references are resolved in.
+    pub(crate) fn library(&self) -> &'a crate::Library {
+        self.library
+    }
+
+    /// The palettes the drawing is made with, in painting order.
+    pub(crate) fn palettes(&self) -> &[&'a Palette] {
+        self.palettes
+    }
+
+    /// The resolved names of the tints the current item sits inside,
+    /// outermost first.
+    pub(crate) fn tints(&self) -> &[&'a ItemName] {
+        &self.tints
+    }
+
+    /// The turn to draw, within the picture's length.
+    pub(crate) fn tick(&self) -> crate::Ticks {
+        self.tick
+    }
+
+    /// Runs `draw` with `tint` added to the tints, and takes it off again.
+    pub(crate) fn with_tint<F>(&mut self, tint: &'a ItemName, draw: F) -> Option<crate::Frame>
+    where
+        F: FnOnce(&mut Self) -> Option<crate::Frame>,
+    {
+        self.tints.push(tint);
+        let frame = draw(self);
+        self.tints.pop();
+        frame
+    }
+}
 
 /// One item of a document, whichever kind it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -160,6 +229,56 @@ impl Item {
                         .map(|palette| (palette, ReferentKind::Palette)),
                 );
                 references
+            }
+        }
+    }
+
+    /// Draws the item into a frame of its own size, at `ctx.tick()`.
+    ///
+    /// A picture whose length is 0 draws nothing and gives back `None`:
+    /// a placement that gets `None` leaves the canvas as it was. A tick
+    /// inside `0..duration` gives `Some` for every other picture.
+    ///
+    /// Every reference the item makes is taken to have been checked by
+    /// `ctx.library()`: the library only holds documents that held when they
+    /// were taken, so each one resolves here.
+    pub(crate) fn draw<'a>(&'a self, ctx: &mut DrawContext<'a>) -> Option<crate::Frame> {
+        match self {
+            Self::Sprite(sprite) => Some(sprite.draw(ctx)),
+            Self::Composition(composition) => Some(composition.draw(ctx)),
+            Self::Tint(tint) => {
+                // The tint adds its own name before it draws what it holds.
+                // The name is the tint's, not the reference's: a reference
+                // through an alias resolves to the tint itself, which is
+                // what a palette rule's `tint` is compared against.
+                let inside = ctx
+                    .library()
+                    .resolve(&tint.item)
+                    .expect("reference was checked");
+                ctx.with_tint(&tint.name, |ctx| inside.draw(ctx))
+            }
+            Self::Timeline(_) => {
+                // A timeline of length 0 (no frames, or only frames of
+                // `duration` 0) draws nothing and is skipped like any other
+                // length-0 picture.
+                let duration = crate::Document::measure_item(self, ctx.library())
+                    .expect("the length was checked when the document was taken")
+                    .expect("a timeline has a length")
+                    .duration;
+                if duration.get() == 0 {
+                    return None;
+                }
+                todo!("draw a timeline")
+            }
+            Self::Transformation(_) => todo!("draw a transformation"),
+            Self::Tilemap(_) => todo!("draw a tilemap"),
+            // An `alias` is followed before `draw` is reached: the library
+            // resolves a reference to the item at the end of the chain.
+            Self::Alias(_) => unreachable!("an alias is resolved before it is drawn"),
+            // A `palette` and a `rendering` are not pictures and are never
+            // placed as one: the check refuses a reference that names one.
+            Self::Palette(_) | Self::Rendering(_) => {
+                unreachable!("a palette and a rendering are not pictures")
             }
         }
     }
