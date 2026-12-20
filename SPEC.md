@@ -165,6 +165,8 @@ Rules:
 - An element may be a picture longer than 1 tick (a `timeline`, or a
   composition built from one); `x` and `y` still apply, and the composition is
   then as long as the rule below says.
+- An element of length 0 is skipped wherever it is placed: it paints no pixel,
+  and the canvas is left as it was (see *Length of a combination*).
 - A composition may not be wider or taller than 1024 cells (see *Size limit*).
 - As with `sprite`, what a blank cell looks like comes from the palette,
   not from the item.
@@ -290,6 +292,8 @@ Rules:
   transformed, used as a tile of another tilemap, or put in a timeline.
 - Tiles may be longer than 1 tick (a `timeline`, or a picture built from
   one). The result is then as long as the rule below says.
+- A tile of length 0 is skipped wherever it is placed: it paints no pixel,
+  and the canvas is left as it was (see *Length of a combination*).
 
 
 ## Size limit
@@ -338,6 +342,11 @@ The length of a `composition` or a `tilemap` is the **least common multiple
   out of the LCM: they are never drawn anyway.
 - With no element left, the length is 1.
 - The same rule applies in both a `composition` and a `tilemap`.
+- An element of length 0 is skipped wherever it is placed: it paints no
+  pixel, and the canvas is left as it was. It is not an error, and it is not
+  drawn as a transparent picture either: there is no picture to draw.
+- An enclosing `tint`, if any, does not reach a length-0 picture: nothing
+  inside it is drawn, so nothing inside it is tinted.
 
 
 ## `timeline`
@@ -382,6 +391,8 @@ Rules:
 - A `sprite` is 1 tick long when put in a frame, like any other picture of
   that length.
 - An empty timeline (`"frames": []`) is allowed; its length is 0.
+- A frame with `duration` 0 shows nothing: no tick falls in it, and it adds
+  nothing to the length. There is no picture to draw for it.
 - **The length of a timeline is the sum of its elements' `duration`s.**
 - **All pictures referred to by the frames must have the same size.** If they
   differ, it is an error. The result has that size.

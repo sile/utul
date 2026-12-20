@@ -109,3 +109,8 @@ drawn, so nothing inside it is drawn and nothing inside it is tinted either.
 
 ## Outcome
 
+The RFC is accepted: a length-0 element is skipped wherever it is placed, and
+paints nothing. `SPEC.md` states the rule in *Length of a combination*, in
+`composition`'s and `tilemap`'s Rules, and in `timeline`'s Rules for a frame
+with `duration` 0.
+
