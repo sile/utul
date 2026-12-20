@@ -26,7 +26,7 @@ pixels: palettes, tints, classes, positions, clipping and looping all as
 What this plan covers is what `SPEC.md` says today, and a proposal that is
 accepted later is another step added when it is settled. The two proposals
 this plan already waits on are named in its steps:
-[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+[20261128-rfc-the-public-api-of-the-crate](../closed/20261128-rfc-the-public-api-of-the-crate.md)
 for steps 1 and 5, and
 [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md)
 for step 8. Their designs are decided after this plan is written, so these
@@ -36,7 +36,7 @@ them is turned down.
 ## Steps
 
 - [x] Wait for
-  [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+  [20261128-rfc-the-public-api-of-the-crate](../closed/20261128-rfc-the-public-api-of-the-crate.md)
 to be accepted, then build the crate's modules on the API it decides.
 - [x] Depend on `nojson` for the text and no other crate, add the project
 defaults of the conventions (`#![warn(missing_docs)]`,
@@ -53,7 +53,7 @@ Each item type has the members and the validation of its section of `SPEC.md`.
 that follows `alias` chains. The check of the whole follows every reference
 through the documents it was given and reports a name that is not there and
 a cycle as errors, in the form the API item
-([20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md))
+([20261128-rfc-the-public-api-of-the-crate](../closed/20261128-rfc-the-public-api-of-the-crate.md))
 decides.
 - [x] Check the whole: take the document and the documents it names, find the
 path a reference names among them, report a path that was not handed in, and
@@ -122,7 +122,7 @@ The general pieces are finished before the first pixel is drawn: no step
 in this plan draws before the picture's size and length are known.
 
 1. **The public API** is
-   [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md):
+   [20261128-rfc-the-public-api-of-the-crate](../closed/20261128-rfc-the-public-api-of-the-crate.md):
    the shape of `Document`, how a caller hands over other documents, and
    what an error carries. What this plan needs from it is only that the crate
 takes no policy of its own: a caller supplies the text of another
