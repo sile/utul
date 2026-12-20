@@ -9,7 +9,8 @@ is left out of the LCM and "never drawn anyway" (see *Length of a
 combination*), and says a frame with `duration` 0 "shows nothing". That rule
 is enough for length, and silent about pixels: what is painted when a
 length-0 picture is placed in a composition, used as a tile, or put in a
-frame. This RFC makes that drawing rule explicit.
+frame. This RFC makes that drawing rule explicit: a length-0 picture is
+skipped -- it paints nothing and leaves the canvas as it was.
 
 ## Motivation
 
@@ -46,27 +47,33 @@ rather than three.
 
 ## Design
 
-To be settled. The questions:
+A picture of length 0 is skipped wherever it is placed, and paints nothing:
 
-- When a length-0 picture is placed in a composition or used as a tile of a
-  tilemap, is it an error, skipped, or drawn as a transparent picture?
-- When a picture's length is worked out and one of its elements has length
-  0, is that element left out of the LCM (as `SPEC.md` says today), counted
-  as 1 for the LCM, or an error?
-- What does a timeline frame with `duration` 0 show: nothing in those ticks
-  (as `SPEC.md` says today), a transparent picture, or an error?
-- Does a picture that is only length-0 elements (an empty timeline, or a
-  composition of only length-0 placements) have length 1 (as `SPEC.md` says
-  today), and if so what does its one frame look like?
-- Is "never drawn anyway" in *Length of a combination* the whole rule (a
-  length-0 element is skipped), or does it need a sentence about the
-  pixels too?
-- If `Library::render` is handed a still picture of length 1, tick 0 is
-  inside `0..1` and is drawn; a picture of length 0 (an empty timeline drawn
-  on its own) has no tick inside that range and answers
-  `DocumentError::TickPastEnd` for every tick. Is that the right split: a
-  length-0 picture placed inside another is drawn (or skipped), while drawn
-  on its own it has no frame to give?
+- A length-0 picture placed in a composition, or used as a tile of a
+  tilemap, paints no pixel into the canvas. The canvas is left as it was --
+  it is not cleared, not turned transparent at that place, and not an error.
+- An element of length 0 is left out of the LCM (as `SPEC.md` says today),
+  and counted as 1 for the LCM would give the same answer: the length of the
+  composition or tilemap is unchanged by it.
+- A timeline frame with `duration` 0 shows nothing, as today: it adds nothing
+  to the timeline's length and no tick falls in it. There is no picture to
+  draw for it.
+- A composition or tilemap that holds only length-0 elements has length 1
+  (as `SPEC.md` says today): its one frame is the empty canvas at its own
+  size, which is what drawing no placements leaves. An empty timeline is
+  not covered by that rule: its length is 0, the sum of its `duration`s.
+- A length-0 picture is never drawn on its own: `Library::render` of an
+  empty timeline is asked for a tick inside `0..0`, which is empty, and
+  answers `DocumentError::TickPastEnd`. That is the same as `render` of any
+  picture with no tick to draw. Placed inside another picture it is skipped
+  instead: a placement is something a drawer can leave out, while a
+  rendering asked for a tick has to give a frame or say why not.
+- The tint an enclosing picture carries is not applied to a length-0
+  picture, because it is not drawn: nothing inside it is drawn, so there is
+  nothing to tint.
+
+The sentence "never drawn anyway" in *Length of a combination* is the rule
+for pixels too, not only an explanation for the LCM.
 
 ## Alternatives
 
@@ -76,6 +83,14 @@ elements, but then the same timeline that `SPEC.md` allows (an empty timeline is
 allowed; its length is 0) cannot be placed anywhere, and the error would be
 reported while drawing rather than while checking, since the length is
 worked out, not written down.
+
+**Draw a length-0 picture as a transparent picture of its size.** A
+length-0 timeline has no frames, so it has no size either: the size of an
+empty timeline is not defined by `SPEC.md` (the size rule only says the
+frames that exist must agree), so a transparent picture would need a size
+rule invented for it. It also makes a placed picture that paints nothing
+indistinguishable from a picture that paints transparency, which is not what
+"never drawn" says.
 
 **Always draw the first tick of a length-0 picture.** There is no first
 tick: the range `0..0` is empty. Picking a tick the length does not have
@@ -89,14 +104,8 @@ here.
 
 ## Open questions
 
-- Which of the choices in *Design* is the rule for length 0: skip,
-transparent, or error?
-- If the rule is to skip a length-0 element, does the element still count
-  as a placement for anything else (e.g. a `tint` it holds, or the
-  composition's length)?
-- If the rule is a transparent picture, does it have the size of the
-  picture it replaces (the timeline's frames' size, or the tile's size), or
-  the composition's canvas?
+None left. The tint question is settled above: a length-0 picture is not
+drawn, so nothing inside it is drawn and nothing inside it is tinted either.
 
 ## Outcome
 
