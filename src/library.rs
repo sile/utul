@@ -132,6 +132,18 @@ impl Library {
         }
     }
 
+    /// The rendering `name` names, or `None` if the library holds no
+    /// rendering under the name.
+    ///
+    /// The name says which document to look in, as `get_item` does; an
+    /// `alias` is not followed.
+    pub fn get_rendering(&self, name: &ItemName) -> Option<&crate::Rendering> {
+        match self.get_item(name)? {
+            Item::Rendering(rendering) => Some(rendering),
+            _ => None,
+        }
+    }
+
     /// The size of the picture `name` names and how long one turn of it
     /// takes, or `None` if there is no such picture.
     ///
@@ -286,6 +298,45 @@ mod tests {
         );
         assert_eq!(
             library.get_picture_info(&item_name("main.json", "puss")),
+            None
+        );
+    }
+
+    #[test]
+    fn get_rendering_answers_the_rendering_it_names() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"rendering","name":"main","item":"cat"}"#,
+            ))
+            .expect("the rendering names `cat`");
+
+        let rendering = library
+            .get_rendering(&item_name("main.json", "main"))
+            .expect("the rendering is there");
+
+        assert_eq!(rendering.name.local_name(), "main");
+    }
+
+    #[test]
+    fn get_rendering_answers_none_for_anything_that_is_not_a_rendering() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"rendering","name":"main","item":"cat"},
+                    {"type":"alias","name":"also","item":"main"}"#,
+            ))
+            .expect("the alias names `main`");
+
+        assert_eq!(library.get_rendering(&item_name("main.json", "cat")), None);
+        assert_eq!(library.get_rendering(&item_name("main.json", "also")), None);
+        assert_eq!(library.get_rendering(&item_name("main.json", "dog")), None);
+        assert_eq!(
+            library.get_rendering(&item_name("other.json", "main")),
             None
         );
     }
