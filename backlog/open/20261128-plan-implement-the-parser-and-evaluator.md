@@ -45,7 +45,7 @@ defaults of the conventions (`#![warn(missing_docs)]`,
 - [x] Parse the document itself: the JSON array, the version header and its
 rules, the object with a `type`, unknown keys as errors, one namespace, and
 why a name may not hold `@`.
-- [x] Parse every item and every op: `sprite`, `composition`, `transformation`
+- [x] Parse every item and every op: `sprite`, `composition`, `effect`
 and `clip`, `alias`, `tilemap`, `timeline`, `palette`, `tint`, `rendering`.
 Each item type has the members and the validation of its section of `SPEC.md`.
 - [x] Resolve names into references: `name@path` split at the first `@` as
@@ -89,7 +89,7 @@ recognised (note 9), and are what the next step draws.
 - [x] Draw over space: a composition's positions, the negative ones, clipping
 to the canvas, and a nested composition's own clipping; a tilemap's cells and
 its cell size.
-- [x] Draw a `transformation` and its `clip` op onto the already clipped
+- [x] Draw an `effect` and its `clip` op onto the already clipped
 picture.
 - [x] Draw a `timeline` at any time:
 - [x] its length and looping of a `duration` past the end of the picture;

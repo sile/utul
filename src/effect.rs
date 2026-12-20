@@ -1,10 +1,9 @@
-//! A transformation: a picture derived from another by a sequence of
-//! operations.
+//! An effect: a picture derived from another by a sequence of operations.
 
 use crate::Size;
 use crate::{DocumentPath, Frame, ItemName, ItemRef, Position};
 
-/// One operation a transformation applies.
+/// One operation an effect applies.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Op {
     /// `clip`: keeps a rectangle of the picture, padding it where the
@@ -113,8 +112,8 @@ impl Clip {
 
 /// A picture derived from another by a sequence of operations.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Transformation {
-    /// The name the transformation is defined under.
+pub struct Effect {
+    /// The name the effect is defined under.
     pub name: ItemName,
     /// The picture the operations are applied to.
     pub item: ItemRef,
@@ -122,8 +121,8 @@ pub struct Transformation {
     pub ops: Vec<Op>,
 }
 
-impl Transformation {
-    /// Reads a transformation written in the document at `path`.
+impl Effect {
+    /// Reads an effect written in the document at `path`.
     pub(crate) fn from_json_value(
         path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
@@ -141,8 +140,8 @@ impl Transformation {
         })
     }
 
-    /// Writes the transformation's members as they are written in the
-    /// document at `path`.
+    /// Writes the effect's members as they are written in the document at
+    /// `path`.
     pub(crate) fn fmt_json_members(
         &self,
         path: &DocumentPath,
@@ -163,7 +162,7 @@ impl Transformation {
         )
     }
 
-    /// Draws the picture the transformation holds at `ctx.tick()`, with the
+    /// Draws the picture the effect holds at `ctx.tick()`, with the
     /// operations applied in order.
     ///
     /// The picture is drawn first, into a frame of its own size, and each
@@ -172,7 +171,7 @@ impl Transformation {
     /// is drawn at: no operation moves it.
     ///
     /// A picture of length 0 draws nothing and gives back `None`, and so
-    /// does a transformation of one: there is no tick inside it to draw.
+    /// does an effect of one: there is no tick inside it to draw.
     pub(crate) fn draw(&self, ctx: &mut crate::item::DrawContext) -> Option<Frame> {
         let inside = ctx
             .library()
@@ -180,7 +179,7 @@ impl Transformation {
             .expect("the reference was checked");
         let duration = crate::Document::measure_item(inside, ctx.library())
             .expect("the length was checked when the document was taken")
-            .expect("a picture a transformation holds has a length")
+            .expect("a picture an effect holds has a length")
             .duration;
         if duration.get() == 0 {
             return None;
@@ -241,14 +240,14 @@ mod tests {
     }
 
     #[test]
-    fn a_transformation_with_no_ops_draws_its_picture() {
+    fn an_effect_with_no_ops_draws_its_picture() {
         let library = library(&format!(
             r#"{},{}"#,
             strip(),
-            r#"{"type":"transformation","name":"same","item":"strip","ops":[]}"#
+            r#"{"type":"effect","name":"same","item":"strip","ops":[]}"#
         ));
 
-        let frame = draw_at(&library, "same", 0).expect("a transformation draws");
+        let frame = draw_at(&library, "same", 0).expect("an effect draws");
 
         assert_eq!((frame.width, frame.height), (3, 1));
         assert_eq!(pixel(&frame, 0, 0), Rgba::BLACK);
@@ -261,11 +260,11 @@ mod tests {
         let library = library(&format!(
             r#"{},{}"#,
             strip(),
-            r#"{"type":"transformation","name":"tail","item":"strip",
+            r#"{"type":"effect","name":"tail","item":"strip",
                 "ops":[{"op":"clip","x":1,"y":0,"width":2,"height":1}]}"#
         ));
 
-        let frame = draw_at(&library, "tail", 0).expect("a transformation draws");
+        let frame = draw_at(&library, "tail", 0).expect("an effect draws");
 
         assert_eq!((frame.width, frame.height), (2, 1));
         assert_eq!(pixel(&frame, 0, 0), Rgba::TRANSPARENT);
@@ -277,11 +276,11 @@ mod tests {
         let library = library(&format!(
             r#"{},{}"#,
             strip(),
-            r#"{"type":"transformation","name":"left","item":"strip",
+            r#"{"type":"effect","name":"left","item":"strip",
                 "ops":[{"op":"clip","x":-1,"y":0,"width":3,"height":1}]}"#
         ));
 
-        let frame = draw_at(&library, "left", 0).expect("a transformation draws");
+        let frame = draw_at(&library, "left", 0).expect("an effect draws");
 
         assert_eq!((frame.width, frame.height), (3, 1));
         assert_eq!(pixel(&frame, 0, 0), Rgba::TRANSPARENT);
@@ -294,35 +293,35 @@ mod tests {
         let library = library(&format!(
             r#"{},{}"#,
             strip(),
-            r#"{"type":"transformation","name":"tail","item":"strip",
+            r#"{"type":"effect","name":"tail","item":"strip",
                 "ops":[{"op":"clip","x":1,"y":0,"width":2,"height":1},
                         {"op":"clip","x":1,"y":0,"width":1,"height":1}]}"#
         ));
 
-        let frame = draw_at(&library, "tail", 0).expect("a transformation draws");
+        let frame = draw_at(&library, "tail", 0).expect("an effect draws");
 
         assert_eq!((frame.width, frame.height), (1, 1));
         assert_eq!(pixel(&frame, 0, 0), Rgba::BLACK);
     }
 
     #[test]
-    fn a_transformation_of_length_zero_draws_nothing() {
+    fn an_effect_of_length_zero_draws_nothing() {
         let library = library(
             r#"{"type":"timeline","name":"nothing","frames":[]},
-                {"type":"transformation","name":"same","item":"nothing","ops":[]}"#,
+                {"type":"effect","name":"same","item":"nothing","ops":[]}"#,
         );
 
         assert_eq!(draw_at(&library, "same", 0), None);
     }
 
     #[test]
-    fn a_transformation_of_a_longer_picture_draws_at_the_tick_wrapped_to_it() {
+    fn an_effect_of_a_longer_picture_draws_at_the_tick_wrapped_to_it() {
         let library = library(
             r##"{"type":"sprite","name":"red","classes":["red"],"pixels":["⬛"]},
                 {"type":"sprite","name":"blue","classes":["blue"],"pixels":["⬛"]},
                 {"type":"timeline","name":"blink","frames":[
                     {"item":"red","duration":2},{"item":"blue","duration":1}]},
-                {"type":"transformation","name":"same","item":"blink","ops":[]},
+                {"type":"effect","name":"same","item":"blink","ops":[]},
                 {"type":"palette","name":"p","colors":[
                     {"class":"red","ink":"#ff0000"},
                     {"class":"blue","ink":"#0000ff"}]}"##,

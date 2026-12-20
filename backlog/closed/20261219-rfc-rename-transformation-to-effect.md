@@ -15,12 +15,10 @@ becomes `Item::Effect`, `ItemKind::Transformation` becomes
 `ItemKind::Effect`, and `DocumentError` variants about the item keep the
 word `effect` where they named the item's kind.
 
-This is the rename that
-[20261128-rfc-an-op-that-changes-the-tempo](20261128-rfc-an-op-that-changes-the-tempo.md)
-and
-[20261128-rfc-add-more-transformations](20261128-rfc-add-more-transformations.md)
-wait on: both describe ops inside the item, and both would otherwise have
-to be rewritten when the name changes.
+This is the rename that `20261128-rfc-an-op-that-changes-the-tempo` and
+`20261128-rfc-add-more-transformations` wait on: both describe ops inside
+the item, and both would otherwise have to be rewritten when the name
+changes.
 
 ## Motivation
 
@@ -59,11 +57,15 @@ is ever asked for. The word that covers space, time and colour alike is
   follow the new name.
 - `DocumentError` variants that name the item's kind as a word (there is none
   today that says `transformation` except through `ItemKind`) keep their
-  shape; `ReferentKind::Picture`'s list of picture kinds becomes
+  shape; `ItemKind::Display` says `"effect"`, so an error that names the
+  kind through `ItemKind` now says `effect`. `ReferentKind::Picture`'s list
+  of picture kinds becomes
   `Sprite | Composition | Effect | Tilemap | Timeline | Tint`.
-- `SPEC.md`: every mention of `transformation` becomes `effect`; the section
-  heading for the item becomes `## effect`, and its example `type` becomes
-  `"effect"`.
+- `SPEC.md`: every mention of `transformation` becomes `effect` (the noun
+  that names the item), the section heading for the item becomes `## effect`,
+  and its example `type` becomes `"effect"`. The verb *transformed* in the
+  rules (`transformed again`, `transformed, used as a tile`) is the act of
+  applying the item's ops, not the item, and is left as it is.
 - `README.md`: `transformation` becomes `effect`.
 - Backlog items that are open are edited to say `effect`; closed ones are
   the record and are left as they are. A closed item that names
@@ -112,4 +114,15 @@ existing variant. `ItemKind` today has `Sprite`, `Composition`,
 `Rendering`, so `Effect` is free.
 
 ## Outcome
+
+Done as designed: the JSON type is `"effect"`, the Rust type is `Effect`
+(`src/effect.rs`), and `Item::Effect`, `ItemKind::Effect` (whose `Display`
+says `"effect"`), `ReferentKind::Picture`, `Item::references`,
+`Document::measure` and the `from_json_value`/`fmt_json_members` arms follow
+the new name. Tests are renamed the same way (`tests/effect.rs`), as are
+the open backlog items that named the item. `SPEC.md`'s heading is
+`## effect`, with the noun `transformation` replaced and the verb
+*transformed* left as it was; `README.md` says `effect`. Closed backlog items
+are left as written. `"type": "transformation"` is now refused as an
+unknown item type.
 

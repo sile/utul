@@ -83,13 +83,13 @@ fn a_tilemap_is_cells_times_cell_size_and_the_lcm_of_its_tiles() {
 }
 
 #[test]
-fn a_transformation_is_its_picture_unless_a_clip_sizes_it() {
+fn an_effect_is_its_picture_unless_a_clip_sizes_it() {
     let library = library(
         "a.json",
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛⬜⬛","⬛⬜⬛"]},
-           {"type":"transformation","name":"same","item":"dot","ops":[]},
-           {"type":"transformation","name":"cut","item":"dot","ops":[{"op":"clip","x":0,"y":0,"width":1,"height":5}]}]"#,
+           {"type":"effect","name":"same","item":"dot","ops":[]},
+           {"type":"effect","name":"cut","item":"dot","ops":[{"op":"clip","x":0,"y":0,"width":1,"height":5}]}]"#,
     );
 
     assert_eq!(

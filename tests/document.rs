@@ -67,7 +67,7 @@ fn items_may_hold_different_names() {
 fn a_document_lists_the_documents_it_refers_to() {
     let text = with_header(
         r#"{"type":"tint","name":"red","item":"cat@pets.json"},
-        {"type":"transformation","name":"cut","item":"dog@pets.json","ops":[]},
+        {"type":"effect","name":"cut","item":"dog@pets.json","ops":[]},
         {"type":"alias","name":"cat","item":"fox@wild.json"}"#,
     );
     let document = parse(&text).expect("the document is valid");

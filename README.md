@@ -27,10 +27,10 @@ Settled:
 
 - the shape of a document, and the version header
 - referring to other documents (`name@path`)
-- `sprite`, `composition`, `transformation` (with `clip`), `alias`,
+- `sprite`, `composition`, `effect` (with `clip`), `alias`,
   `tilemap`, `timeline`, `palette`, `tint`, `rendering`
 - how time combines (LCM)
 
-Still open: more `transformation` ops (flip / rotate / scaling), an op that
+Still open: more `effect` ops (flip / rotate / scaling), an op that
 changes the tempo of a timeline, and how versions from `1.0` on are read. The
 colour model beyond ink/blank is not written down anywhere yet.

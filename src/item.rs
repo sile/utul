@@ -1,8 +1,8 @@
 //! One item of a document.
 
 use crate::{
-    Alias, Composition, DocumentPath, ItemName, ItemRef, Palette, Rendering, Sprite, Tilemap,
-    Timeline, Tint, Transformation,
+    Alias, Composition, DocumentPath, Effect, ItemName, ItemRef, Palette, Rendering, Sprite,
+    Tilemap, Timeline, Tint,
 };
 
 /// What a drawing walks with: the library references resolve in, the
@@ -90,8 +90,8 @@ pub enum Item {
     Sprite(Sprite),
     /// `composition`: several pictures placed on one canvas.
     Composition(Composition),
-    /// `transformation`: a picture derived from another by operations.
-    Transformation(Transformation),
+    /// `effect`: a picture derived from another by operations.
+    Effect(Effect),
     /// `tilemap`: pictures tiled on a grid.
     Tilemap(Tilemap),
     /// `timeline`: pictures shown one after another in time.
@@ -117,8 +117,8 @@ pub enum ItemKind {
     Sprite,
     /// `composition`.
     Composition,
-    /// `transformation`.
-    Transformation,
+    /// `effect`.
+    Effect,
     /// `tilemap`.
     Tilemap,
     /// `timeline`.
@@ -138,7 +138,7 @@ impl std::fmt::Display for ItemKind {
         f.write_str(match self {
             Self::Sprite => "sprite",
             Self::Composition => "composition",
-            Self::Transformation => "transformation",
+            Self::Effect => "effect",
             Self::Tilemap => "tilemap",
             Self::Timeline => "timeline",
             Self::Alias => "alias",
@@ -152,7 +152,7 @@ impl std::fmt::Display for ItemKind {
 /// What kind of item a reference may point at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ReferentKind {
-    /// A picture: a `sprite`, `composition`, `transformation`, `tilemap`,
+    /// A picture: a `sprite`, `composition`, `effect`, `tilemap`,
     /// `timeline`, or `tint`.
     Picture,
     /// A `palette`.
@@ -171,7 +171,7 @@ impl ReferentKind {
                 kind,
                 ItemKind::Sprite
                     | ItemKind::Composition
-                    | ItemKind::Transformation
+                    | ItemKind::Effect
                     | ItemKind::Tilemap
                     | ItemKind::Timeline
                     | ItemKind::Tint
@@ -208,9 +208,7 @@ impl Item {
                 .iter()
                 .map(|placement| (&placement.item, ReferentKind::Picture))
                 .collect(),
-            Self::Transformation(transformation) => {
-                vec![(&transformation.item, ReferentKind::Picture)]
-            }
+            Self::Effect(effect) => vec![(&effect.item, ReferentKind::Picture)],
             Self::Tilemap(tilemap) => tilemap
                 .tiles
                 .lines()
@@ -285,7 +283,7 @@ impl Item {
                 }
                 timeline.draw(ctx)
             }
-            Self::Transformation(transformation) => transformation.draw(ctx),
+            Self::Effect(effect) => effect.draw(ctx),
             Self::Tilemap(tilemap) => Some(tilemap.draw(ctx)),
             // An `alias` is followed before `draw` is reached: the library
             // resolves a reference to the item at the end of the chain.
@@ -303,7 +301,7 @@ impl Item {
         match self {
             Self::Sprite(_) => ItemKind::Sprite,
             Self::Composition(_) => ItemKind::Composition,
-            Self::Transformation(_) => ItemKind::Transformation,
+            Self::Effect(_) => ItemKind::Effect,
             Self::Tilemap(_) => ItemKind::Tilemap,
             Self::Timeline(_) => ItemKind::Timeline,
             Self::Alias(_) => ItemKind::Alias,
@@ -339,7 +337,7 @@ impl Item {
         match self {
             Self::Sprite(sprite) => &sprite.name,
             Self::Composition(composition) => &composition.name,
-            Self::Transformation(transformation) => &transformation.name,
+            Self::Effect(effect) => &effect.name,
             Self::Tilemap(tilemap) => &tilemap.name,
             Self::Timeline(timeline) => &timeline.name,
             Self::Alias(alias) => &alias.name,
@@ -363,9 +361,7 @@ impl Item {
             "composition" => Ok(Self::Composition(Composition::from_json_value(
                 path, value,
             )?)),
-            "transformation" => Ok(Self::Transformation(Transformation::from_json_value(
-                path, value,
-            )?)),
+            "effect" => Ok(Self::Effect(Effect::from_json_value(path, value)?)),
             "tilemap" => Ok(Self::Tilemap(Tilemap::from_json_value(path, value)?)),
             "timeline" => Ok(Self::Timeline(Timeline::from_json_value(path, value)?)),
             "alias" => Ok(Self::Alias(Alias::from_json_value(path, value)?)),
@@ -392,9 +388,9 @@ impl Item {
                 f.member("type", "composition")?;
                 composition.fmt_json_members(path, f)
             }
-            Self::Transformation(transformation) => {
-                f.member("type", "transformation")?;
-                transformation.fmt_json_members(path, f)
+            Self::Effect(effect) => {
+                f.member("type", "effect")?;
+                effect.fmt_json_members(path, f)
             }
             Self::Tilemap(tilemap) => {
                 f.member("type", "tilemap")?;

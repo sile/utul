@@ -415,12 +415,11 @@ impl Document {
                     duration: crate::Ticks::lcm_all(durations).ok_or_else(overflow)?,
                 }
             }
-            Item::Transformation(transformation) => {
-                let Some(mut info) = Self::measure_name(transformation.item.name(), library)?
-                else {
+            Item::Effect(effect) => {
+                let Some(mut info) = Self::measure_name(effect.item.name(), library)? else {
                     return Ok(None);
                 };
-                for op in &transformation.ops {
+                for op in &effect.ops {
                     match op {
                         crate::Op::Clip(clip) => info.size = clip.size,
                     }

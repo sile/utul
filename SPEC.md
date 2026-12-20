@@ -159,7 +159,7 @@ Rules:
 - `width` or `height` may be 0; an empty composition is a canvas that draws
   nothing.
 - The same picture may be placed any number of times.
-- `item` may refer to a `sprite`, a `composition`, a `transformation`, a
+- `item` may refer to a `sprite`, a `composition`, an `effect`, a
   `tilemap`, a `timeline`, a `tint`, or an alias of one. A composition that
   (directly or indirectly) refers to itself is an error.
 - An element may be a picture longer than 1 tick (a `timeline`, or a
@@ -172,12 +172,12 @@ Rules:
   not from the item.
 
 
-## `transformation`
+## `effect`
 
 A picture derived from another by a sequence of operations.
 
 ```json
-{"type": "transformation", "name": "tail-clipped",
+{"type": "effect", "name": "tail-clipped",
  "item": "cat-tail",
  "ops": [
    {"op": "clip", "x": 0, "y": 0, "width": 2, "height": 1}
@@ -193,9 +193,9 @@ Members:
 
 Rules:
 
-- `item` may refer to a `sprite`, a `composition`, a `transformation`, a
+- `item` may refer to a `sprite`, a `composition`, an `effect`, a
   `tilemap`, a `timeline`, a `tint`, or to an alias of one. A name may
-  carry `@path` (see *Other documents*). A transformation that (directly or
+  carry `@path` (see *Other documents*). An effect that (directly or
   indirectly) refers to itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
   a key the operation does not define is an error, as for items.
@@ -243,8 +243,8 @@ Members:
 
 Rules:
 
-- An alias refers to any item at all: a `sprite`, a `composition`, a
-  `transformation`, a `tilemap`, a `timeline`, a `tint`, a `palette`, a
+- An alias refers to any item at all: a `sprite`, a `composition`, an
+  `effect`, a `tilemap`, a `timeline`, a `tint`, a `palette`, a
   `rendering`, or another `alias`. Wherever an item may be referred to by
   name, an alias of it may be used instead.
 - An alias does not change what the item is. A `rendering` is still not a
@@ -279,7 +279,7 @@ Members:
 
 Rules:
 
-- Every cell names a picture: a `sprite`, a `composition`, a `transformation`,
+- Every cell names a picture: a `sprite`, a `composition`, an `effect`,
   a `timeline`, a `tint`, or an alias of one. There is no empty cell: every
   cell must name a picture.
 - **All pictures used as tiles have the same size**, and that size is the cell
@@ -311,7 +311,7 @@ the picture it was drawn from, so it is never over the limit either.
 - A `tilemap`'s size is its cells times its cell size, which is not written
   as one number. A tilemap over the limit is refused when the document is
   checked.
-- A `transformation` takes the size of its picture, and a `clip` is refused
+- An `effect` takes the size of its picture, and a `clip` is refused
   as it is read; a `timeline` and a `tint` take the size of the picture they
   hold. So a picture that passes the limit passes through them too.
 
@@ -370,7 +370,7 @@ Members:
 Each element of `frames` is an object:
 
 - `item` (required) — the name of the picture to show. It may refer to a
-  `sprite`, a `composition`, a `transformation`, a `tilemap`, a `tint`,
+  `sprite`, a `composition`, an `effect`, a `tilemap`, a `tint`,
   another `timeline`, or an alias of one, 1 tick long or longer.
 - `start` (optional, default 0) — where in the referred picture playback
   begins, in units. It may not be negative, and it may not be as long as or
@@ -483,7 +483,7 @@ Rules:
 
 - `name` lives in the same namespace as every other item, so a tint can be
   referred to like any other item and two of one name are an error.
-- `item` may refer to a `sprite`, `composition`, `transformation`, `tilemap`,
+- `item` may refer to a `sprite`, `composition`, `effect`, `tilemap`,
   `timeline`, or an alias of one, and may carry `@path` (see *Other
   documents*).
 - Every sprite the picture is built from, however deeply, is inside this
@@ -541,7 +541,7 @@ Members:
 
 - `name` (required) — a string; how the rendering is referred to.
 - `item` (required) — the picture to draw. It may refer to a `sprite`, a
-  `composition`, a `transformation`, a `tilemap`, a `timeline`, a `tint`,
+  `composition`, an `effect`, a `tilemap`, a `timeline`, a `tint`,
   or an alias of one, and may carry `@path` (see *Other documents*).
 - `palettes` (optional) — the palettes to draw it with, in order. Each may
   carry `@path`, and each may be an alias of a palette.

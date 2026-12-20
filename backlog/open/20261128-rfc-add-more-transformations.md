@@ -1,8 +1,8 @@
-# RFC: Add flip, rotate, and scale ops to a transformation
+# RFC: Add flip, rotate, and scale ops to an effect
 
 ## Summary
 
-Give `transformation` the ops it needs to do more than cut a picture: `flip`
+Give `effect` the ops it needs to do more than cut a picture: `flip`
 (horizontal or vertical), `rotate` (by a right angle), and `scale` (by a whole
 number). The `ops` array already exists, so this adds ops to it rather than
 changing the shape of anything.
@@ -11,7 +11,7 @@ changing the shape of anything.
 
 The only op today is `clip`, so a sprite facing right is redrawn as pixels if
 the same shape is wanted facing left, and a picture wanted twice as large is
-redrawn by hand. `transformation` is there for exactly this: deriving a
+redrawn by hand. `effect` is there for exactly this: deriving a
 picture from another instead of writing it out again. The one op makes the
 item look like a special case for cutting rather than the general tool it is
 meant to be.

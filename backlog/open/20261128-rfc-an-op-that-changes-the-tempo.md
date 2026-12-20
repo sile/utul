@@ -2,7 +2,7 @@
 
 ## Summary
 
-Add a time op to `transformation` that stretches or squeezes a timeline: a
+Add a time op to `effect` that stretches or squeezes a timeline: a
 `timeline` written at the granularity that was natural to write is brought to
 another tempo when it is combined with others, instead of being rewritten.
 
@@ -22,10 +22,10 @@ it is used.
 
 Sketch only; the details are the point of this RFC and are not settled.
 
-An op named `tempo` or `stretch`, inside
-[`20261219-rfc-rename-transformation-to-effect`](20261219-rfc-rename-transformation-to-effect.md)
-renames `transformation` to `effect`, whose subject is
-a picture with time:
+An op named `tempo` or `stretch`, inside `effect` (the item renamed
+from `transformation` by
+[20261219-rfc-rename-transformation-to-effect](../closed/20261219-rfc-rename-transformation-to-effect.md)),
+whose subject is a picture with time:
 
 ```jsonc
 {"op": "tempo", "factor": 2}
@@ -45,8 +45,9 @@ settle first, since it changes where the picture lives.
 
 Resampling where the picture is used (an element of a composition, a frame of
 a timeline). Rejected for now because the same resampled picture would then be
-written twice, and because `transformation` (renamed to `effect` by
-[20261219-rfc-rename-transformation-to-effect](20261219-rfc-rename-transformation-to-effect.md))
+written twice, and because `effect` (the item renamed from `transformation`
+by
+[20261219-rfc-rename-transformation-to-effect](../closed/20261219-rfc-rename-transformation-to-effect.md))
 already exists as the place for
 "the same picture, derived differently".
 
