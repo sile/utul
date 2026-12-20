@@ -18,11 +18,11 @@ The code follows the specification for the rest of the drawing vocabulary
 (`Sprite::to_frame`, the plan's *Draw over space*, *Draw a timeline*), and
 only the public call says `render`.
 
-`Library::render` reads badly beside the item it takes: it is given the
-name of a `rendering`, so calling it *renders* a rendering. A rendering is
-a noun; what a caller does with it is draw it. `get_rendering` followed by
-`draw` also reads as the two steps they are, while `get_rendering` followed
-by `render` repeats the word.
+`Library::render` reads badly beside what it takes: it is given a
+`Rendering`, so calling it *renders* a rendering. A rendering is a noun; what
+a caller does with it is draw it. `get_rendering` followed by `draw` also
+reads as the two steps they are, while `get_rendering` followed by `render`
+repeats the word.
 
 The rename is cheap now: `Library::render` is settled in
 [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
@@ -30,12 +30,15 @@ and is not implemented yet, so no caller holds the name.
 
 ## Design
 
-- `Library::render(&self, rendering: &ItemName, tick: Ticks) ->
+- `Library::render(&self, rendering: &Rendering, tick: Ticks) ->
   Result<Frame, DocumentError>` becomes `Library::draw(&self, rendering:
-  &ItemName, tick: Ticks) -> Result<Frame, DocumentError>`. The arguments,
-the result and the errors do not change.
+  &Rendering, tick: Ticks) -> Result<Frame, DocumentError>`. The arguments,
+  the result and the errors do not change. The rendering is the `&Rendering`
+  that `get_rendering` handed out, as
+  [20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md)
+  settles.
 - `get_rendering(&self, name: &ItemName) -> Option<&Rendering>` is unchanged,
-as is `Rendering`, the `rendering` item and every item's JSON `type`.
+  as is `Rendering`, the `rendering` item and every item's JSON `type`.
 - The private helpers that draw one item into a frame are named the same
   word: `Item::draw` and each item type's `draw` (a `pub(crate)` method on
   `Sprite`, `Composition`, `Tint`, `Timeline` and the rest), and `timeline`
@@ -74,5 +77,9 @@ is what the specification calls it.
 ## Open questions
 
 None. The decision is only the name of one call; nothing it does changes.
+The one thing that had to be settled beside it -- whether `draw` takes the
+rendering's name or the `&Rendering` -- was settled in
+[20261128-rfc-the-public-api-of-the-crate](20261128-rfc-the-public-api-of-the-crate.md):
+it takes the `&Rendering`.
 
 ## Outcome

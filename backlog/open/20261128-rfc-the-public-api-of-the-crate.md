@@ -52,8 +52,9 @@ first thing the tool has to do is argue with it.
   is not a second file: a document knows its own path, as
   [20261214-rfc-a-name-that-carries-the-document-it-is-written-in](../closed/20261214-rfc-a-name-that-carries-the-document-it-is-written-in.md)
   settles.)
-- **A painting** is what a caller asks a library for: one of its renderings
-  by name, the turn to draw, and the frame that comes back.
+- **A painting** is what a caller asks a library for: a rendering, the turn
+  to draw, and the frame that comes back. The rendering is had by name through
+  `get_rendering`; the frame is drawn from the `&Rendering` it handed out.
   Everything that has to be added up for it is worked out while painting, and
   nothing is kept between two paintings. Two paintings of one document do the
   same arithmetic twice, on purpose: a picture is a few hundred pixels and the
@@ -86,15 +87,15 @@ first thing the tool has to do is argue with it.
 
 ### The two calls
 
-A caller finds a rendering in a library and asks the library to render
-it:
+A caller finds a rendering in a library and asks it to render that
+rendering:
 
 ```rust
 pub fn get_rendering(&self, name: &ItemName) -> Option<&Rendering>;
 
 pub fn render(
     &self,
-    rendering: &ItemName,
+    rendering: &Rendering,
     tick: Ticks,
 ) -> Result<Frame, DocumentError>;
 ```
@@ -102,8 +103,10 @@ pub fn render(
 `get_rendering` is the only way a `Rendering` is had, and it is had by
 borrowing it out of the library, not as a copy: a rendering is an item of
 a document, and the thing an editor changes is the same one the crate
-paints from. It gives back `None` when the name is not there, as `get`
-does for a document.
+paints from. It gives back `None` when the name is not there, or when the
+name names something that is not a rendering, as `get` does for a document.
+The caller decides what a name that is not a rendering means; the painting
+call never sees it.
 
 The rendering is named by `ItemName`, because a name carries the document it
 is written in: the document is the name's own path, so no path is passed
@@ -112,23 +115,24 @@ beside it. This is what
 settled; a document knows its own path, which overturns the *A `Document`
 that knows its own path* rejection in *Alternatives* of this RFC.
 
-`render` takes the rendering's `ItemName` rather than the `&Rendering`
-value. The value `get_rendering` hands out is there for an editor to read;
-the painting is of a rendering of the library, and the name it is found by
-is the `ItemName` that carries its document, so `render` looks it up in the
-library. A caller that holds a `&Rendering` from `get_rendering` renders it
-by the name it asked with.
+`render` takes the `&Rendering` that `get_rendering` handed out rather than
+its name. A rendering is one item of the library; once a caller holds it,
+there is nothing left to look up, and painting it needs no separate error
+for a name that names something else. The caller gets the rendering through
+`get_rendering`, handles `None` where the name is its own input, and passes
+the result to `render`. A test that wants to paint another rendering picks
+it out with `get_rendering` and passes that one.
 
 It takes the tick because the crate holds no clock: which turn to draw is
 the caller's to say. See
 [20261128-rfc-how-time-is-asked-for](../closed/20261128-rfc-how-time-is-asked-for.md)
 for why, and for why a still picture takes the same call.
 
-It gives back `Result`, not `Frame`, because the name may not name a
-rendering in the library. What `render` checks is that much and no more: the
-whole is already held together by the library, which only takes documents
-that were checked against it, so `render` never re-runs the check of the
-whole. Every failure is a `DocumentError`.
+It gives back `Result`, not `Frame`, because the tick may be past the end of
+the picture ([`DocumentError::TickPastEnd`]): what `render` checks is the
+tick and nothing more. The whole is already held together by the library,
+which only takes documents that were checked against it, so `render` never
+re-runs the check of the whole. Every failure is a `DocumentError`.
 
 ### Resolving a reference
 
@@ -196,14 +200,13 @@ A document is used in three stages, and each hands the next what it needs:
    require them to have been read. This is what a caller collects before it
    reads anything else, and it is also what an editor asks while a person
    types.
-3. **A rendering to pixels.** The library, one of its renderings by name and
-   a turn are given together, and a frame comes back. What an earlier step
-   would have kept is worked out here and thrown away: every reference
-   checked, every size added up. The crate does not choose `main`:
-   the caller asks for its rendering by name through `get_rendering`, and
-   `render` takes the name it asked by. The same rendering at the same turn
-   gives the same pixels every time, and a frame may be asked for any number
-   of times.
+3. **A rendering to pixels.** The library, a rendering and a turn are given
+   together, and a frame comes back. What an earlier step would have kept is
+   worked out here and thrown away: every reference checked, every size added
+   up. The crate does not choose `main`: the caller asks for its rendering by
+   name through `get_rendering`, and `render` takes the `&Rendering` it got.
+   The same rendering at the same turn gives the same pixels every time, and
+   a frame may be asked for any number of times.
 
 A fourth thing stands beside the three, and not between them: **a check of
 the whole** -- a `Document` and the documents it depends on, put together and
@@ -218,10 +221,9 @@ possible with the others missing, which is the case an editor lives in.
 
 Asking for a frame does not run the check of the whole again: a library
 only takes documents that were checked against it, so what it holds is
-already held together, and `render` checks only what its own arguments add
--- that the name names a rendering in the library. What is repeated is
-arithmetic over a few hundred pixels, and a measurement, not a guess, is
-what would change this.
+already held together, and `render` checks only its own argument, the tick.
+What is repeated is arithmetic over a few hundred pixels, and a measurement,
+not a guess, is what would change this.
 
 An editor is why the first stage stands alone: while a person types, the file
 being edited is checked without reading the others, and only a frame asks for
@@ -383,10 +385,9 @@ noticing, where a type hierarchy is a change to every match arm.
   the whole, yes, but not on the caller having called it: a library only
   takes documents that were checked against it, so the check is already
   behind every document a frame is painted from. `render` adds no check of
-  the whole of its own; it only asks that the name names a rendering in the
-  library. So no failure is reachable by forgetting a step -- the step cannot
-  be forgotten, because the library makes it a condition of taking a
-  document.
+  the whole of its own; it only checks the tick it is handed. So no failure
+  is reachable by forgetting a step -- the step cannot be forgotten, because
+  the library makes it a condition of taking a document.
 - What does the check of the whole take, and does it need a path for the
   document it checks? A document and the library it is put beside. No path
   is passed beside the document: the document's own path is the key the
@@ -415,15 +416,14 @@ noticing, where a type hierarchy is a change to every match arm.
   disagree.
 - Is a rendering looked up by name, or held as a value? Looked up by name
   through `get_rendering`, which hands out a `&Rendering` for an editor to
-  read. A painting is of a rendering of the library and is asked for by the
-  same name: `render` takes the rendering's `ItemName`, which carries its
-  document, and looks it up itself.
+  read, and the same `&Rendering` is what `render` takes: the caller asks
+  for a rendering by name, gets it, and paints that.
 - Why does `render` hand back the frame rather than draw into one the caller
   made? Because a frame is what the caller wants and what a screen shows;
   drawing into a buffer the caller made is argued for in
   [20261128-rfc-the-form-of-a-drawn-frame](../closed/20261128-rfc-the-form-of-a-drawn-frame.md).
   What is settled here is only that the call is named `render`, takes the
-  rendering's name and the turn, and fails with `DocumentError`.
+  rendering and the turn, and fails with `DocumentError`.
 - May one document be painted twice? Yes, and the second painting does the
   same arithmetic again. Nothing read is read again: a document holds what it
   was given.
