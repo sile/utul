@@ -163,10 +163,7 @@ fn a_version_is_major_dot_minor() {
     for version in ["0", "0.1.2", "0.1a", "0.", ".1", "", "0.a", "a.1"] {
         let text = format!(r#"[{{"utul":"{version}"}}]"#);
         let err = parse(&text).expect_err("not `major.minor`");
-        assert!(
-            err.to_string().contains("major.minor"),
-            "{version}: {err}"
-        );
+        assert!(err.to_string().contains("major.minor"), "{version}: {err}");
     }
 }
 

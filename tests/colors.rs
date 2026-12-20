@@ -88,7 +88,10 @@ fn a_sprite_no_rule_matches_keeps_the_colors_a_painting_starts_from() {
     let cat = sprite(&library, &name("a.json", "cat"));
     let p = palette(&library, &name("a.json", "p"));
 
-    assert_eq!(cat.decide_colors(&library, &[p], &[]), utul::Colors::default());
+    assert_eq!(
+        cat.decide_colors(&library, &[p], &[]),
+        utul::Colors::default()
+    );
 }
 
 #[test]
@@ -197,5 +200,8 @@ fn a_sprite_outside_any_tint_is_painted_by_no_tint_rule() {
     let p = palette(&library, &name("a.json", "p"));
     let cat = sprite(&library, &name("a.json", "cat"));
 
-    assert_eq!(cat.decide_colors(&library, &[p], &[]), utul::Colors::default());
+    assert_eq!(
+        cat.decide_colors(&library, &[p], &[]),
+        utul::Colors::default()
+    );
 }

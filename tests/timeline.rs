@@ -31,7 +31,8 @@ fn a_timeline_shows_pictures_one_after_another() {
 
 #[test]
 fn start_and_duration_may_be_written_out() {
-    let timeline = timeline(r#""name": "walk", "frames": [{"item": "idle", "start": 1, "duration": 0}]"#);
+    let timeline =
+        timeline(r#""name": "walk", "frames": [{"item": "idle", "start": 1, "duration": 0}]"#);
 
     assert_eq!(timeline.frames[0].start.get(), 1);
     assert_eq!(timeline.frames[0].duration.get(), 0);

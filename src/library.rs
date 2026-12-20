@@ -2,12 +2,12 @@
 
 use std::collections::BTreeSet;
 
-use crate::document::DocumentError;
 use crate::Document;
 use crate::DocumentPath;
 use crate::Item;
 use crate::ItemName;
 use crate::ItemRef;
+use crate::document::DocumentError;
 
 /// The documents one document is used with.
 ///
@@ -33,7 +33,9 @@ impl Library {
 
     /// The document added at `path`, if there is one.
     pub fn get(&self, path: &DocumentPath) -> Option<&Document> {
-        self.documents.iter().find(|document| document.path() == path)
+        self.documents
+            .iter()
+            .find(|document| document.path() == path)
     }
 
     /// Adds `document` at the path it holds itself, or leaves the library
@@ -277,7 +279,14 @@ mod tests {
             ))
             .expect("the alias names `cat`");
 
-        assert!(library.get_picture_info(&item_name("main.json", "cat")).is_some());
-        assert_eq!(library.get_picture_info(&item_name("main.json", "puss")), None);
+        assert!(
+            library
+                .get_picture_info(&item_name("main.json", "cat"))
+                .is_some()
+        );
+        assert_eq!(
+            library.get_picture_info(&item_name("main.json", "puss")),
+            None
+        );
     }
 }

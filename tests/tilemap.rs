@@ -68,8 +68,7 @@ fn a_tilemap_may_not_hold_a_member_it_does_not_define() {
     let text = format!(
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"tilemap\",\"name\": \"field\", \"tiles\": [], \"width\": 2}}]"
     );
-    utul::Document::parse(path("a.json"), &text)
-        .expect_err("a tilemap has no `width` of its own");
+    utul::Document::parse(path("a.json"), &text).expect_err("a tilemap has no `width` of its own");
 }
 
 #[test]

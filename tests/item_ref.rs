@@ -18,10 +18,7 @@ fn a_reference_names_an_item_in_its_own_document() {
 #[test]
 fn references_are_equal_when_their_names_are() {
     let form = utul::ItemRef::new(item_name("shared.json", "red"));
-    assert_eq!(
-        form,
-        utul::ItemRef::new(item_name("shared.json", "red"))
-    );
+    assert_eq!(form, utul::ItemRef::new(item_name("shared.json", "red")));
 
     let other_document = utul::ItemRef::new(item_name("shared.json", "blue"));
     assert_ne!(form, other_document);
@@ -80,11 +77,8 @@ fn a_reference_is_split_at_the_first_at() {
 
 #[test]
 fn an_absolute_path_is_refused() {
-    for text in [
-        r#"[{"utul":"0.1"},{"type":"alias","name":"a","item":"cat@/common.json"}]"#,
-    ] {
-        let err = utul::Document::parse(path("bar.json"), text)
-            .expect_err("the path is absolute");
+    for text in [r#"[{"utul":"0.1"},{"type":"alias","name":"a","item":"cat@/common.json"}]"#] {
+        let err = utul::Document::parse(path("bar.json"), text).expect_err("the path is absolute");
         assert!(err.to_string().contains("relative"), "{err}");
     }
 }
@@ -92,37 +86,29 @@ fn an_absolute_path_is_refused() {
 #[test]
 fn a_path_may_not_step_out() {
     for written in ["./a.json", "../a.json", "a/../b.json"] {
-        let text = format!(
-            r#"[{{"utul":"0.1"}},{{"type":"alias","name":"a","item":"cat@{written}"}}]"#
-        );
-        utul::Document::parse(path("bar.json"), &text)
-            .expect_err("the path steps out");
+        let text =
+            format!(r#"[{{"utul":"0.1"}},{{"type":"alias","name":"a","item":"cat@{written}"}}]"#);
+        utul::Document::parse(path("bar.json"), &text).expect_err("the path steps out");
     }
 }
 
 #[test]
 fn a_path_with_an_empty_part_is_refused() {
     for written in ["", "a//b.json", "a/"] {
-        let text = format!(
-            r#"[{{"utul":"0.1"}},{{"type":"alias","name":"a","item":"cat@{written}"}}]"#
-        );
-        utul::Document::parse(path("bar.json"), &text)
-            .expect_err("the path has an empty part");
+        let text =
+            format!(r#"[{{"utul":"0.1"}},{{"type":"alias","name":"a","item":"cat@{written}"}}]"#);
+        utul::Document::parse(path("bar.json"), &text).expect_err("the path has an empty part");
     }
 }
 
 #[test]
 fn a_reference_is_written_back_as_it_was_read() {
     for text in [r#""cat""#, r#""cat@common.json""#, r#""cat@a/b@c.json""#] {
-        let written = format!(
-            r#"[{{"utul":"0.1"}},{{"type":"alias","name":"a","item":{text}}}]"#
-        );
-        let document = utul::Document::parse(path("bar.json"), &written).expect("the document is valid");
+        let written = format!(r#"[{{"utul":"0.1"}},{{"type":"alias","name":"a","item":{text}}}]"#);
+        let document =
+            utul::Document::parse(path("bar.json"), &written).expect("the document is valid");
 
-        assert_eq!(
-            nojson::json(|f| f.value(&document)).to_string(),
-            written
-        );
+        assert_eq!(nojson::json(|f| f.value(&document)).to_string(), written);
     }
 }
 

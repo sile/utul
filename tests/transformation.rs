@@ -87,14 +87,14 @@ fn a_transformation_may_not_hold_a_member_it_does_not_define() {
     let text = format!(
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"transformation\",\"name\": \"tail\", \"item\": \"cat-tail\", \"ops\": [], \"classes\": []}}]"
     );
-    utul::Document::parse(path("a.json"), &text)
-        .expect_err("a transformation has no `classes`");
+    utul::Document::parse(path("a.json"), &text).expect_err("a transformation has no `classes`");
 }
 
 #[test]
 fn a_transformation_is_written_back_as_it_was_read() {
     let text = r#"[{"utul":"0.1"},{"type":"transformation","name":"tail","item":"cat-tail","ops":[{"op":"clip","width":2,"height":1}]}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the transformation is valid");
+    let document =
+        utul::Document::parse(path("a.json"), text).expect("the transformation is valid");
 
     assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
 }

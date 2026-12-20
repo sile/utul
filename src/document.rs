@@ -1,9 +1,9 @@
 //! One document: the text of one file, and the items in it.
 
+use crate::DocumentPath;
 use crate::Item;
 use crate::ItemName;
 use crate::ItemRef;
-use crate::DocumentPath;
 
 /// Why the crate refused a document.
 ///
@@ -403,12 +403,11 @@ impl Document {
             Item::Composition(composition) => {
                 let mut durations = Vec::new();
                 for placement in &composition.placements {
-                    let info = Self::measure(&placement.item, library)?.unwrap_or(
-                        crate::PictureInfo {
+                    let info =
+                        Self::measure(&placement.item, library)?.unwrap_or(crate::PictureInfo {
                             size: crate::Size::EMPTY,
                             duration: crate::Ticks::new(1),
-                        },
-                    );
+                        });
                     durations.push(info.duration);
                 }
                 crate::PictureInfo {
@@ -519,11 +518,7 @@ impl Document {
     }
 
     /// Checks the size and the length of one item.
-    fn check_item_shape(
-        &self,
-        item: &Item,
-        library: &crate::Library,
-    ) -> Result<(), DocumentError> {
+    fn check_item_shape(&self, item: &Item, library: &crate::Library) -> Result<(), DocumentError> {
         match item {
             Item::Tilemap(tilemap) => {
                 let mut cell: Option<crate::Size> = None;
@@ -596,11 +591,7 @@ impl Document {
     /// `alias`es is reported there; this walks the references of the items
     /// that are not aliases, which place, hold, or mark other items, and
     /// which a reference may come back to.
-    fn check_cycles(
-        &self,
-        item: &Item,
-        library: &crate::Library,
-    ) -> Result<(), DocumentError> {
+    fn check_cycles(&self, item: &Item, library: &crate::Library) -> Result<(), DocumentError> {
         // The items reached so far, by their resolved name. An item seen
         // again is its own cycle elsewhere, and walking it again would only
         // repeat that walk. Resolved, because two references that reach one

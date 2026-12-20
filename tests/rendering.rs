@@ -21,15 +21,11 @@ fn rendering(text: &str) -> utul::Rendering {
 
 #[test]
 fn a_rendering_holds_a_picture_and_how_to_draw_it() {
-    let rendering = rendering(
-        r#""name": "main", "item": "scene", "palettes": ["warm"], "timescale": 12"#,
-    );
+    let rendering =
+        rendering(r#""name": "main", "item": "scene", "palettes": ["warm"], "timescale": 12"#);
 
     assert_eq!(rendering.name.local_name(), "main");
-    assert_eq!(
-        rendering.item,
-        utul::ItemRef::new(name("a.json", "scene"))
-    );
+    assert_eq!(rendering.item, utul::ItemRef::new(name("a.json", "scene")));
     assert_eq!(
         rendering.palettes,
         [utul::ItemRef::new(name("a.json", "warm"))]
@@ -47,9 +43,8 @@ fn a_rendering_may_omit_its_palettes_and_timescale() {
 
 #[test]
 fn a_rendering_may_name_a_picture_and_palettes_of_another_document() {
-    let rendering = rendering(
-        r#""name": "main", "item": "scene@room.json", "palettes": ["warm@light.json"]"#,
-    );
+    let rendering =
+        rendering(r#""name": "main", "item": "scene@room.json", "palettes": ["warm@light.json"]"#);
 
     assert_eq!(rendering.item.path().as_str(), "room.json");
     assert_eq!(rendering.palettes[0].path().as_str(), "light.json");
@@ -57,19 +52,16 @@ fn a_rendering_may_name_a_picture_and_palettes_of_another_document() {
 
 #[test]
 fn a_rendering_without_an_item_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"name\": \"main\"}}]"
-    );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("a rendering draws something");
+    let text = format!("[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"name\": \"main\"}}]");
+    let err =
+        utul::Document::parse(path("a.json"), &text).expect_err("a rendering draws something");
 
     assert!(err.to_string().contains("item"), "{err}");
 }
 
 #[test]
 fn a_rendering_without_a_name_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"item\": \"scene\"}}]"
-    );
+    let text = format!("[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"item\": \"scene\"}}]");
     let err = utul::Document::parse(path("a.json"), &text).expect_err("a rendering has a name");
 
     assert!(err.to_string().contains("name"), "{err}");
@@ -88,8 +80,8 @@ fn a_rendering_may_not_hold_a_repeat_member() {
     let text = format!(
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"name\": \"main\", \"item\": \"scene\", \"repeat\": true}}]"
     );
-    let err = utul::Document::parse(path("a.json"), &text)
-        .expect_err("a rendering has no `repeat`");
+    let err =
+        utul::Document::parse(path("a.json"), &text).expect_err("a rendering has no `repeat`");
 
     assert!(err.to_string().contains("repeat"), "{err}");
 }
@@ -122,7 +114,8 @@ fn a_rendering_is_read_as_an_item() {
 
 #[test]
 fn an_item_holding_a_rendering_is_written_pretty_and_read_back() {
-    let text = r#"[{"utul":"0.1"},{"type":"rendering","name":"main","item":"scene","palettes":["warm"]}]"#;
+    let text =
+        r#"[{"utul":"0.1"},{"type":"rendering","name":"main","item":"scene","palettes":["warm"]}]"#;
     let document = utul::Document::parse(path("a.json"), text).expect("the item is valid");
 
     let written = nojson::json(|f| {

@@ -25,17 +25,15 @@ fn a_sprite_is_read_as_an_item() {
 #[test]
 fn an_unknown_type_is_an_error() {
     let text = format!("[{{\"utul\":\"0.1\"}},{}]", sprite("picture"));
-    let err = utul::Document::parse(path("a.json"), &text)
-        .expect_err("`picture` is not an item type");
+    let err =
+        utul::Document::parse(path("a.json"), &text).expect_err("`picture` is not an item type");
 
     assert!(err.to_string().contains("picture"), "{err}");
 }
 
 #[test]
 fn an_item_without_a_type_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"name\": \"cat\", \"pixels\": [\"⬛\"]}}]"
-    );
+    let text = format!("[{{\"utul\":\"0.1\"}},{{\"name\": \"cat\", \"pixels\": [\"⬛\"]}}]");
     let err = utul::Document::parse(path("a.json"), &text).expect_err("an item has a type");
 
     assert!(err.to_string().contains("type"), "{err}");

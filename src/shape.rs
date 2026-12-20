@@ -67,18 +67,16 @@ impl<'text, 'raw> Size {
         let width_member = value.to_member("width")?.required()?;
         let width: u32 = width_member.try_into()?;
         if width > Self::MAX {
-            return Err(width_member.invalid(format!(
-                "a picture is at most {} cells across",
-                Self::MAX
-            )));
+            return Err(
+                width_member.invalid(format!("a picture is at most {} cells across", Self::MAX))
+            );
         }
         let height_member = value.to_member("height")?.required()?;
         let height: u32 = height_member.try_into()?;
         if height > Self::MAX {
-            return Err(height_member.invalid(format!(
-                "a picture is at most {} cells down",
-                Self::MAX
-            )));
+            return Err(
+                height_member.invalid(format!("a picture is at most {} cells down", Self::MAX))
+            );
         }
         Ok(Self { width, height })
     }

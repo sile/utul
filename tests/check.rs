@@ -269,7 +269,10 @@ fn an_item_that_names_itself_is_a_cycle() {
         panic!("`scene` names itself: {err}")
     };
     assert_eq!(item.local_name(), "scene");
-    let references: Vec<String> = references.iter().map(|r| r.name().local_name().to_string()).collect();
+    let references: Vec<String> = references
+        .iter()
+        .map(|r| r.name().local_name().to_string())
+        .collect();
     assert_eq!(references, ["scene"]);
 }
 
@@ -288,7 +291,10 @@ fn a_cycle_of_aliases_is_a_cycle() {
         panic!("`puss` and `kitty` name each other: {err}")
     };
     assert_eq!(item.local_name(), "puss");
-    let references: Vec<String> = references.iter().map(|r| r.name().local_name().to_string()).collect();
+    let references: Vec<String> = references
+        .iter()
+        .map(|r| r.name().local_name().to_string())
+        .collect();
     assert_eq!(references, ["kitty", "puss"]);
 }
 
@@ -499,7 +505,10 @@ fn two_compositions_that_place_each_other_are_a_cycle() {
         panic!("`a` and `b` place each other: {err}")
     };
     assert_eq!(item.local_name(), "a");
-    let references: Vec<String> = references.iter().map(|r| r.name().local_name().to_string()).collect();
+    let references: Vec<String> = references
+        .iter()
+        .map(|r| r.name().local_name().to_string())
+        .collect();
     assert_eq!(references, ["b", "a"]);
 }
 

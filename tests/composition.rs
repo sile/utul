@@ -67,7 +67,8 @@ fn a_composition_wider_than_the_limit_is_an_error() {
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"composition\",\"name\": \"cat\", \"width\": {}, \"height\": 2, \"placements\": []}}]",
         max + 1
     );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("the width is over the limit");
+    let err =
+        utul::Document::parse(path("a.json"), &text).expect_err("the width is over the limit");
 
     assert!(err.to_string().contains(&max.to_string()), "{err}");
 }

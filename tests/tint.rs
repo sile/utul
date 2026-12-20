@@ -35,9 +35,7 @@ fn a_tint_may_mark_a_picture_in_another_document() {
 
 #[test]
 fn a_tint_without_an_item_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"tint\",\"name\": \"night\"}}]"
-    );
+    let text = format!("[{{\"utul\":\"0.1\"}},{{\"type\":\"tint\",\"name\": \"night\"}}]");
     let err = utul::Document::parse(path("a.json"), &text).expect_err("a tint marks something");
 
     assert!(err.to_string().contains("item"), "{err}");
@@ -45,9 +43,7 @@ fn a_tint_without_an_item_is_an_error() {
 
 #[test]
 fn a_tint_without_a_name_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"tint\",\"item\": \"cat\"}}]"
-    );
+    let text = format!("[{{\"utul\":\"0.1\"}},{{\"type\":\"tint\",\"item\": \"cat\"}}]");
     let err = utul::Document::parse(path("a.json"), &text).expect_err("a tint has a name");
 
     assert!(err.to_string().contains("name"), "{err}");

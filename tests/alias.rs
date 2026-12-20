@@ -47,8 +47,7 @@ fn an_alias_name_may_not_hold_an_at() {
     let text = format!(
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"alias\",\"name\": \"g@a.json\", \"item\": \"grass\"}}]"
     );
-    utul::Document::parse(path("a.json"), &text)
-        .expect_err("an item name never holds `@`");
+    utul::Document::parse(path("a.json"), &text).expect_err("an item name never holds `@`");
 }
 
 #[test]
@@ -56,8 +55,7 @@ fn an_alias_has_no_classes() {
     let text = format!(
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"alias\",\"name\": \"g\", \"item\": \"grass\", \"classes\": [\"body\"]}}]"
     );
-    utul::Document::parse(path("a.json"), &text)
-        .expect_err("an alias does not define classes");
+    utul::Document::parse(path("a.json"), &text).expect_err("an alias does not define classes");
 }
 
 #[test]
