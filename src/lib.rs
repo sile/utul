@@ -1,10 +1,24 @@
 //! A pixel-art language: documents, pictures, and the frames they paint.
+//!
+//! The language itself is written down in the `SPEC.md` next to this
+//! crate's root, and the same text is handed out as [`SPEC`], so a caller
+//! can show it without reaching for the file.
 
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 /// The version of the format this crate reads.
 pub const FORMAT_VERSION: &str = "0.1";
+
+/// The language this crate reads, as written in [`SPEC.md`].
+///
+/// `SPEC.md` is the authority: it says how a document is shaped and what
+/// every item means. This constant is that file, word for word, so a
+/// caller can show it — in a help screen, in an editor, in error output —
+/// without knowing where the file lives.
+///
+/// [`SPEC.md`]: https://github.com/sile/utul/blob/main/SPEC.md
+pub const SPEC: &str = include_str!("../SPEC.md");
 
 mod alias;
 mod composition;
