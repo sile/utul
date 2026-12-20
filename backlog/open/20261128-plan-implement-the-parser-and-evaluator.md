@@ -86,19 +86,22 @@ colours it is handed, and `Colors::default()` is the black ink and clear
 blank a painting starts from, as `SPEC.md` says in *Palette*. The palette
 painting order and a tint are not this step: they wait on how a tint is
 recognised (note 9), and are what the next step draws.
-- [ ] Draw over space: a composition's positions, the negative ones, clipping
+- [x] Draw over space: a composition's positions, the negative ones, clipping
 to the canvas, and a nested composition's own clipping; a tilemap's cells and
 its cell size.
-- [ ] Draw a `transformation` and its `clip` op onto the already clipped
+- [x] Draw a `transformation` and its `clip` op onto the already clipped
 picture.
-- [ ] Draw a `timeline` at any time:
-- [ ] its length and looping of a `duration` past the end of the picture;
-- [ ] `start` into a picture with time of its own;
-- [ ] the timeline's own looping inside a composition.
-- [ ] Draw a `tint`: every sprite in the subtree carries the mark, and nested
+- [x] Draw a `timeline` at any time:
+- [x] its length and looping of a `duration` past the end of the picture;
+- [x] `start` into a picture with time of its own;
+- [x] the timeline's own looping inside a composition.
+- [x] Draw a `tint`: every sprite in the subtree carries the mark, and nested
 tints carry all their marks.
-- [ ] Draw a `rendering`: its `palettes` joined into one painting order, and
-its `timescale`.
+- [x] Draw a `rendering`: its `palettes` joined into one painting order.
+`timescale` is not a thing the drawing does: a turn is not a second, and the
+crate does not convert between them -- a caller that counts in seconds reads
+the rendering's `timescale` itself
+([20261128-rfc-how-time-is-asked-for](../closed/20261128-rfc-how-time-is-asked-for.md)).
 - [ ] Test the crate from `tests/`: a valid document for every item and every
 op; a document per error in `SPEC.md`; the worked example of `tint` in
 `SPEC.md` drawn pixel by pixel; and a document that writes, reads and writes
