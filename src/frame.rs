@@ -148,4 +148,31 @@ impl Frame {
             pixels: vec![Rgba::TRANSPARENT; len],
         }
     }
+
+    /// Draws `src` over the frame at `position`, blending each pixel with
+    /// [`Rgba::blend`].
+    ///
+    /// A part of `src` that lands outside the frame is clipped away.
+    /// Negative `x` or `y` puts the top-left of `src` outside the frame:
+    /// the part that falls on it is drawn. The arithmetic is done in `i64`
+    /// so that a position far outside the frame does not overflow.
+    pub(crate) fn draw_over(&mut self, src: &Frame, position: crate::Position) {
+        let (x, y) = (position.x as i64, position.y as i64);
+        let (cw, ch) = (self.width as i64, self.height as i64);
+        let (sw, sh) = (src.width as i64, src.height as i64);
+        // The part of `src` that lands on the frame, in `src`'s own columns
+        // and rows. A part with no column or row (right <= left or
+        // bottom <= top) is a range nothing runs over.
+        let left = (-x).max(0).min(sw);
+        let right = (cw - x).max(0).min(sw);
+        let top = (-y).max(0).min(sh);
+        let bottom = (ch - y).max(0).min(sh);
+        for sy in top..bottom {
+            for sx in left..right {
+                let at = (y + sy) as usize * self.width as usize + (x + sx) as usize;
+                let s = src.pixels[sy as usize * src.width as usize + sx as usize];
+                self.pixels[at] = self.pixels[at].blend(s);
+            }
+        }
+    }
 }
