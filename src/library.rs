@@ -144,6 +144,70 @@ impl Library {
         }
     }
 
+    /// Draws `rendering` at `tick` into a frame of its picture's size.
+    ///
+    /// The turn is counted by the caller: a tick outside `0..duration` is
+    /// `DocumentError::TickPastEnd`, and the crate never counts a turn around
+    /// by itself. A picture of length 0 has no tick inside it, so every tick
+    /// is past the end.
+    ///
+    /// Every reference `rendering` makes is resolved here, not taken to
+    /// have been checked when the document was taken: `rendering` is a
+    /// `&Rendering` the caller holds, and a copy it changed may name what
+    /// no document has, or something that is not a picture. The failures
+    /// are `DocumentError`s: a name that is not there, a cycle, or a
+    /// reference that ends at the wrong kind of item.
+    pub fn draw(
+        &self,
+        rendering: &crate::Rendering,
+        tick: crate::Ticks,
+    ) -> Result<crate::Frame, DocumentError> {
+        // `rendering` may be a copy the caller changed, so what it names is
+        // found here and not taken to have been found when the document was
+        // taken: `Document::find` says which name is missing, or what a
+        // cycle is, when the walk runs into it.
+        let item = Document::find(&rendering.name, &rendering.item, self)?;
+        let Some(info) = Document::measure_item(item, self)? else {
+            return Err(DocumentError::WrongReferentKind {
+                item: rendering.name.clone(),
+                reference: rendering.item.clone(),
+                expected: crate::ReferentKind::Picture,
+                actual: item.kind(),
+            });
+        };
+        let duration = info.duration;
+        if tick >= duration {
+            return Err(DocumentError::TickPastEnd {
+                rendering: rendering.name.clone(),
+                tick,
+                duration,
+            });
+        }
+        let mut palettes: Vec<&crate::Palette> = Vec::new();
+        for reference in &rendering.palettes {
+            let found = Document::find(&rendering.name, reference, self)?;
+            match found {
+                Item::Palette(palette) => palettes.push(palette),
+                other => {
+                    return Err(DocumentError::WrongReferentKind {
+                        item: rendering.name.clone(),
+                        reference: reference.clone(),
+                        expected: crate::ReferentKind::Palette,
+                        actual: other.kind(),
+                    });
+                }
+            }
+        }
+        let mut ctx = crate::item::DrawContext::new(self, tick, &palettes);
+        let frame = match item.draw(&mut ctx) {
+            Some(frame) => frame,
+            // The only picture that draws nothing at an inside tick is one
+            // `item.draw` refuses; `tick < duration` rules that out.
+            None => unreachable!("a picture whose tick is inside its length draws a frame"),
+        };
+        Ok(frame)
+    }
+
     /// The size of the picture `name` names and how long one turn of it
     /// takes, or `None` if there is no such picture.
     ///
@@ -338,6 +402,179 @@ mod tests {
         assert_eq!(
             library.get_rendering(&item_name("other.json", "main")),
             None
+        );
+    }
+
+    #[test]
+    fn draw_paints_a_sprite_with_its_palettes() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r##"{"type":"sprite","name":"cat","pixels":["⬛⬜"]},
+                    {"type":"palette","name":"colors",
+                     "colors":[{"ink":"#ff0000","blank":"#0000ff"}]},
+                    {"type":"rendering","name":"main","item":"cat",
+                     "palettes":["colors"]}"##,
+            ))
+            .expect("the rendering names `cat` and `colors`");
+        let rendering = library
+            .get_rendering(&item_name("main.json", "main"))
+            .expect("the rendering is there");
+
+        let frame = library
+            .draw(rendering, crate::Ticks::new(0))
+            .expect("tick 0 is inside the length");
+
+        assert_eq!((frame.width, frame.height), (2, 1));
+        assert_eq!(
+            frame.pixels,
+            vec![
+                crate::Rgba {
+                    r: 0xff,
+                    g: 0,
+                    b: 0,
+                    a: 0xff
+                },
+                crate::Rgba {
+                    r: 0,
+                    g: 0,
+                    b: 0xff,
+                    a: 0xff
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn draw_refuses_a_rendering_changed_to_name_no_picture() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"rendering","name":"main","item":"cat"}"#,
+            ))
+            .expect("the rendering names `cat`");
+        let mut changed = library
+            .get_rendering(&item_name("main.json", "main"))
+            .expect("the rendering is there")
+            .clone();
+        changed.item = reference("main.json", "dog");
+
+        let error = library
+            .draw(&changed, crate::Ticks::new(0))
+            .expect_err("`dog` is nowhere");
+
+        assert!(
+            matches!(
+                &error,
+                DocumentError::UnresolvedReference { item, reference }
+                    if *item == item_name("main.json", "main")
+                        && *reference == self::reference("main.json", "dog")
+            ),
+            "`dog` is unresolved: {error}"
+        );
+    }
+
+    #[test]
+    fn draw_refuses_a_rendering_changed_to_name_a_non_picture() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"palette","name":"colors",
+                     "colors":[{"ink":"#ff0000"}]},
+                    {"type":"rendering","name":"main","item":"cat"}"##,
+            ))
+            .expect("the rendering names `cat`");
+        let mut changed = library
+            .get_rendering(&item_name("main.json", "main"))
+            .expect("the rendering is there")
+            .clone();
+        changed.item = reference("main.json", "colors");
+
+        let error = library
+            .draw(&changed, crate::Ticks::new(0))
+            .expect_err("a palette is not a picture");
+
+        assert!(
+            matches!(
+                &error,
+                DocumentError::WrongReferentKind { item, reference, expected, actual }
+                    if *item == item_name("main.json", "main")
+                        && *reference == self::reference("main.json", "colors")
+                        && *expected == crate::ReferentKind::Picture
+                        && *actual == crate::ItemKind::Palette
+            ),
+            "a palette is not a picture: {error}"
+        );
+    }
+
+    #[test]
+    fn draw_refuses_a_rendering_changed_to_name_a_non_palette() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"rendering","name":"main","item":"cat"}"#,
+            ))
+            .expect("the rendering names `cat`");
+        let mut changed = library
+            .get_rendering(&item_name("main.json", "main"))
+            .expect("the rendering is there")
+            .clone();
+        changed.palettes = vec![reference("main.json", "cat")];
+
+        let error = library
+            .draw(&changed, crate::Ticks::new(0))
+            .expect_err("a sprite is not a palette");
+
+        assert!(
+            matches!(
+                &error,
+                DocumentError::WrongReferentKind { item, reference, expected, actual }
+                    if *item == item_name("main.json", "main")
+                        && *reference == self::reference("main.json", "cat")
+                        && *expected == crate::ReferentKind::Palette
+                        && *actual == crate::ItemKind::Sprite
+            ),
+            "a sprite is not a palette: {error}"
+        );
+    }
+
+    #[test]
+    fn draw_refuses_a_tick_past_the_end() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"rendering","name":"main","item":"cat"}"#,
+            ))
+            .expect("the rendering names `cat`");
+        let rendering = library
+            .get_rendering(&item_name("main.json", "main"))
+            .expect("the rendering is there");
+
+        let error = library
+            .draw(rendering, crate::Ticks::new(1))
+            .expect_err("a sprite lasts one tick");
+
+        assert!(
+            matches!(
+                &error,
+                DocumentError::TickPastEnd {
+                    rendering,
+                    tick,
+                    duration,
+                } if *rendering == item_name("main.json", "main")
+                    && *tick == crate::Ticks::new(1)
+                    && *duration == crate::Ticks::new(1)
+            ),
+            "the tick is past the end: {error}"
         );
     }
 }

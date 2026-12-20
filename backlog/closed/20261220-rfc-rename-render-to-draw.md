@@ -83,3 +83,11 @@ rendering's name or the `&Rendering` -- was settled in
 it takes the `&Rendering`.
 
 ## Outcome
+
+The rename is done. `Library::draw(&self, rendering: &Rendering, tick: Ticks)
+-> Result<Frame, DocumentError>` is the public call, taking the `&Rendering`
+the caller got from `get_rendering`; `get_rendering`, `Rendering` and the
+`rendering` item keep their names. The private methods are `Item::draw` and
+each item type's `draw`, `pub(crate)`. `SPEC.md` is unchanged, and the
+closed backlog items are left as they are. No open backlog item named
+`Library::render` any more; the plan's steps already said `Draw`.
