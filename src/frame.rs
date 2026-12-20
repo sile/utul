@@ -38,6 +38,42 @@ impl Rgba {
         b: 0,
         a: 255,
     };
+
+    /// Blends `src` over `self`, the way pixels with alpha are blended: a
+    /// fully transparent `src` leaves `self`, a fully opaque one covers it,
+    /// and one in between lets `self` show through.
+    ///
+    /// Both colors are kept unpremultiplied, as [`Rgba`] is, so the result
+    /// is worked out in premultiplied space and converted back, rounding to
+    /// the nearest value.
+    pub(crate) fn blend(self, src: Self) -> Self {
+        if src.a == 0 {
+            return self;
+        }
+        if src.a == 255 {
+            return src;
+        }
+        if self.a == 0 {
+            return src;
+        }
+        let sa = src.a as u32;
+        let da = self.a as u32;
+        // The alpha of the result: `src` covers `sa`, and the part it does
+        // not cover lets `self` show through by `da`.
+        let out_a = sa * 255 + da * (255 - sa);
+        let channel = |d: u8, s: u8| -> u8 {
+            // Premultiplied: src*src.a + dst*dst.a*(1 - src.a), in units of
+            // 255*255, then unpremultiplied by out_a.
+            let premultiplied = (s as u32) * sa * 255 + (d as u32) * da * (255 - sa);
+            ((premultiplied + out_a / 2) / out_a) as u8
+        };
+        Self {
+            r: channel(self.r, src.r),
+            g: channel(self.g, src.g),
+            b: channel(self.b, src.b),
+            a: ((out_a + 127) / 255) as u8,
+        }
+    }
 }
 
 impl FromStr for Rgba {
