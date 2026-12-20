@@ -286,7 +286,7 @@ impl Item {
                 timeline.draw(ctx)
             }
             Self::Transformation(transformation) => transformation.draw(ctx),
-            Self::Tilemap(_) => todo!("draw a tilemap"),
+            Self::Tilemap(tilemap) => Some(tilemap.draw(ctx)),
             // An `alias` is followed before `draw` is reached: the library
             // resolves a reference to the item at the end of the chain.
             Self::Alias(_) => unreachable!("an alias is resolved before it is drawn"),
