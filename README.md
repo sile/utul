@@ -1,5 +1,10 @@
 # utul
 
+[![utul](https://img.shields.io/crates/v/utul.svg)](https://crates.io/crates/utul)
+[![Documentation](https://docs.rs/utul/badge.svg)](https://docs.rs/utul)
+[![Actions Status](https://github.com/sile/utul/workflows/CI/badge.svg)](https://github.com/sile/utul/actions)
+![License](https://img.shields.io/crates/l/utul)
+
 A language / file format for describing pixel art.
 
 - JSON: a document is an array of *items*.
@@ -8,29 +13,36 @@ A language / file format for describing pixel art.
 - Edited and rendered with `utu` (the tool that lives outside this crate).
 
 
+## Example
+
+```rust
+use utul::{Document, DocumentPath, ItemName, Library, Ticks};
+
+let text = r##"[
+  {"utul": "0.1"},
+  {"type": "sprite", "name": "dot", "pixels": ["⬛⬛", "⬛⬜"]},
+  {"type": "rendering", "name": "main", "item": "dot"}
+]"##;
+let path = DocumentPath::new("cat.json").expect("a path");
+let document = Document::parse(path.clone(), text).expect("the document is valid");
+
+let mut library = Library::new();
+library.add(document).expect("the document is checked");
+
+let name = ItemName::new(path, "main").expect("the name has no `@`");
+let rendering = library.get_rendering(&name).expect("there is a rendering");
+let frame = library
+    .draw(rendering, Ticks::new(0))
+    .expect("tick 0 is inside the picture's length");
+
+assert_eq!((frame.width, frame.height), (2, 2));
+assert_eq!(frame.pixels[0], utul::Rgba::BLACK);
+assert_eq!(frame.pixels[3], utul::Rgba::TRANSPARENT);
+```
+
+
 ## Where things are
 
-- [`SPEC.md`](SPEC.md) — the language itself: every item, every rule. This
-  is the authority; what is being considered is not.
-- [`backlog/`](backlog/) — what is being considered. Proposals for changes to
-  the language live there until they are settled, and only then does
-  `SPEC.md` change. The specification never points at the backlog.
+[`SPEC.md`](SPEC.md) — the language itself: every item, every rule. This
+is the authority.
 
-
-## Status
-
-The format is at `0.1` and is being designed. Documents say their version in
-their first element (see *Version* in `SPEC.md`), and an implementation reads
-only the versions it knows.
-
-Settled:
-
-- the shape of a document, and the version header
-- referring to other documents (`name@path`)
-- `sprite`, `composition`, `effect` (with `clip`), `alias`,
-  `tilemap`, `timeline`, `palette`, `tint`, `rendering`
-- how time combines (LCM)
-
-Still open: more `effect` ops (flip / rotate / scaling), an op that
-changes the tempo of a timeline, and how versions from `1.0` on are read. The
-colour model beyond ink/blank is not written down anywhere yet.

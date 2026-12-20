@@ -7,6 +7,12 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+/// Compiles the example in `README.md` as a doctest, so it cannot drift away
+/// from the API.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
 /// The version of the format this crate reads.
 pub const FORMAT_VERSION: &str = "0.1";
 

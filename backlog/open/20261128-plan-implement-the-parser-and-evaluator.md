@@ -108,8 +108,10 @@ op; a document per error in `SPEC.md`; the worked example of `tint` in
 again. Properties (with `noprop`) where the rule is "for any": e.g. a
 `clip` result has the rectangle's size. The drawing is tested end to end in
 `tests/draw.rs` and the write-read-write in `tests/roundtrip.rs`.
-- [ ] Write the crate docs and the `README.md` example so a reader can read
-and draw their first document with nothing but the crate's own docs.
+- [x] Write the crate docs and the `README.md` example so a reader can read
+and draw their first document with nothing but the crate's own docs. The
+example is in `README.md` and is compiled as a doctest from `src/lib.rs`
+(`#[cfg(doctest)] #[doc = include_str!("../README.md")]`).
 
 ## Notes
 
