@@ -316,10 +316,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Timeline::draw is not written yet"]
     fn a_transformation_of_a_longer_picture_draws_at_the_tick_wrapped_to_it() {
-        // A timeline is drawn by `Timeline::draw`, which is not written yet;
-        // this test waits on it.
         let library = library(
             r##"{"type":"sprite","name":"red","classes":["red"],"pixels":["⬛"]},
                 {"type":"sprite","name":"blue","classes":["blue"],"pixels":["⬛"]},

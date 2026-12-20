@@ -249,7 +249,9 @@ impl Item {
     ///
     /// A picture whose length is 0 draws nothing and gives back `None`:
     /// a placement that gets `None` leaves the canvas as it was. A tick
-    /// inside `0..duration` gives `Some` for every other picture.
+    /// inside `0..duration` gives `Some` for every other picture; a
+    /// picture of length 0 has no tick inside it, so which `tick` it is
+    /// handed does not matter.
     ///
     /// Every reference the item makes is taken to have been checked by
     /// `ctx.library()`: the library only holds documents that held when they
@@ -269,18 +271,19 @@ impl Item {
                     .expect("reference was checked");
                 ctx.with_tint(&tint.name, |ctx| inside.draw(ctx))
             }
-            Self::Timeline(_) => {
-                // A timeline of length 0 (no frames, or only frames of
-                // `duration` 0) draws nothing and is skipped like any other
-                // length-0 picture.
-                let duration = crate::Document::measure_item(self, ctx.library())
+            // A timeline whose frames' `duration`s add up to 0 draws
+            // nothing and is skipped like any other length-0 picture.
+            Self::Timeline(timeline) => {
+                if crate::Document::measure_item(self, ctx.library())
                     .expect("the length was checked when the document was taken")
                     .expect("a timeline has a length")
-                    .duration;
-                if duration.get() == 0 {
+                    .duration
+                    .get()
+                    == 0
+                {
                     return None;
                 }
-                todo!("draw a timeline")
+                timeline.draw(ctx)
             }
             Self::Transformation(transformation) => transformation.draw(ctx),
             Self::Tilemap(_) => todo!("draw a tilemap"),
