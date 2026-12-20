@@ -136,7 +136,7 @@ re-runs the check of the whole. Every failure is a `DocumentError`.
 
 ### Resolving a reference
 
-[20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
+[20261214-rfc-how-a-name-is-told-apart-once-resolved](../closed/20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
 settles that two written names are the same item when they resolve to the
 same item, with every `alias` followed first, and that the library is the
 one place a written reference becomes a resolved one. The answer is the
@@ -166,7 +166,7 @@ where a written one would be wrong to pass, so the newtype would only repeat
 
 ### What a library resolves
 
-[20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
+[20261214-rfc-how-a-name-is-told-apart-once-resolved](../closed/20261214-rfc-how-a-name-is-told-apart-once-resolved.md)
 settles that the library is the one place a written reference becomes the
 item it names. `Library::resolve(&self, reference: &ItemRef) ->
 Option<&Item>` looks the reference up in the document its own path

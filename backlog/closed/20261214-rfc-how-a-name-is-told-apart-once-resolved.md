@@ -178,3 +178,17 @@ anything this RFC says, since the comparison is the same either way.
   that. This is settled, and nothing is left open here.
 
 ## Outcome
+
+Implemented as designed: `Library::resolve(&self, reference: &ItemRef) ->
+Option<&Item>` in `src/library.rs` looks a reference up through
+`Library::get_item` and follows every `alias` to its end, resolving on each
+call with no index kept, and gives back `None` for a name that is not in
+the library or a chain that loops. `PaletteColor::matches` in
+`src/palette.rs` resolves the rule's `tint` through it and compares the
+resolved `ItemName` against the tints a sprite is inside, so `red`,
+`red@shared.json` and an alias of `red` all match the one item. The tests
+that pin it are in `src/palette.rs`
+(`a_tint_in_another_document_matches_by_the_item_it_reaches`,
+`a_tint_named_through_an_alias_matches_the_same_tint`) and `tests/colors.rs`
+(`a_tint_written_in_another_document_matches_the_tint_it_names`,
+`a_tint_through_an_alias_matches_the_tint_it_resolves_to`).

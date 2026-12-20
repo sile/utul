@@ -162,7 +162,7 @@ to the tool.
    written reference, and the tint part of the drawing waits on a proposal
    that settles how a tint is recognised: by the name alone, by the reference
    as written, or by a position the library has resolved
-   ([20261214-rfc-how-a-name-is-told-apart-once-resolved](20261214-rfc-how-a-name-is-told-apart-once-resolved.md)).
+   ([20261214-rfc-how-a-name-is-told-apart-once-resolved](../closed/20261214-rfc-how-a-name-is-told-apart-once-resolved.md)).
    Drawing a `sprite` into a frame is not one of those parts: a sprite is
    drawn with the two colors it is handed
    ([20261212-rfc-what-a-sprite-is-drawn-with](../closed/20261212-rfc-what-a-sprite-is-drawn-with.md)),
