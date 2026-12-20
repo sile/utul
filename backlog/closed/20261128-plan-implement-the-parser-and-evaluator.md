@@ -173,3 +173,16 @@ to the tool.
    waits is which colors are passed in.
 
 ## Outcome
+
+The parser, the evaluator and the drawing are in, and the tests say so from
+`tests/`: every item and every op, every error `SPEC.md` names, the `tint`
+worked example drawn pixel by pixel, the write-read-write roundtrip, and the
+property tests with `noprop` (a `clip`'s size, `Library::draw`'s loop and
+determinism, a document writing back what it read). `Library::draw` takes a
+`&Rendering` and a tick and returns a `Frame`; the check of the whole runs in
+`Document::check` and in `Library::add`. The crate's docs and the `README.md`
+example are the doctest `src/lib.rs` compiles.
+
+Two steps are not drawn by the crate, as the notes above say: `timescale` is
+not something the drawing does, and a filesystem is the tool's, not the
+crate's.
