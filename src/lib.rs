@@ -56,6 +56,8 @@ pub use frame::{Frame, Rgba};
 pub use item::{Item, ItemKind, ReferentKind};
 pub use item_ref::{DocumentPath, ItemRef};
 pub use json::check_members;
+// The layout helper is the crate's own: it is not part of the public API.
+pub(crate) use json::one_line;
 pub use library::Library;
 pub use name::{ClassName, ItemName};
 pub use palette::{Palette, PaletteColor};

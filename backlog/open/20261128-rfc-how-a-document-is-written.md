@@ -15,29 +15,32 @@ it one line per value, which is more height than the list is worth:
 
 ```json
 {
-  "type": "palette",
-  "name": "day",
-  "colors": [
-    "#000000",
-    "#ffffff"
+  "type": "sprite",
+  "name": "cat",
+  "classes": [
+    "body"
+  ],
+  "pixels": [
+    "⬛⬜⬛",
+    "⬜⬛⬜"
   ]
 }
 ```
 
-The same goes for the colors a palette rule paints with, the classes a
-sprite carries, the class names of a tint, and the rows of a sprite's
-`pixels` and a tilemap's `tiles`. The values are a word or a row, not an
-object, and a line each makes a three-word list as tall as the item that
-holds it. A `placements` or an `ops` list is a list of objects and is fine
-indented a line each, as JSON usually does.
+The same goes for the `palettes` of a rendering, the `classes` of a sprite,
+and the rows of a sprite's `pixels` and a tilemap's `tiles`. The values are
+a word or a row, not an object, and a line each makes a three-word list as
+tall as the item that holds it. A `placements`, an `ops`, a `colors` or a
+`frames` list is a list of objects and is fine indented a line each, as JSON
+usually does.
 
 `nojson` can mix layouts within one value. `nojson::json(...)` gives one
 value a formatter of its own, so
 
 ```rust
-f.member("colors", nojson::json(|f| {
+f.member("classes", nojson::json(|f| {
     f.set_indent_size(0);
-    f.value(&self.colors)
+    f.value(&self.classes)
 }))
 ```
 
@@ -52,16 +55,16 @@ A member whose value is an array of words or of rows of cells is written on
 one line, the array and its elements alike; the rest follow whatever the
 caller set up:
 
-- `colors` and a rule's `ink`, `blank` and `tint` in a `palette`.
-- `classes` of a `sprite` and of a `tint`.
+- `classes` of a `sprite`, and the `palettes` of a `rendering` (a list of
+  references).
 - `pixels` of a `sprite`, and `tiles` of a `tilemap`: the array and each
   row in it, so that the whole member is one line.
 - Nothing else. The `placements` of a composition, the `ops` of an effect,
-  the `frames` of a timeline, and the `palettes` of a rendering are lists of
-  objects or of references and are left as the caller's formatter writes
-  them.
+  the `frames` of a timeline, and the `colors` of a palette are lists of
+  objects and are left as the caller's formatter writes them; the `ink`,
+  `blank` and `tint` of a rule are a single value each.
 
-This does not single out `pixels` or `tiles`: any array whose elements are
+This does not single out `pixels` or `tiles`: every array whose elements are
 not objects is written on one line, which is what makes the rule one a
 reader can hold. `pixels` on one line follows from the rule and is not a
 rule of its own.
@@ -76,9 +79,10 @@ crate's own tests write -- an item looks like this:
 
 ```json
 {
-  "type": "palette",
-  "name": "day",
-  "colors": ["#000000", "#ffffff"]
+  "type": "rendering",
+  "name": "main",
+  "item": "scene",
+  "palettes": ["warm"]
 }
 ```
 
@@ -88,6 +92,17 @@ crate's own tests write -- an item looks like this:
   "name": "cat",
   "classes": ["body"],
   "pixels": ["⬛⬜⬛", "⬜⬛⬜"]
+}
+```
+
+```json
+{
+  "type": "palette",
+  "name": "p",
+  "colors": [
+    {"tint": "red", "ink": "#cc3333"},
+    {"ink": "#000000"}
+  ]
 }
 ```
 
@@ -123,7 +138,7 @@ picture if each row is one line, and left alone the array around them is
 indented as any other. Rejected: if a row goes on a line of its own, the
 bracket lines around it are two lines that show nothing, and the member is
 still the tallest part of a sprite. A rule that `pixels` is short because
-it is a picture also says nothing about why `colors` is short.
+it is a picture also says nothing about why `classes` is short.
 
 ## Open questions
 

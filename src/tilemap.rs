@@ -116,24 +116,22 @@ impl Tilemap {
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> std::fmt::Result {
         self.name.fmt_json_member(f)?;
-        f.member(
-            "tiles",
-            nojson::json(|f| {
-                f.array(|f| {
-                    for line in self.tiles.lines() {
-                        f.element(nojson::json(|f| {
-                            f.array(|f| {
-                                for tile in line.tiles() {
-                                    f.element(nojson::json(|f| tile.fmt_json_value(path, f)))?;
-                                }
-                                Ok(())
-                            })
-                        }))?;
-                    }
-                    Ok(())
-                })
-            }),
-        )
+        let tiles = nojson::json(|f| {
+            f.array(|f| {
+                for line in self.tiles.lines() {
+                    f.element(nojson::json(|f| {
+                        f.array(|f| {
+                            for tile in line.tiles() {
+                                f.element(nojson::json(|f| tile.fmt_json_value(path, f)))?;
+                            }
+                            Ok(())
+                        })
+                    }))?;
+                }
+                Ok(())
+            })
+        });
+        f.member("tiles", crate::one_line(&tiles))
     }
 
     /// Draws the tilemap into a frame of its own size, at `ctx.tick()`.
