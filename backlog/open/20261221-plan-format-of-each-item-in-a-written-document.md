@@ -18,9 +18,10 @@ last kind lands.
 
 ## Steps
 
-- [ ] The shared shape: how a written item is indented at all, and the one
-  helper (`src/json.rs`) every kind's short member goes through; a reader can
-  say what the formatter does to a value without knowing which item it is.
+- [x] The shared shape: the crate has no indent of its own -- the caller's
+  `nojson` formatter decides whether and how much to indent -- and the only
+  thing the crate does is give a particular item or element a treatment
+  other than the standard newline, in one helper.
 - [ ] `sprite`: decide `classes` and `pixels` (each row one line or the
   whole member one line), write it down, implement and test.
 - [ ] `tilemap`: decide `tiles` (rows of names), write it down, implement and
@@ -54,11 +55,14 @@ implemented the rule across `sprite`, `tilemap`, `palette` and `rendering`;
 its tests in `tests/item.rs` and `tests/rendering.rs` were reverted with it,
 so those tests have to be written again per step.
 
-The first step is about the shape every kind shares, because a per-kind
-decision only makes sense once it is settled what `nojson` does with an
-indentation the caller set and what a kind is allowed to change. If a step's
-layout needs `nojson` to do something it cannot, that is where the plan gets
-stuck; the fallback named in the RFC (writing the object by hand with
+The first step is about the shape every kind shares, and it came out as:
+the crate has no indent of its own, and whether to pretty-print is the
+caller's, through the `nojson` formatter. What the crate does is limited to
+particular items and elements where the standard newline would cost
+readability; those get a treatment of their own, and only those. Each later
+step names one such place for one kind and says why. If a step needs
+`nojson` to do something it cannot, that is where the plan gets stuck; the
+fallback named in the RFC (writing the object by hand with
 `JsonFormatter::inner_mut`) is a decision for that step, not for this one.
 
 If the plan turns out too big, the steps after `palette` are the ones to cut
