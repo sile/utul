@@ -24,16 +24,3 @@ pub fn check_members(
     }
     Ok(())
 }
-
-/// Writes `value` on one line, whatever the indent the formatter around it
-/// was given.
-///
-/// The members whose value is an array of words or of rows of cells are
-/// written with this: the array and its elements take no indent of their
-/// own, so the whole member is one line.
-pub(crate) fn one_line<T: ?Sized + nojson::DisplayJson>(value: &T) -> impl nojson::DisplayJson {
-    nojson::json(move |f| {
-        f.set_indent_size(0);
-        f.value(value)
-    })
-}

@@ -46,9 +46,9 @@ impl Sprite {
     ) -> std::fmt::Result {
         self.name.fmt_json_member(f)?;
         if !self.classes.is_empty() {
-            f.member("classes", crate::one_line(&self.classes))?;
+            f.member("classes", &self.classes)?;
         }
-        f.member("pixels", crate::one_line(&self.pixels))?;
+        f.member("pixels", &self.pixels)?;
         Ok(())
     }
 

@@ -126,7 +126,7 @@ fn an_item_holding_a_rendering_is_written_pretty_and_read_back() {
     .to_string();
     assert_eq!(
         written,
-        "[\n  {\n    \"utul\": \"0.1\"\n  },\n  {\n    \"type\": \"rendering\",\n    \"name\": \"main\",\n    \"item\": \"scene\",\n    \"palettes\": [\"warm\"]\n  }\n]"
+        "[\n  {\n    \"utul\": \"0.1\"\n  },\n  {\n    \"type\": \"rendering\",\n    \"name\": \"main\",\n    \"item\": \"scene\",\n    \"palettes\": [\n      \"warm\"\n    ]\n  }\n]"
     );
     let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
     assert_eq!(reread, document);

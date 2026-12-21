@@ -60,15 +60,17 @@ impl Rendering {
         self.name.fmt_json_member(f)?;
         self.item.fmt_json_member(path, f, "item")?;
         if !self.palettes.is_empty() {
-            let palettes = nojson::json(|f| {
-                f.array(|f| {
-                    for palette in &self.palettes {
-                        f.element(nojson::json(|f| palette.fmt_json_value(path, f)))?;
-                    }
-                    Ok(())
-                })
-            });
-            f.member("palettes", crate::one_line(&palettes))?;
+            f.member(
+                "palettes",
+                nojson::json(|f| {
+                    f.array(|f| {
+                        for palette in &self.palettes {
+                            f.element(nojson::json(|f| palette.fmt_json_value(path, f)))?;
+                        }
+                        Ok(())
+                    })
+                }),
+            )?;
         }
         if self.timescale != Timescale::default_val() {
             f.member("timescale", self.timescale)?;
