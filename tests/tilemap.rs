@@ -82,3 +82,22 @@ fn a_tilemap_is_written_back_as_it_was_read() {
         assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
     }
 }
+
+#[test]
+fn a_tilemap_writes_its_rows_on_one_line_each_and_its_cells_on_their_own() {
+    let text = r#"[{"utul":"0.1"},{"type":"tilemap","name":"field","tiles":[["grass","road"],["road","grass"]]}]"#;
+    let document = utul::Document::parse(path("a.json"), text).expect("the tilemap is valid");
+
+    let written = nojson::json(|f| {
+        f.set_indent_size(2);
+        f.set_spacing(true);
+        f.value(&document)
+    })
+    .to_string();
+    assert_eq!(
+        written,
+        "[\n  {\n    \"utul\": \"0.1\"\n  },\n  {\n    \"type\": \"tilemap\",\n    \"name\": \"field\",\n    \"tiles\": [\n      [\"grass\", \"road\"],\n      [\"road\", \"grass\"]\n    ]\n  }\n]"
+    );
+    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    assert_eq!(reread, document);
+}

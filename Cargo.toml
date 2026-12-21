@@ -4,7 +4,7 @@ version = "0.0.1"
 edition = "2024"
 
 [dependencies]
-nojson = "0.3.16"
+nojson = "0.3.17"
 
 [dev-dependencies]
 noprop = "0.2.0"
