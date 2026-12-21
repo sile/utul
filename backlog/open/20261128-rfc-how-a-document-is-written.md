@@ -3,41 +3,63 @@
 ## Summary
 
 A document is written back as JSON with whatever layout the caller's
-`JsonFormatter` sets up, and the crate says only one thing: the members
-whose value is an array of words or of rows of cells are written on one
-line. Everything else follows the caller.
+`JsonFormatter` sets up. The crate has no indent of its own: it changes
+the layout only where the standard newline makes a value harder to read,
+and it makes that change one item kind at a time.
+
+Decided so far: a `sprite`'s `classes` are written on one line; everything
+else about a `sprite`, `pixels` included, follows the caller's formatter.
 
 ## Motivation
 
 A document is read and written back, and the text it is written as is read
-by people as much as by the crate. Indenting a list of short values gives
-it one line per value, which is more height than the list is worth:
+by people as much as by the crate. The caller decides whether the document
+is indented at all and by how much: that is the caller's `nojson` formatter,
+and the crate has no indent of its own.
+
+Within a document that is indented, the standard newline gives every
+element of an array a line of its own. For a list of short words that is
+more height than the list is worth:
 
 ```json
 {
-  "type": "palette",
-  "name": "day",
-  "colors": [
-    "#000000",
-    "#ffffff"
+  "type": "sprite",
+  "name": "cat",
+  "classes": [
+    "body",
+    "tail"
+  ],
+  "pixels": [
+    "⬛⬜",
+    "⬜⬛"
   ]
 }
 ```
 
-The same goes for the colors a palette rule paints with, the classes a
-sprite carries, the class names of a tint, and the rows of a sprite's
-`pixels` and a tilemap's `tiles`. The values are a word or a row, not an
-object, and a line each makes a three-word list as tall as the item that
-holds it. A `placements` or an `ops` list is a list of objects and is fine
-indented a line each, as JSON usually does.
+For `classes` the list is at most a few words, so the line each is unnecessary
+height; writing the member on one line fixes it:
+
+```json
+  "classes": ["body", "tail"],
+```
+
+`pixels` is not treated the same way: its rows read as a picture when each
+row is on its own line, and folding them onto one line makes the picture
+stop looking like one in an editor. The standard newline is right for it, and
+for anything else that reads as a shape rather than as a list of words.
+
+The layout is decided one item kind at a time, because the reason differs
+from kind to kind: a list of words is not a picture, and a kind whose
+members are lists of objects may need no change at all. Each decision below
+names the member, why, and the text it makes.
 
 `nojson` can mix layouts within one value. `nojson::json(...)` gives one
 value a formatter of its own, so
 
 ```rust
-f.member("colors", nojson::json(|f| {
+f.member("classes", nojson::json(|f| {
     f.set_indent_size(0);
-    f.value(&self.colors)
+    f.value(&self.classes)
 }))
 ```
 
@@ -48,56 +70,46 @@ it is done, and by whom. This was checked against `nojson` 0.3.16.
 
 ## Design
 
-A member whose value is an array of words or of rows of cells is written on
-one line, the array and its elements alike; the rest follow whatever the
-caller set up:
+The crate has no indent of its own. It writes every value with the
+formatter the caller gave it, and only a value that needs it is written
+with a `nojson::json(...)` of its own, which sets the indent size for that
+value alone. A caller writing compact JSON gets compact JSON throughout;
+a caller who sets two spaces per level and spacing on gets the standard
+pretty form, except for the members listed here.
 
-- `colors` and a rule's `ink`, `blank` and `tint` in a `palette`.
-- `classes` of a `sprite` and of a `tint`.
-- `pixels` of a `sprite`, and `tiles` of a `tilemap`: the array and each
-  row in it, so that the whole member is one line.
-- Nothing else. The `placements` of a composition, the `ops` of an effect,
-  the `frames` of a timeline, and the `palettes` of a rendering are lists of
-  objects or of references and are left as the caller's formatter writes
-  them.
+The decisions are made and written down one item kind at a time, each in
+this section, so that a member no kind has decided yet stays in the
+standard form.
 
-This does not single out `pixels` or `tiles`: any array whose elements are
-not objects is written on one line, which is what makes the rule one a
-reader can hold. `pixels` on one line follows from the rule and is not a
-rule of its own.
+### `sprite`
 
-The per-member `nojson::json` call is what does it, as the Motivation shows,
-and it is the only thing the crate does about layout: an item never sets
-the indent of a whole value, and a caller writing compact JSON gets compact
-JSON for these members too, since the indent size is already 0.
+- `classes`: written on one line, the bracket and its words alike:
+  `"classes": ["body", "tail"]`. The list is at most a few words, and a
+  line each is more height than it is worth.
+- `pixels`: left to the caller's formatter. Each row on its own line is
+  what makes the grid read as a picture; one line for the whole member
+  would not.
 
-When the caller has set two spaces per level and spacing on -- the form the
-crate's own tests write -- an item looks like this:
-
-```json
-{
-  "type": "palette",
-  "name": "day",
-  "colors": ["#000000", "#ffffff"]
-}
-```
+When the caller has set two spaces per level and spacing on, a sprite is
+written like this:
 
 ```json
 {
   "type": "sprite",
   "name": "cat",
-  "classes": ["body"],
-  "pixels": ["⬛⬜⬛", "⬜⬛⬜"]
+  "classes": ["body", "tail"],
+  "pixels": [
+    "⬛⬜",
+    "⬜⬛"
+  ]
 }
 ```
 
-```json
-{
-  "type": "tilemap",
-  "name": "field",
-  "tiles": [["tail", "tail"], ["tail", "tail"]]
-}
-```
+And with no indent, `classes` is written as `"classes":["body","tail"]`
+like every other member.
+
+The member is written with the `nojson::json` call in the Motivation, the
+same one every decided member uses.
 
 ## Alternatives
 
@@ -118,12 +130,16 @@ short -- at the price of writing the commas, the newlines and the closing
 brace by hand, in a second place that has to agree with `nojson`'s own
 rules. Not chosen while the members need only an indent of 0.
 
-**Short only the rows of `pixels` and `tiles`.** The picture reads as a
-picture if each row is one line, and left alone the array around them is
-indented as any other. Rejected: if a row goes on a line of its own, the
-bracket lines around it are two lines that show nothing, and the member is
-still the tallest part of a sprite. A rule that `pixels` is short because
-it is a picture also says nothing about why `colors` is short.
+**A rule that applies to every array of words** ("an array whose elements
+are not objects is written on one line"). This was tried and reverted: it
+lumps `pixels` and `tiles` in with `classes` and `palettes`, and a picture
+written as one long line stops looking like a picture in an editor. A rule a
+reader can hold also says nothing about why one list is short and another
+is not; the reason is what the kind is for, not what type its elements have.
+
+**Shortening `pixels` too.** A sprite's rows might be folded onto one line
+so the member takes one line, but then the grid no longer reads as a
+grid. Rejected: `pixels` is a picture, and a picture wants its rows.
 
 ## Open questions
 

@@ -22,8 +22,8 @@ last kind lands.
   `nojson` formatter decides whether and how much to indent -- and the only
   thing the crate does is give a particular item or element a treatment
   other than the standard newline, in one helper.
-- [ ] `sprite`: decide `classes` and `pixels` (each row one line or the
-  whole member one line), write it down, implement and test.
+- [x] `sprite`: `classes` is on one line; `pixels` is left to the
+  caller's formatter. Decided, implemented and tested.
 - [ ] `tilemap`: decide `tiles` (rows of names), write it down, implement and
   test.
 - [ ] `palette`: decide `colors` (a rule per line or one line each) and a
