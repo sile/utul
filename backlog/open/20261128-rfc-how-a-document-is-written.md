@@ -7,8 +7,19 @@ A document is written back as JSON with whatever layout the caller's
 the layout only where the standard newline makes a value harder to read,
 and it makes that change one item kind at a time.
 
-Decided so far: a `sprite`'s `classes` are written on one line; everything
-else about a `sprite`, `pixels` included, follows the caller's formatter.
+Decided so far: a `sprite`'s `classes` are written on one line, and a
+`tilemap`'s `tiles` are written a row to a line, each row's cells on the
+same line; everything else about those two kinds, `pixels` included,
+follows the caller's formatter.
+
+These decisions were written and checked against `nojson` 0.3.17. In
+`nojson` 0.3.16 an array element's value could change the layout of the
+array's own separators around it (a nested `set_indent_size(0)` removed the
+newline the outer array wrote before the next element), so a row written on
+one line could not sit in an array of rows written one to a line. 0.3.17
+restores the formatter settings around an element's value and member's
+value; that is what makes the `tiles` decision expressible, and the crate
+requires 0.3.17.
 
 ## Motivation
 
@@ -110,6 +121,35 @@ like every other member.
 
 The member is written with the `nojson::json` call in the Motivation, the
 same one every decided member uses.
+
+### `tilemap`
+
+- `tiles`: written a row to a line, the cells of a row on that line:
+  `["grass", "road"]`. A tilemap is a grid of names, and each row on its
+  own line is what makes the grid read as a grid; the cells inside a row are
+  not a picture (unlike `pixels`, whose rows are) but a short list, so they
+  go on one line.
+
+When the caller has set two spaces per level and spacing on, a tilemap is
+written like this:
+
+```json
+{
+  "type": "tilemap",
+  "name": "field",
+  "tiles": [
+    ["grass", "road"],
+    ["road", "grass"]
+  ]
+}
+```
+
+And with no indent, each row is `["grass","road"]` and the rows are
+separated by commas as usual.
+
+Each row is a `nojson::json(|f| { f.set_indent_size(0); f.array(...) })`
+around the row's cells; the outer `tiles` array keeps the caller's
+formatter, so the rows are one to a line.
 
 ## Alternatives
 

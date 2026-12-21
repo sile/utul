@@ -24,8 +24,10 @@ last kind lands.
   other than the standard newline, in one helper.
 - [x] `sprite`: `classes` is on one line; `pixels` is left to the
   caller's formatter. Decided, implemented and tested.
-- [ ] `tilemap`: decide `tiles` (rows of names), write it down, implement and
-  test.
+- [x] `tilemap`: `tiles` is written a row to a line, each row's cells on
+  one line; decided, implemented and tested. Expressing it needed `nojson`
+  0.3.17 (the 0.3.16 leak of an element's settings into the array's
+  separators); the crate now requires 0.3.17.
 - [ ] `palette`: decide `colors` (a rule per line or one line each) and a
   rule's `ink`, `blank` and `tint`, write it down, implement and test.
 - [ ] `tint`: decide `classes`, write it down, implement and test.
