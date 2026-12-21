@@ -46,7 +46,13 @@ impl Sprite {
     ) -> std::fmt::Result {
         self.name.fmt_json_member(f)?;
         if !self.classes.is_empty() {
-            f.member("classes", &self.classes)?;
+            f.member(
+                "classes",
+                nojson::json(|f| {
+                    f.set_indent_size(0);
+                    f.value(&self.classes)
+                }),
+            )?;
         }
         f.member("pixels", &self.pixels)?;
         Ok(())

@@ -187,3 +187,22 @@ fn a_sprite_is_written_back_as_it_was_read() {
 
     assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
 }
+
+#[test]
+fn a_sprite_writes_its_classes_on_one_line_and_its_rows_on_their_own() {
+    let text = r#"[{"utul":"0.1"},{"type":"sprite","name":"cat","classes":["body","tail"],"pixels":["⬛⬜","⬜⬛"]}]"#;
+    let document = utul::Document::parse(path("a.json"), text).expect("the grid is valid");
+
+    let written = nojson::json(|f| {
+        f.set_indent_size(2);
+        f.set_spacing(true);
+        f.value(&document)
+    })
+    .to_string();
+    assert_eq!(
+        written,
+        "[\n  {\n    \"utul\": \"0.1\"\n  },\n  {\n    \"type\": \"sprite\",\n    \"name\": \"cat\",\n    \"classes\": [\"body\", \"tail\"],\n    \"pixels\": [\n      \"⬛⬜\",\n      \"⬜⬛\"\n    ]\n  }\n]"
+    );
+    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    assert_eq!(reread, document);
+}
