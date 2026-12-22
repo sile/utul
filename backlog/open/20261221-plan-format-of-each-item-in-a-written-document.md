@@ -38,8 +38,9 @@ last kind lands.
   and test. Left to the caller's formatter: a list of references is not
   `classes`, so the array keeps its lines and each palette has its own.
   Decided and tested.
-- [ ] `composition`: decide `placements` (objects), write it down, implement
-  and test.
+- [x] `composition`: decide `placements` (objects), write it down, implement
+  and test. A placement to a line, the array as it is; decided, implemented
+  and tested.
 - [ ] `effect`: decide `ops` (objects), write it down, implement and test.
 - [ ] `timeline`: decide `frames` (objects), write it down, implement and
   test.

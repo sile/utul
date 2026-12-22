@@ -100,6 +100,25 @@ fn a_placement_may_not_hold_a_member_it_does_not_define() {
 }
 
 #[test]
+fn a_composition_writes_each_placement_on_one_line() {
+    let text = r#"[{"utul":"0.1"},{"type":"composition","name":"cat","width":16,"height":8,"placements":[{"item":"body"},{"item":"tail","x":-2,"y":3}]}]"#;
+    let document = utul::Document::parse(path("a.json"), text).expect("the composition is valid");
+
+    let written = nojson::json(|f| {
+        f.set_indent_size(2);
+        f.set_spacing(true);
+        f.value(&document)
+    })
+    .to_string();
+    assert_eq!(
+        written,
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"composition\",\n    \"name\": \"cat\",\n    \"width\": 16,\n    \"height\": 8,\n    \"placements\": [\n      { \"item\": \"body\" },\n      { \"item\": \"tail\", \"x\": -2, \"y\": 3 }\n    ]\n  }\n]"
+    );
+    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    assert_eq!(reread, document);
+}
+
+#[test]
 fn a_composition_is_written_back_as_it_was_read() {
     let text = r#"[{"utul":"0.1"},{"type":"composition","name":"cat","width":16,"height":8,"placements":[{"item":"body"},{"item":"tail","x":-2,"y":3}]}]"#;
     let document = utul::Document::parse(path("a.json"), text).expect("the composition is valid");

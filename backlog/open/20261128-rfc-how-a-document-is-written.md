@@ -17,10 +17,13 @@ follows the caller's formatter.
 
 An array is laid out the caller's way: the brackets open and close on lines
 of their own, and an element only goes on one line when that element is
-itself a short object or row (a `tilemap` row, a `palette` rule). A list of
-short words (`classes`) is the one exception: the whole array is written on
-one line. A list of references like `palettes` is not that exception; it is
-written like any other array, one element to a line.
+itself a short object or row (a `tilemap` row, a `palette` rule, a
+`placement`). `classes` is the one exception: the whole array is written on
+one line. The reason is that `classes` is a set, not a list -- its order
+carries no meaning and it is written as one short cluster of words --
+whereas `palettes` and `placements` are lists whose order is the drawing
+order. The JSON text of a set and of a list looks alike, but the two are
+different things, and only the set is written on one line.
 
 These decisions were written and checked against `nojson` 0.3.17. In
 `nojson` 0.3.16 an array element's value could change the layout of the
@@ -217,12 +220,45 @@ written like every other item, with the caller's formatter:
 }
 ```
 
+### `composition`
+
+- `placements`: the array keeps the caller's formatter -- the brackets on
+  their own lines and one placement to a line -- and each placement object
+  is written on one line: `{ "item": "cat-tail", "x": 3, "y": 2 }`. A
+  placement is a short object, like a `palette` rule, so it goes on one
+  line; the array itself is a list whose order is the drawing order, not a
+  set, so it is not written on one line the way `classes` is.
+
+When the caller has set two spaces per level and spacing on, a composition
+is written like this:
+
+```json
+{
+  "type": "composition",
+  "name": "cat",
+  "width": 16,
+  "height": 16,
+  "placements": [
+    { "item": "cat-body" },
+    { "item": "cat-tail", "x": 3, "y": 2 }
+  ]
+}
+```
+
+And with no indent, each placement is `{"item":"cat-body"}` and the
+placements are separated by commas as usual.
+
+Each placement is a `nojson::json(|f| { f.set_indent_size(0); ... })` around
+the placement's object; the outer `placements` array keeps the caller's
+formatter, so the placements are one to a line, the same call the palette's
+rules use.
+
 ### `rendering`
 
 - `palettes`: left to the caller's formatter. Unlike `classes`, it is not a
-  list of short words folded onto one line: it is a list of references,
-  written as any array is, the brackets on their own lines and one palette
-  to a line.
+  set of short words folded onto one line: it is a list whose order is the
+  order the palettes are applied in, written as any array is, the brackets
+  on their own lines and one palette to a line.
 
 When the caller has set two spaces per level and spacing on, a rendering is
 written like this:
