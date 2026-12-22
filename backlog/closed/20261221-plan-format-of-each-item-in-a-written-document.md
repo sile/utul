@@ -3,7 +3,7 @@
 ## Goal
 
 Every item kind has its own decided layout, written down in
-[20261128-rfc-how-a-document-is-written](20261128-rfc-how-a-document-is-written.md)
+[20261128-rfc-how-a-document-is-written](../closed/20261128-rfc-how-a-document-is-written.md)
 (rewritten as the decisions are made), and `Item::fmt_json_members` in
 `src/item.rs` is a thin dispatch over the nine kinds with no layout of its
 own; `tests/item.rs` has one test per kind pinning its written form.
@@ -51,7 +51,7 @@ last kind lands.
 - [x] `alias`: the item is one name and one reference with nothing to
   choose, so it follows the shared shape (like `tint`); decided, tested,
   nothing changed in code.
-- [ ] Close the document-layout RFC with an Outcome naming the commits.
+- [x] Close the document-layout RFC with an Outcome naming the commits.
 
 ## Notes
 
@@ -83,40 +83,17 @@ first: they are all lists of objects and most likely to follow the same rule.
 
 ## Outcome
 
-<!-- NOKORI_TODO: the one section written later, when `nokori close` moves
-this file. It stays empty while the plan is open, this comment and all, and
-the comment is deleted in the same edit that writes the section -- which is
-the close, since `close` refuses a file whose outcome is still empty.
+All nine steps ran and the plan is done. Every item kind's layout is in
+[20261128-rfc-how-a-document-is-written](../closed/20261128-rfc-how-a-document-is-written.md),
+and each has a test pinning its written form: `tests/sprite.rs`,
+`tests/tilemap.rs`, `tests/palette.rs`, `tests/tint.rs`, `tests/rendering.rs`,
+`tests/composition.rs`, `tests/effect.rs`, `tests/timeline.rs` and
+`tests/alias.rs`. `Item::fmt_json_members` dispatches to the kinds with no
+layout of its own; the only kinds whose code changed are `sprite`
+(`classes`), `tilemap` (`tiles`), `palette` (`colors`), `composition`
+(`placements`) and `timeline` (`frames`), each with
+`nojson::json(|f| { f.set_indent_size(0); ... })` at the element; the rest
+follow the caller's formatter.
 
-The sections above are written before the item moves: by the time `nokori
-close` moves this file, they are written and their comments are gone.
-
-Those sections may be rewritten as long as the item is open, as often as the
-understanding changes. What they may not become is a description of work
-already done.
-
-Say which steps ran, which did not, and why the ones that did not were left
-out. Name the change that carried the plan out, or the item that did, when
-the work happened somewhere else.
-
-To refer to another item, link it:
-[20261114-bug-empty-input](../closed/20261114-bug-empty-input.md). Link only an item
-that is already closed: never link one that is still open, not even as
-background. The rule is about this section and not the file: a closed item
-may not cite an open one, while an open item may cite either, so a section
-above this one may link an open item. Run `nokori explain references` for the
-paths and the rule.
-
-An unchecked box in a closed plan means the step was decided against, not
-forgotten: `close` does not refuse a plan with steps left, so this section is
-where the decision is recorded. A plan that stops partway through and should
-be picked up again is not closed -- it stays in `backlog/open/` with the
-unchecked boxes showing where it stopped.
-
-Once this section is written, treat the file as closed: do not
-edit any part of it again, and append nothing later. If something turns up
-later, leave the file as it is and open a new item that cites this one and
-acts on it.
-
-Delete this comment in the same edit that writes the section, and commit both
-together with the move. -->
+The steps were decided and implemented one at a time, as planned, in the
+commits named in the RFC's Outcome.

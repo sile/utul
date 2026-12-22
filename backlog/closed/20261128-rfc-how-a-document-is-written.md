@@ -403,3 +403,24 @@ grid. Rejected: `pixels` is a picture, and a picture wants its rows.
   crate keeps, which is where a member's layout lives.
 
 ## Outcome
+
+Every item kind has its layout decided and tested; the decisions are in
+`## Design` above, one kind at a time. The header and the members that
+changed are written with `nojson::json(|f| { f.set_indent_size(0); ... })`
+and everything else follows the caller's formatter.
+
+- `d045998`: the header `{"utul": "0.1"}` on one line, with its test.
+- `6f1da2b`: each `palette` rule on one line.
+- `7b59cfd`: a `tint` has no `classes`; nothing changes in code, only the
+test `a_tint_is_written_with_the_caller_s_formatter`.
+- `41a97ad`: a `rendering`'s `palettes` left to the caller's formatter.
+- `9b7f6d5`: each `composition` placement on one line.
+- `7dd724d`: an `effect`'s `ops` left to the caller's formatter;
+nothing changes in code.
+- `a030300`: a `timeline`'s `frames` written a frame to a line with each
+  frame on one line; an `alias` left to the caller's formatter, with its
+test.
+
+The earlier decisions the RFC records remain in their own commits: `classes`
+on one line and `tiles` a row to a line needed `nojson` 0.3.17, and the
+rule that was tried and reverted (`fad0d81`) is in `## Alternatives`.
