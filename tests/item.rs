@@ -58,6 +58,23 @@ fn an_item_is_written_back_with_its_type_first() {
 }
 
 #[test]
+fn a_tint_is_written_with_the_caller_s_formatter() {
+    let text = r#"[{"utul":"0.1"},{"type":"tint","name":"night","item":"cat"}]"#;
+    let document = utul::Document::parse(path("a.json"), text).expect("the tint is valid");
+
+    let written = nojson::json(|f| {
+        f.set_indent_size(2);
+        f.set_spacing(true);
+        f.value(&document)
+    })
+    .to_string();
+    assert_eq!(
+        written,
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"tint\",\n    \"name\": \"night\",\n    \"item\": \"cat\"\n  }\n]"
+    );
+}
+
+#[test]
 fn an_item_is_written_pretty_with_the_rest_indented_from_the_type() {
     let text = r#"[{"utul":"0.1"},{"type":"composition","name":"scene","width":2,"height":1,"placements":[]}]"#;
     let document = utul::Document::parse(path("a.json"), text).expect("the item is valid");

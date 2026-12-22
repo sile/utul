@@ -31,7 +31,9 @@ last kind lands.
 - [x] `palette`: decide `colors` (a rule per line or one line each) and a
   rule's `ink`, `blank` and `tint`, write it down, implement and test. A
   rule to a line; decided, implemented and tested.
-- [ ] `tint`: decide `classes`, write it down, implement and test.
+- [x] `tint`: decide `classes`, write it down, implement and test. It has
+  none (classes are a `sprite`'s), so nothing changes and the tint follows
+  the shared shape; decided, tested.
 - [ ] `rendering`: decide `palettes` (references), write it down, implement
   and test.
 - [ ] `composition`: decide `placements` (objects), write it down, implement

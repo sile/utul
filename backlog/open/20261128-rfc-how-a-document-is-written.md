@@ -9,9 +9,10 @@ and it makes that change one item kind at a time.
 
 Decided so far: the header `{"utul": "0.1"}` is written on one line, a
 `sprite`'s `classes` are written on one line, a `tilemap`'s `tiles` are
-written a row to a line, each row's cells on the same line, and a
-`palette`'s `colors` are written a rule to a line; everything else about
-those kinds, `pixels` included, follows the caller's formatter.
+written a row to a line, each row's cells on the same line, a `palette`'s
+`colors` are written a rule to a line, and a `tint` has nothing to change
+-- it has no `classes`; everything else about those kinds, `pixels`
+included, follows the caller's formatter.
 
 These decisions were written and checked against `nojson` 0.3.17. In
 `nojson` 0.3.16 an array element's value could change the layout of the
@@ -193,6 +194,20 @@ rules are separated by commas as usual.
 Each rule is a `nojson::json(|f| { f.set_indent_size(0); ... })` around the
 rule's object; the outer `colors` array keeps the caller's formatter, so
 the rules are one to a line.
+
+### `tint`
+
+Nothing is changed: neither of the tint's members, `name` and `item`, is a
+list, and the tint has no `classes` (classes are a `sprite`'s). The tint is
+written like every other item, with the caller's formatter:
+
+```json
+{
+  "type": "tint",
+  "name": "night",
+  "item": "cat"
+}
+```
 
 ## Alternatives
 
