@@ -37,11 +37,15 @@ impl TimelineFrame {
     }
 
     /// Writes the frame as it is written in the document at `path`.
+    ///
+    /// A frame is a short object, so it is written on one line: the indent
+    /// size is set to 0 here.
     pub(crate) fn fmt_json_value(
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> std::fmt::Result {
+        f.set_indent_size(0);
         f.object(|f| {
             self.item.fmt_json_member(path, f, "item")?;
             if self.start.get() != 0 {

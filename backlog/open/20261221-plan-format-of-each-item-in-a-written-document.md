@@ -45,10 +45,12 @@ last kind lands.
   Left to the caller's formatter: a `clip` is not a short object and a
   larger op is expected, so neither the array nor an op object is folded
   onto one line. Decided and tested.
-- [ ] `timeline`: decide `frames` (objects), write it down, implement and
-  test.
-- [ ] `alias`: decide the item, which is one reference and has nothing to
-  choose; confirm it follows the shared shape and add its test.
+- [x] `timeline`: decide `frames` (objects), write it down, implement and
+  test. A frame to a line, the array as it is, the same shape as
+  `placements`; decided, implemented and tested.
+- [x] `alias`: the item is one name and one reference with nothing to
+  choose, so it follows the shared shape (like `tint`); decided, tested,
+  nothing changed in code.
 - [ ] Close the document-layout RFC with an Outcome naming the commits.
 
 ## Notes

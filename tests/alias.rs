@@ -77,3 +77,22 @@ fn an_alias_is_written_back_as_it_was_read() {
         assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
     }
 }
+
+#[test]
+fn an_alias_is_written_with_the_caller_s_formatter() {
+    let text = r#"[{"utul":"0.1"},{"type":"alias","name":"kitty","item":"cat"}]"#;
+    let document = utul::Document::parse(path("a.json"), text).expect("the alias is valid");
+
+    let written = nojson::json(|f| {
+        f.set_indent_size(2);
+        f.set_spacing(true);
+        f.value(&document)
+    })
+    .to_string();
+    assert_eq!(
+        written,
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"alias\",\n    \"name\": \"kitty\",\n    \"item\": \"cat\"\n  }\n]"
+    );
+    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    assert_eq!(reread, document);
+}

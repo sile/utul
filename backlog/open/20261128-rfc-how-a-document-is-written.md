@@ -13,8 +13,9 @@ written a row to a line, each row's cells on the same line, a `palette`'s
 `colors` are written a rule to a line, a `tint` has nothing to change
 -- it has no `classes` -- and a `rendering`'s `palettes` are left to the
 caller's formatter; an `effect`'s `ops` are left to the caller's formatter
-too, and everything else about those kinds, `pixels` included, follows the
-caller's formatter.
+too, a `timeline`'s `frames` are written a frame to a line with each frame
+on one line, and everything else about those kinds, `pixels` included,
+follows the caller's formatter.
 
 An array is laid out the caller's way: the brackets open and close on lines
 of their own, and an element only goes on one line when that element is
@@ -288,6 +289,52 @@ written like this:
 And with no indent, `ops` is written as
 `"ops":[{"op":"clip","x":1,"y":0,"width":2,"height":1}]` like every
 other member.
+
+### `timeline`
+
+- `frames`: the array keeps the caller's formatter -- the brackets on
+  their own lines and one frame to a line -- and each frame object is
+  written on one line: `{ "item": "walk-1", "duration": 2 }`. A frame is a
+  short object, a reference and at most `start` and `duration`, like a
+  `placement`, so it goes on one line; the array is a list whose order is
+  the order the pictures are shown in, not a set, so it is not written on
+  one line the way `classes` is.
+
+When the caller has set two spaces per level and spacing on, a timeline is
+written like this:
+
+```json
+{
+  "type": "timeline",
+  "name": "walk",
+  "frames": [
+    { "item": "walk-1", "duration": 2 },
+    { "item": "walk-2" }
+  ]
+}
+```
+
+And with no indent, each frame is `{"item":"walk-1","duration":2}` and
+the frames are separated by commas as usual.
+
+Each frame is a `nojson::json(|f| { f.set_indent_size(0); ... })` around the
+frame's object; the outer `frames` array keeps the caller's formatter, so
+the frames are one to a line, the same call the composition's placements
+use.
+
+### `alias`
+
+Nothing is changed: an alias is two references, `name` and `item`, neither a
+list and neither a set, so it is written like every other item, with the
+caller's formatter (the same as `tint`):
+
+```json
+{
+  "type": "alias",
+  "name": "kitty",
+  "item": "cat"
+}
+```
 
 ### `rendering`
 
