@@ -70,6 +70,6 @@ fn an_item_is_written_pretty_with_the_rest_indented_from_the_type() {
     .to_string();
     assert_eq!(
         written,
-        "[\n  {\n    \"utul\": \"0.1\"\n  },\n  {\n    \"type\": \"composition\",\n    \"name\": \"scene\",\n    \"width\": 2,\n    \"height\": 1,\n    \"placements\": []\n  }\n]"
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"composition\",\n    \"name\": \"scene\",\n    \"width\": 2,\n    \"height\": 1,\n    \"placements\": []\n  }\n]"
     );
 }

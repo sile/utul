@@ -96,7 +96,7 @@ fn a_tilemap_writes_its_rows_on_one_line_each_and_its_cells_on_their_own() {
     .to_string();
     assert_eq!(
         written,
-        "[\n  {\n    \"utul\": \"0.1\"\n  },\n  {\n    \"type\": \"tilemap\",\n    \"name\": \"field\",\n    \"tiles\": [\n      [\"grass\", \"road\"],\n      [\"road\", \"grass\"]\n    ]\n  }\n]"
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"tilemap\",\n    \"name\": \"field\",\n    \"tiles\": [\n      [\"grass\", \"road\"],\n      [\"road\", \"grass\"]\n    ]\n  }\n]"
     );
     let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
     assert_eq!(reread, document);

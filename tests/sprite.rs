@@ -201,7 +201,7 @@ fn a_sprite_writes_its_classes_on_one_line_and_its_rows_on_their_own() {
     .to_string();
     assert_eq!(
         written,
-        "[\n  {\n    \"utul\": \"0.1\"\n  },\n  {\n    \"type\": \"sprite\",\n    \"name\": \"cat\",\n    \"classes\": [\"body\", \"tail\"],\n    \"pixels\": [\n      \"⬛⬜\",\n      \"⬜⬛\"\n    ]\n  }\n]"
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"sprite\",\n    \"name\": \"cat\",\n    \"classes\": [\"body\", \"tail\"],\n    \"pixels\": [\n      \"⬛⬜\",\n      \"⬜⬛\"\n    ]\n  }\n]"
     );
     let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
     assert_eq!(reread, document);

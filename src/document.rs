@@ -622,7 +622,10 @@ impl Document {
 impl nojson::DisplayJson for Document {
     fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
         f.array(|f| {
-            f.element(nojson::object(|f| f.member("utul", crate::FORMAT_VERSION)))?;
+            f.element(nojson::json(|f| {
+                f.set_indent_size(0);
+                f.value(nojson::object(|f| f.member("utul", crate::FORMAT_VERSION)))
+            }))?;
             for item in &self.items {
                 f.element(nojson::object(|f| item.fmt_json_members(&self.path, f)))?;
             }

@@ -7,10 +7,11 @@ A document is written back as JSON with whatever layout the caller's
 the layout only where the standard newline makes a value harder to read,
 and it makes that change one item kind at a time.
 
-Decided so far: a `sprite`'s `classes` are written on one line, and a
-`tilemap`'s `tiles` are written a row to a line, each row's cells on the
-same line; everything else about those two kinds, `pixels` included,
-follows the caller's formatter.
+Decided so far: the header `{"utul": "0.1"}` is written on one line, a
+`sprite`'s `classes` are written on one line, and a `tilemap`'s `tiles`
+are written a row to a line, each row's cells on the same line;
+everything else about those kinds, `pixels` included, follows the
+caller's formatter.
 
 These decisions were written and checked against `nojson` 0.3.17. In
 `nojson` 0.3.16 an array element's value could change the layout of the
@@ -91,6 +92,19 @@ pretty form, except for the members listed here.
 The decisions are made and written down one item kind at a time, each in
 this section, so that a member no kind has decided yet stays in the
 standard form.
+
+### The header
+
+- `{"utul": "0.1"}`: the document's first element, the version header, is
+  written on one line. It holds one short member whose value says which
+  version the document is; a line each for the braces and the member adds
+  three lines to the top of every document for one word of data.
+
+When the caller has set two spaces per level and spacing on, the header is
+written `{ "utul": "0.1" }`, and the items after it follow as usual.
+
+The header is written with `nojson::json(|f| { f.set_indent_size(0); ... })`
+around the object, which is the same call the decided members use.
 
 ### `sprite`
 
