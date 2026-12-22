@@ -165,7 +165,10 @@ impl Palette {
             nojson::json(|f| {
                 f.array(|f| {
                     for color in &self.colors {
-                        f.element(nojson::json(|f| color.fmt_json_value(path, f)))?;
+                        f.element(nojson::json(|f| {
+                            f.set_indent_size(0);
+                            color.fmt_json_value(path, f)
+                        }))?;
                     }
                     Ok(())
                 })

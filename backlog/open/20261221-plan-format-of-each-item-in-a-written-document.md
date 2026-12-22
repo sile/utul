@@ -28,8 +28,9 @@ last kind lands.
   one line; decided, implemented and tested. Expressing it needed `nojson`
   0.3.17 (the 0.3.16 leak of an element's settings into the array's
   separators); the crate now requires 0.3.17.
-- [ ] `palette`: decide `colors` (a rule per line or one line each) and a
-  rule's `ink`, `blank` and `tint`, write it down, implement and test.
+- [x] `palette`: decide `colors` (a rule per line or one line each) and a
+  rule's `ink`, `blank` and `tint`, write it down, implement and test. A
+  rule to a line; decided, implemented and tested.
 - [ ] `tint`: decide `classes`, write it down, implement and test.
 - [ ] `rendering`: decide `palettes` (references), write it down, implement
   and test.

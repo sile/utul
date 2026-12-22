@@ -8,10 +8,10 @@ the layout only where the standard newline makes a value harder to read,
 and it makes that change one item kind at a time.
 
 Decided so far: the header `{"utul": "0.1"}` is written on one line, a
-`sprite`'s `classes` are written on one line, and a `tilemap`'s `tiles`
-are written a row to a line, each row's cells on the same line;
-everything else about those kinds, `pixels` included, follows the
-caller's formatter.
+`sprite`'s `classes` are written on one line, a `tilemap`'s `tiles` are
+written a row to a line, each row's cells on the same line, and a
+`palette`'s `colors` are written a rule to a line; everything else about
+those kinds, `pixels` included, follows the caller's formatter.
 
 These decisions were written and checked against `nojson` 0.3.17. In
 `nojson` 0.3.16 an array element's value could change the layout of the
@@ -164,6 +164,35 @@ separated by commas as usual.
 Each row is a `nojson::json(|f| { f.set_indent_size(0); f.array(...) })`
 around the row's cells; the outer `tiles` array keeps the caller's
 formatter, so the rows are one to a line.
+
+### `palette`
+
+- `colors`: written a rule to a line: `{ "tint": "red", "ink": "#cc3333" }`.
+  A rule is a short object -- a tint or a class and a colour or two -- and
+  one rule takes a line of its own the way `tilemap`'s rows do. The rules
+  inside one rule are not a grid or a picture, so the rule stays on one
+  line rather than spreading its members over lines.
+
+When the caller has set two spaces per level and spacing on, a palette is
+written like this:
+
+```json
+{
+  "type": "palette",
+  "name": "p",
+  "colors": [
+    { "tint": "red", "ink": "#cc3333" },
+    { "class": "body", "ink": "#ff8800", "blank": "#ffffff00" }
+  ]
+}
+```
+
+And with no indent, each rule is `{"tint":"red","ink":"#cc3333"}` and the
+rules are separated by commas as usual.
+
+Each rule is a `nojson::json(|f| { f.set_indent_size(0); ... })` around the
+rule's object; the outer `colors` array keeps the caller's formatter, so
+the rules are one to a line.
 
 ## Alternatives
 

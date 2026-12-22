@@ -139,3 +139,22 @@ fn a_palette_is_written_back_as_it_was_read() {
         assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
     }
 }
+
+#[test]
+fn a_palette_writes_each_rule_on_one_line() {
+    let text = r##"[{"utul":"0.1"},{"type":"palette","name":"p","colors":[{"tint":"red","ink":"#cc3333"},{"class":"body","ink":"#ff8800","blank":"#ffffff00"}]}]"##;
+    let document = utul::Document::parse(path("a.json"), text).expect("the palette is valid");
+
+    let written = nojson::json(|f| {
+        f.set_indent_size(2);
+        f.set_spacing(true);
+        f.value(&document)
+    })
+    .to_string();
+    assert_eq!(
+        written,
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"palette\",\n    \"name\": \"p\",\n    \"colors\": [\n      { \"tint\": \"red\", \"ink\": \"#cc3333\" },\n      { \"class\": \"body\", \"ink\": \"#ff8800\", \"blank\": \"#ffffff00\" }\n    ]\n  }\n]"
+    );
+    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    assert_eq!(reread, document);
+}
