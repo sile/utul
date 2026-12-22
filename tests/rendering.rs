@@ -131,3 +131,22 @@ fn an_item_holding_a_rendering_is_written_pretty_and_read_back() {
     let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
     assert_eq!(reread, document);
 }
+
+#[test]
+fn palettes_are_written_an_array_with_a_palette_to_a_line() {
+    let text = r#"[{"utul":"0.1"},{"type":"rendering","name":"main","item":"scene","palettes":["warm","light"]}]"#;
+    let document = utul::Document::parse(path("a.json"), text).expect("the rendering is valid");
+
+    let written = nojson::json(|f| {
+        f.set_indent_size(2);
+        f.set_spacing(true);
+        f.value(&document)
+    })
+    .to_string();
+    assert_eq!(
+        written,
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"rendering\",\n    \"name\": \"main\",\n    \"item\": \"scene\",\n    \"palettes\": [\n      \"warm\",\n      \"light\"\n    ]\n  }\n]"
+    );
+    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    assert_eq!(reread, document);
+}

@@ -34,8 +34,10 @@ last kind lands.
 - [x] `tint`: decide `classes`, write it down, implement and test. It has
   none (classes are a `sprite`'s), so nothing changes and the tint follows
   the shared shape; decided, tested.
-- [ ] `rendering`: decide `palettes` (references), write it down, implement
-  and test.
+- [x] `rendering`: decide `palettes` (references), write it down, implement
+  and test. Left to the caller's formatter: a list of references is not
+  `classes`, so the array keeps its lines and each palette has its own.
+  Decided and tested.
 - [ ] `composition`: decide `placements` (objects), write it down, implement
   and test.
 - [ ] `effect`: decide `ops` (objects), write it down, implement and test.

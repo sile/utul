@@ -10,9 +10,17 @@ and it makes that change one item kind at a time.
 Decided so far: the header `{"utul": "0.1"}` is written on one line, a
 `sprite`'s `classes` are written on one line, a `tilemap`'s `tiles` are
 written a row to a line, each row's cells on the same line, a `palette`'s
-`colors` are written a rule to a line, and a `tint` has nothing to change
--- it has no `classes`; everything else about those kinds, `pixels`
-included, follows the caller's formatter.
+`colors` are written a rule to a line, a `tint` has nothing to change
+-- it has no `classes` -- and a `rendering`'s `palettes` are left to the
+caller's formatter; everything else about those kinds, `pixels` included,
+follows the caller's formatter.
+
+An array is laid out the caller's way: the brackets open and close on lines
+of their own, and an element only goes on one line when that element is
+itself a short object or row (a `tilemap` row, a `palette` rule). A list of
+short words (`classes`) is the one exception: the whole array is written on
+one line. A list of references like `palettes` is not that exception; it is
+written like any other array, one element to a line.
 
 These decisions were written and checked against `nojson` 0.3.17. In
 `nojson` 0.3.16 an array element's value could change the layout of the
@@ -208,6 +216,32 @@ written like every other item, with the caller's formatter:
   "item": "cat"
 }
 ```
+
+### `rendering`
+
+- `palettes`: left to the caller's formatter. Unlike `classes`, it is not a
+  list of short words folded onto one line: it is a list of references,
+  written as any array is, the brackets on their own lines and one palette
+  to a line.
+
+When the caller has set two spaces per level and spacing on, a rendering is
+written like this:
+
+```json
+{
+  "type": "rendering",
+  "name": "main",
+  "item": "scene",
+  "palettes": [
+    "warm",
+    "light"
+  ],
+  "timescale": 8
+}
+```
+
+And with no indent, `palettes` is written as
+`"palettes":["warm","light"]` like every other member.
 
 ## Alternatives
 
