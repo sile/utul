@@ -99,6 +99,25 @@ fn an_effect_is_written_back_as_it_was_read() {
 }
 
 #[test]
+fn an_effect_writes_its_ops_with_the_caller_s_formatter() {
+    let text = r#"[{"utul":"0.1"},{"type":"effect","name":"tail","item":"cat-tail","ops":[{"op":"clip","x":1,"width":2,"height":1},{"op":"clip","width":1,"height":1}]}]"#;
+    let document = utul::Document::parse(path("a.json"), text).expect("the effect is valid");
+
+    let written = nojson::json(|f| {
+        f.set_indent_size(2);
+        f.set_spacing(true);
+        f.value(&document)
+    })
+    .to_string();
+    assert_eq!(
+        written,
+        "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"effect\",\n    \"name\": \"tail\",\n    \"item\": \"cat-tail\",\n    \"ops\": [\n      {\n        \"op\": \"clip\",\n        \"x\": 1,\n        \"width\": 2,\n        \"height\": 1\n      },\n      {\n        \"op\": \"clip\",\n        \"width\": 1,\n        \"height\": 1\n      }\n    ]\n  }\n]"
+    );
+    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    assert_eq!(reread, document);
+}
+
+#[test]
 fn a_clip_wider_than_the_limit_is_an_error() {
     let max = utul::Size::MAX;
     let text = format!(

@@ -12,8 +12,9 @@ Decided so far: the header `{"utul": "0.1"}` is written on one line, a
 written a row to a line, each row's cells on the same line, a `palette`'s
 `colors` are written a rule to a line, a `tint` has nothing to change
 -- it has no `classes` -- and a `rendering`'s `palettes` are left to the
-caller's formatter; everything else about those kinds, `pixels` included,
-follows the caller's formatter.
+caller's formatter; an `effect`'s `ops` are left to the caller's formatter
+too, and everything else about those kinds, `pixels` included, follows the
+caller's formatter.
 
 An array is laid out the caller's way: the brackets open and close on lines
 of their own, and an element only goes on one line when that element is
@@ -252,6 +253,41 @@ Each placement is a `nojson::json(|f| { f.set_indent_size(0); ... })` around
 the placement's object; the outer `placements` array keeps the caller's
 formatter, so the placements are one to a line, the same call the palette's
 rules use.
+
+### `effect`
+
+- `ops`: left to the caller's formatter, both the array and each operation
+  object. An operation is not a short object like a `palette` rule or a
+  `placement` -- `clip` alone holds six members -- and a larger operation
+  (`repeat`, `map` and the like) is expected to come. Writing an object
+  whose size is not known on one line would have to be decided again for
+  every operation that grows too long, so the operation keeps the standard
+  newline and the array keeps the caller's formatter, the way `pixels` and
+  `palettes` do.
+
+When the caller has set two spaces per level and spacing on, an effect is
+written like this:
+
+```json
+{
+  "type": "effect",
+  "name": "tail",
+  "item": "cat-tail",
+  "ops": [
+    {
+      "op": "clip",
+      "x": 1,
+      "y": 0,
+      "width": 2,
+      "height": 1
+    }
+  ]
+}
+```
+
+And with no indent, `ops` is written as
+`"ops":[{"op":"clip","x":1,"y":0,"width":2,"height":1}]` like every
+other member.
 
 ### `rendering`
 

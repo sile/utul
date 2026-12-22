@@ -41,7 +41,10 @@ last kind lands.
 - [x] `composition`: decide `placements` (objects), write it down, implement
   and test. A placement to a line, the array as it is; decided, implemented
   and tested.
-- [ ] `effect`: decide `ops` (objects), write it down, implement and test.
+- [x] `effect`: decide `ops` (objects), write it down, implement and test.
+  Left to the caller's formatter: a `clip` is not a short object and a
+  larger op is expected, so neither the array nor an op object is folded
+  onto one line. Decided and tested.
 - [ ] `timeline`: decide `frames` (objects), write it down, implement and
   test.
 - [ ] `alias`: decide the item, which is one reference and has nothing to
