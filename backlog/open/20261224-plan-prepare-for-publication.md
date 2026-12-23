@@ -10,7 +10,7 @@ steps make is recorded in the steps or in the commit messages.
 
 ## Steps
 
-- [ ] Add `LICENSE` (MIT, the same text as `nojson`, `noprop` and `nokori`).
+- [x] Add `LICENSE` (MIT, the same text as `nojson`, `noprop` and `nokori`).
 - [ ] Fill in `Cargo.toml`: `license`, `description`, `repository`,
       `readme`, `rust-version`, `categories`, `keywords`? and `include`.
       `include` lists `/Cargo.toml`, `/LICENSE*`, `/README.md`, `/SPEC.md`,
