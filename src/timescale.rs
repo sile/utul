@@ -1,6 +1,6 @@
 //! How many ticks make one second.
 
-use std::num::NonZeroU16;
+use core::num::NonZeroU16;
 
 /// A count of ticks per second.
 ///
@@ -44,7 +44,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for Timescale {
 }
 
 impl nojson::DisplayJson for Timescale {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> core::fmt::Result {
         f.value(self.0)
     }
 }

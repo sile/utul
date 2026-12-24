@@ -1,5 +1,7 @@
 //! A composition: several pictures placed on one canvas.
 
+use alloc::vec::Vec;
+
 use crate::Size;
 use crate::{DocumentPath, Frame, ItemName, ItemRef, Position};
 
@@ -32,7 +34,7 @@ impl Placement {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         f.set_indent_size(0);
         f.object(|f| {
             self.item.fmt_json_member(path, f, "item")?;
@@ -81,7 +83,7 @@ impl Composition {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
         self.size.fmt_members(f)?;
         f.member(
@@ -140,6 +142,7 @@ impl Composition {
 mod tests {
     use crate::item::DrawContext;
     use crate::{Document, DocumentPath, Item, ItemName, ItemRef, Library, Palette, Rgba, Ticks};
+    use alloc::format;
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 

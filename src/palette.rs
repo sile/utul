@@ -1,5 +1,7 @@
 //! A palette: the colors the two kinds of cell take.
 
+use alloc::{string::ToString, vec::Vec};
+
 use crate::ClassName;
 use crate::DocumentPath;
 use crate::ItemName;
@@ -90,7 +92,7 @@ impl PaletteColor {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         f.object(|f| {
             if let Some(tint) = &self.tint {
                 tint.fmt_json_member(path, f, "tint")?;
@@ -158,7 +160,7 @@ impl Palette {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
         f.member(
             "colors",
@@ -185,6 +187,7 @@ mod tests {
     use crate::Item;
     use crate::Palette;
     use crate::Rgba;
+    use alloc::format;
 
     use super::*;
 

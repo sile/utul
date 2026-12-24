@@ -1,5 +1,7 @@
 //! A timeline: pictures shown one after another in time.
 
+use alloc::vec::Vec;
+
 use crate::Frame;
 use crate::{DocumentPath, ItemName, ItemRef, Ticks};
 
@@ -44,7 +46,7 @@ impl TimelineFrame {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         f.set_indent_size(0);
         f.object(|f| {
             self.item.fmt_json_member(path, f, "item")?;
@@ -92,7 +94,7 @@ impl Timeline {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
         f.member(
             "frames",
@@ -147,6 +149,7 @@ impl Timeline {
 mod tests {
     use crate::item::DrawContext;
     use crate::{Document, DocumentPath, Item, ItemName, ItemRef, Library, Rgba, Ticks};
+    use alloc::{format, string::String, vec, vec::Vec};
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 

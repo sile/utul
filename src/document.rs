@@ -1,5 +1,7 @@
 //! One document: the text of one file, and the items in it.
 
+use alloc::{format, vec, vec::Vec};
+
 use crate::DocumentPath;
 use crate::Item;
 use crate::ItemName;
@@ -98,8 +100,8 @@ pub enum DocumentError {
     },
 }
 
-impl std::fmt::Display for DocumentError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for DocumentError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Missing { paths } => {
                 write!(f, "the library does not hold")?;
@@ -180,7 +182,7 @@ impl std::fmt::Display for DocumentError {
     }
 }
 
-impl std::error::Error for DocumentError {}
+impl core::error::Error for DocumentError {}
 
 /// One document: the text of one file, read into its items, and the path
 /// the file is written at.
@@ -209,7 +211,7 @@ impl Document {
         let items = elements
             .map(|value| Item::from_json_value(&path, value))
             .collect::<Result<Vec<_>, _>>()?;
-        let mut names = std::collections::BTreeSet::new();
+        let mut names = alloc::collections::BTreeSet::new();
         for item in &items {
             if !names.insert(item.name()) {
                 return Err(json.value().invalid(format!(
@@ -242,7 +244,7 @@ impl Document {
     /// than one item is listed once. The documents themselves are not read:
     /// a path is listed whether or not the file it names exists.
     pub fn external_paths(&self) -> impl Iterator<Item = &DocumentPath> {
-        let mut paths = std::collections::BTreeSet::new();
+        let mut paths = alloc::collections::BTreeSet::new();
         for item in &self.items {
             item.add_paths(&mut paths);
         }
@@ -596,7 +598,7 @@ impl Document {
         // repeat that walk. Resolved, because two references that reach one
         // item by different names -- through an alias, or from another
         // document -- are the same item.
-        let mut seen = std::collections::BTreeSet::new();
+        let mut seen = alloc::collections::BTreeSet::new();
         let mut stack = vec![(item, Vec::new())];
         while let Some((current, walked)) = stack.pop() {
             for (reference, _) in current.references() {
@@ -620,7 +622,7 @@ impl Document {
 }
 
 impl nojson::DisplayJson for Document {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> core::fmt::Result {
         f.array(|f| {
             f.element(nojson::json(|f| {
                 f.set_indent_size(0);

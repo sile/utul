@@ -1,5 +1,7 @@
 //! An effect: a picture derived from another by a sequence of operations.
 
+use alloc::{format, vec::Vec};
+
 use crate::Size;
 use crate::{DocumentPath, Frame, ItemName, ItemRef, Position};
 
@@ -35,7 +37,7 @@ impl Op {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         match self {
             Self::Clip(clip) => clip.fmt_json_value(path, f),
         }
@@ -70,7 +72,7 @@ impl Clip {
         &self,
         _path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         f.object(|f| {
             f.member("op", "clip")?;
             self.position.fmt_json_members(f)?;
@@ -146,7 +148,7 @@ impl Effect {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
         self.item.fmt_json_member(path, f, "item")?;
         f.member(
@@ -199,6 +201,10 @@ impl Effect {
 mod tests {
     use crate::item::DrawContext;
     use crate::{Document, DocumentPath, Item, ItemName, ItemRef, Library, Rgba, Ticks};
+    use alloc::{
+        format,
+        string::{String, ToString},
+    };
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 

@@ -1,6 +1,8 @@
 //! How big a picture is.
 
-use std::fmt;
+use alloc::format;
+
+use core::fmt;
 
 /// The size of a picture, in cells.
 ///
@@ -85,7 +87,7 @@ impl<'text, 'raw> Size {
     pub(crate) fn fmt_members(
         &self,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         f.member("width", self.width)?;
         f.member("height", self.height)?;
         Ok(())

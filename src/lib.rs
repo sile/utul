@@ -4,8 +4,11 @@
 //! crate's root, and the same text is handed out as [`SPEC`], so a caller
 //! can show it without reaching for the file.
 
+#![no_std]
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
+
+extern crate alloc;
 
 /// Compiles the example in `README.md` as a doctest, so it cannot drift away
 /// from the API.

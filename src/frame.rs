@@ -1,7 +1,9 @@
 //! A drawn frame and the pixels it holds.
 
-use std::fmt;
-use std::str::FromStr;
+use alloc::{vec, vec::Vec};
+
+use core::fmt;
+use core::str::FromStr;
 
 use crate::Size;
 

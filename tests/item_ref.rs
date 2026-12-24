@@ -112,13 +112,6 @@ fn a_reference_is_written_back_as_it_was_read() {
 }
 
 #[test]
-fn a_path_is_a_path() {
-    let path = utul::DocumentPath::new("a/b.json").expect("the path stays in place");
-
-    assert_eq!(path.as_path(), std::path::Path::new("a/b.json"));
-}
-
-#[test]
 fn a_path_is_joined_to_the_directory_of_the_document_that_writes_it() {
     let bar = utul::DocumentPath::new("d/e/bar.json").unwrap();
     let baz = utul::DocumentPath::new("baz.json").unwrap();

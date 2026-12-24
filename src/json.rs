@@ -1,6 +1,8 @@
 //! Reading a JSON object the way an item is written: only the keys it
 //! defines, and each of them once.
 
+use alloc::{format, string::String, vec::Vec};
+
 /// Checks that `value` is an object whose keys are all in `defined`, and that
 /// no key is written twice.
 ///

@@ -1,5 +1,7 @@
 //! A tilemap: pictures tiled on a grid.
 
+use alloc::{format, vec::Vec};
+
 use crate::{DocumentPath, Frame, ItemName, ItemRef, Position};
 
 /// One tile of a tilemap's grid, as it is drawn: the item it resolved to,
@@ -114,7 +116,7 @@ impl Tilemap {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
         f.member(
             "tiles",
@@ -210,6 +212,7 @@ impl Tilemap {
 mod tests {
     use crate::item::DrawContext;
     use crate::{Document, DocumentPath, Item, ItemName, ItemRef, Library, Palette, Rgba, Ticks};
+    use alloc::format;
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 

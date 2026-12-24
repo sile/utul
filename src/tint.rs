@@ -38,7 +38,7 @@ impl Tint {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
         self.item.fmt_json_member(path, f, "item")
     }

@@ -1,5 +1,7 @@
 //! One item of a document.
 
+use alloc::{format, vec, vec::Vec};
+
 use crate::{
     Alias, Composition, DocumentPath, Effect, ItemName, ItemRef, Palette, Rendering, Sprite,
     Tilemap, Timeline, Tint,
@@ -76,7 +78,7 @@ impl<'a> DrawContext<'a> {
     where
         F: FnOnce(&mut Self) -> R,
     {
-        let old = std::mem::replace(&mut self.tick, tick);
+        let old = core::mem::replace(&mut self.tick, tick);
         let result = draw(self);
         self.tick = old;
         result
@@ -133,8 +135,8 @@ pub enum ItemKind {
     Rendering,
 }
 
-impl std::fmt::Display for ItemKind {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for ItemKind {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(match self {
             Self::Sprite => "sprite",
             Self::Composition => "composition",
@@ -183,8 +185,8 @@ impl ReferentKind {
     }
 }
 
-impl std::fmt::Display for ReferentKind {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for ReferentKind {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(match self {
             Self::Picture => "a picture",
             Self::Palette => "a palette",
@@ -319,7 +321,7 @@ impl Item {
     /// path is the document's own is a name in this document.
     pub(crate) fn add_paths<'a>(
         &'a self,
-        paths: &mut std::collections::BTreeSet<&'a DocumentPath>,
+        paths: &mut alloc::collections::BTreeSet<&'a DocumentPath>,
     ) {
         let own = self.name().path();
         for (reference, _) in self.references() {
@@ -378,7 +380,7 @@ impl Item {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         match self {
             Self::Sprite(sprite) => {
                 f.member("type", "sprite")?;

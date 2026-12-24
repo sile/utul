@@ -40,7 +40,7 @@ impl<'text, 'raw> Position {
     pub(crate) fn fmt_json_members(
         &self,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         if self.x != 0 {
             f.member("x", self.x)?;
         }

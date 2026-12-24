@@ -1,6 +1,8 @@
 //! Names an item or a class is written under, in the document it is
 //! written in.
 
+use alloc::string::String;
+
 use crate::DocumentPath;
 
 /// The name an item is written under, in the document it is written in.
@@ -45,7 +47,7 @@ impl ItemName {
     pub(crate) fn fmt_json_member(
         &self,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         f.member("name", self.local_name())
     }
 
@@ -60,8 +62,8 @@ impl ItemName {
     }
 }
 
-impl std::fmt::Display for ItemName {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for ItemName {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "{}@{}", self.local_name, self.path)
     }
 }
@@ -69,6 +71,7 @@ impl std::fmt::Display for ItemName {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::string::ToString;
 
     fn parse(text: &str) -> nojson::RawJsonOwned {
         nojson::RawJsonOwned::parse(text).expect("the test text is valid JSON")
@@ -177,14 +180,14 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for ClassName {
     }
 }
 
-impl std::fmt::Display for ClassName {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for ClassName {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
 impl nojson::DisplayJson for ClassName {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> core::fmt::Result {
         f.value(self.as_str())
     }
 }

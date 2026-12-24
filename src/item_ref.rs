@@ -1,6 +1,8 @@
 //! A reference to an item, and the path to the document it names.
 
-use std::path::Path;
+use alloc::format;
+
+use alloc::string::String;
 
 use crate::ItemName;
 
@@ -62,15 +64,10 @@ impl DocumentPath {
     pub fn as_str(&self) -> &str {
         &self.0
     }
-
-    /// The path as a `std::path::Path`.
-    pub fn as_path(&self) -> &Path {
-        Path::new(&self.0)
-    }
 }
 
-impl std::fmt::Display for DocumentPath {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for DocumentPath {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(&self.0)
     }
 }
@@ -154,12 +151,12 @@ impl ItemRef {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         let name = self.name().local_name();
         if self.path() == path {
             return f.value(name);
         }
-        let relative = self.path().relative_to(path).ok_or(std::fmt::Error)?;
+        let relative = self.path().relative_to(path).ok_or(core::fmt::Error)?;
         f.value(format!("{name}@{relative}"))
     }
 
@@ -170,13 +167,13 @@ impl ItemRef {
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
         member: &str,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         f.member(member, nojson::json(|f| self.fmt_json_value(path, f)))
     }
 }
 
-impl std::fmt::Display for ItemRef {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for ItemRef {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         self.0.fmt(f)
     }
 }
@@ -184,6 +181,7 @@ impl std::fmt::Display for ItemRef {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::string::{String, ToString};
 
     fn parse(text: &str) -> nojson::RawJsonOwned {
         nojson::RawJsonOwned::parse(text).expect("the test text is valid JSON")
@@ -301,7 +299,7 @@ mod tests {
         let item = ItemRef::new(ItemName::new(root, "red").unwrap());
 
         let mut out = String::new();
-        let result = std::fmt::write(
+        let result = core::fmt::write(
             &mut out,
             format_args!("{}", nojson::json(|f| item.fmt_json_value(&at, f))),
         );

@@ -1,5 +1,7 @@
 //! A rendering: a picture with the settings it is meant to be drawn with.
 
+use alloc::vec::Vec;
+
 use crate::DocumentPath;
 use crate::ItemName;
 use crate::ItemRef;
@@ -56,7 +58,7 @@ impl Rendering {
         &self,
         path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
         self.item.fmt_json_member(path, f, "item")?;
         if !self.palettes.is_empty() {

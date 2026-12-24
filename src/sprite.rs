@@ -1,6 +1,10 @@
 //! A sprite: a grid of ink and blank cells.
 
-use std::collections::BTreeSet;
+use alloc::format;
+
+use alloc::collections::BTreeSet;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 use crate::ClassName;
 use crate::DocumentPath;
@@ -43,7 +47,7 @@ impl Sprite {
     pub(crate) fn fmt_json_members(
         &self,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
-    ) -> std::fmt::Result {
+    ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
         if !self.classes.is_empty() {
             f.member(
@@ -152,7 +156,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpritePixel {
 }
 
 impl nojson::DisplayJson for SpritePixel {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> core::fmt::Result {
         f.value(match self {
             Self::Ink => "⬛",
             Self::Blank => "⬜",
@@ -205,7 +209,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpriteLine {
 }
 
 impl nojson::DisplayJson for SpriteLine {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> core::fmt::Result {
         let mut text = String::with_capacity(self.0.len());
         for pixel in &self.0 {
             text.push(match pixel {
@@ -295,7 +299,7 @@ impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for SpritePixels {
 }
 
 impl nojson::DisplayJson for SpritePixels {
-    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut nojson::JsonFormatter<'_, '_>) -> core::fmt::Result {
         f.value(&self.0)
     }
 }

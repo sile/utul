@@ -1,6 +1,8 @@
 //! The documents one document is used with.
 
-use std::collections::BTreeSet;
+use alloc::collections::BTreeSet;
+use alloc::vec;
+use alloc::vec::Vec;
 
 use crate::Document;
 use crate::DocumentPath;
@@ -79,7 +81,7 @@ impl Library {
             .iter()
             .position(|held| held.path() == &path)
             .expect("the document was found");
-        let old = std::mem::replace(&mut self.documents[at], document);
+        let old = core::mem::replace(&mut self.documents[at], document);
         let check = (|| {
             self.documents[at].check(self)?;
             for reached in self.reaches(&path) {
@@ -120,7 +122,7 @@ impl Library {
     /// written to the item at its end.
     pub(crate) fn resolve<'a>(&'a self, reference: &ItemRef) -> Option<&'a Item> {
         let mut name = reference.name();
-        let mut followed = std::collections::BTreeSet::new();
+        let mut followed = alloc::collections::BTreeSet::new();
         loop {
             if !followed.insert(name.clone()) {
                 return None;
@@ -253,6 +255,7 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::{format, string::String};
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 
