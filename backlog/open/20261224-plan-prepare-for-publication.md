@@ -20,10 +20,10 @@ steps make is recorded in the steps or in the commit messages.
 - [x] Bring `README.md` into the style of the other crates (setext
       headings, the four badges), with the example still compiled as a
       doctest by `src/lib.rs`.
-- [ ] Add `.github/workflows/ci.yml` modeled on `nojson`/`noprop`: `check`,
+- [x] Add `.github/workflows/ci.yml` modeled on `nojson`/`noprop`: `check`,
       `test`, `msrv`, `lints` (`cargo fmt --check`, `cargo clippy` with `-D
       warnings`, `cargo doc` with `RUSTDOCFLAGS=-D warnings`).
-- [ ] Decide on `examples/pp.rs`: keep it as-is, or add an introductory
+- [x] Decide on `examples/pp.rs`: keep it as-is, or add an introductory
       example beside it; the `include` glob covers `/examples/**/*.rs`
       either way.
 - [ ] Decide on `version` (stay at `0.0.1` or move to `0.1.0`) and on when
