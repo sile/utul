@@ -12,7 +12,6 @@ include = [
     "/LICENSE*",
     "/README.md",
     "/SPEC.md",
-    "/examples/**/*.rs",
     "/src/**/*.rs",
     "/tests/**/*.rs",
 ]
