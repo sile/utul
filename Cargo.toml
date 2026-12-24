@@ -2,6 +2,20 @@
 name = "utul"
 version = "0.0.1"
 edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "A language and file format for describing pixel art"
+repository = "https://github.com/sile/utul"
+readme = "README.md"
+include = [
+    "/Cargo.toml",
+    "/LICENSE*",
+    "/README.md",
+    "/SPEC.md",
+    "/examples/**/*.rs",
+    "/src/**/*.rs",
+    "/tests/**/*.rs",
+]
 
 [dependencies]
 nojson = "0.3.17"
