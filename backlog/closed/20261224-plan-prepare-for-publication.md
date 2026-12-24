@@ -56,3 +56,20 @@ repository publishable.
 
 ## Outcome
 
+All eight steps ran and the plan is done, one commit per step:
+`89eca74` added the license; `b2dac90` filled in the metadata (`categories`
+is `["encoding", "no-std", "parser-implementations"]`, as in `nojson`);
+`bc5bf87` added the cargo config; `7becf00` brought the README into the
+other crates' style; `b5d5c0e` removed the `pp` example, and `11c126d`
+dropped `/examples/**/*.rs` from `include`; `c0fbe3c` added the CI workflow;
+`eae5a6b` fixed the clippy warnings in the tests; `9522530` added the
+release workflow. `cargo package --list` showed every file a user needs and
+no other one, and `cargo publish --dry-run` passed.
+
+One thing the steps did not name was done after them, in `6c87573`: the
+crate became `#![no_std]` with `alloc`, rather than behind a feature. The
+only dependency, `nojson`, is read with `default-features = false`; `std`
+paths became `core` or `alloc`, and `DocumentPath::as_path`, which returns a
+`std::path::Path` and was the one public API that needed `std`, was
+deleted. `version` stays at `0.0.1` and is left to the first release.
+
