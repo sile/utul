@@ -17,7 +17,7 @@ steps make is recorded in the steps or in the commit messages.
       `/examples/**/*.rs`, `/src/**/*.rs`, `/tests/**/*.rs`; `cargo package
       --list` shows no file missing and no repository-only file present.
 - [x] Add `.cargo/config.toml` with `[term] quiet = true`, as in `nojson`.
-- [ ] Bring `README.md` into the style of the other crates (setext
+- [x] Bring `README.md` into the style of the other crates (setext
       headings, the four badges), with the example still compiled as a
       doctest by `src/lib.rs`.
 - [ ] Add `.github/workflows/ci.yml` modeled on `nojson`/`noprop`: `check`,
