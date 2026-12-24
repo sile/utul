@@ -30,20 +30,16 @@ fn a_sprite_is_read_from_its_grid() {
 
 #[test]
 fn a_cell_that_is_not_ink_or_blank_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"sprite\",\"name\": \"cat\", \"pixels\": [\"⬛x\"]}}]"
-    );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("`x` is not a cell");
+    let text = r#"[{"utul":"0.1"},{"type":"sprite","name": "cat", "pixels": ["⬛x"]}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("`x` is not a cell");
 
     assert!(err.to_string().contains('x'), "{err}");
 }
 
 #[test]
 fn rows_of_different_lengths_are_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"sprite\",\"name\": \"cat\", \"pixels\": [\"⬛⬜\", \"⬛\"]}}]"
-    );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("the rows differ in length");
+    let text = r#"[{"utul":"0.1"},{"type":"sprite","name": "cat", "pixels": ["⬛⬜", "⬛"]}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("the rows differ in length");
 
     assert!(err.to_string().contains('1'), "{err}");
 }

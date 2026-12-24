@@ -77,10 +77,9 @@ fn a_reference_is_split_at_the_first_at() {
 
 #[test]
 fn an_absolute_path_is_refused() {
-    for text in [r#"[{"utul":"0.1"},{"type":"alias","name":"a","item":"cat@/common.json"}]"#] {
-        let err = utul::Document::parse(path("bar.json"), text).expect_err("the path is absolute");
-        assert!(err.to_string().contains("relative"), "{err}");
-    }
+    let text = r#"[{"utul":"0.1"},{"type":"alias","name":"a","item":"cat@/common.json"}]"#;
+    let err = utul::Document::parse(path("bar.json"), text).expect_err("the path is absolute");
+    assert!(err.to_string().contains("relative"), "{err}");
 }
 
 #[test]

@@ -33,18 +33,16 @@ fn an_unknown_type_is_an_error() {
 
 #[test]
 fn an_item_without_a_type_is_an_error() {
-    let text = format!("[{{\"utul\":\"0.1\"}},{{\"name\": \"cat\", \"pixels\": [\"⬛\"]}}]");
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("an item has a type");
+    let text = r#"[{"utul":"0.1"},{"name": "cat", "pixels": ["⬛"]}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("an item has a type");
 
     assert!(err.to_string().contains("type"), "{err}");
 }
 
 #[test]
 fn a_key_the_item_type_does_not_define_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\": \"sprite\", \"name\": \"cat\", \"colours\": []}}]"
-    );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("`colours` is not defined");
+    let text = r#"[{"utul":"0.1"},{"type": "sprite", "name": "cat", "colours": []}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("`colours` is not defined");
 
     assert!(err.to_string().contains("colours"), "{err}");
 }

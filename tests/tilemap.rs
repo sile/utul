@@ -45,10 +45,8 @@ fn an_empty_tilemap_is_allowed() {
 
 #[test]
 fn rows_of_different_lengths_are_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"tilemap\",\"name\": \"field\", \"tiles\": [[\"grass\", \"road\"], [\"road\"]]}}]"
-    );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("the rows differ in length");
+    let text = r#"[{"utul":"0.1"},{"type":"tilemap","name": "field", "tiles": [["grass", "road"], ["road"]]}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("the rows differ in length");
 
     assert!(err.to_string().contains("row"), "{err}");
 }
@@ -65,10 +63,8 @@ fn name_and_tiles_are_required() {
 
 #[test]
 fn a_tilemap_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"tilemap\",\"name\": \"field\", \"tiles\": [], \"width\": 2}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("a tilemap has no `width` of its own");
+    let text = r#"[{"utul":"0.1"},{"type":"tilemap","name": "field", "tiles": [], "width": 2}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("a tilemap has no `width` of its own");
 }
 
 #[test]

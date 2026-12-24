@@ -66,35 +66,27 @@ fn name_and_frames_are_required() {
 
 #[test]
 fn a_frame_must_name_a_picture() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"timeline\",\"name\": \"walk\", \"frames\": [{{\"duration\": 2}}]}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("a frame has no `item`");
+    let text =
+        r#"[{"utul":"0.1"},{"type":"timeline","name": "walk", "frames": [{"duration": 2}]}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("a frame has no `item`");
 }
 
 #[test]
 fn a_timeline_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"timeline\",\"name\": \"walk\", \"frames\": [], \"length\": 2}}]"
-    );
-    utul::Document::parse(path("a.json"), &text)
-        .expect_err("a timeline has no `length` of its own");
+    let text = r#"[{"utul":"0.1"},{"type":"timeline","name": "walk", "frames": [], "length": 2}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("a timeline has no `length` of its own");
 }
 
 #[test]
 fn a_frame_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"timeline\",\"name\": \"walk\", \"frames\": [{{\"item\": \"walk-1\", \"end\": 2}}]}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("a frame has no `end`");
+    let text = r#"[{"utul":"0.1"},{"type":"timeline","name": "walk", "frames": [{"item": "walk-1", "end": 2}]}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("a frame has no `end`");
 }
 
 #[test]
 fn a_repeated_member_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"timeline\",\"name\": \"walk\", \"frames\": [{{\"item\": \"walk-1\", \"item\": \"walk-2\"}}]}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("`item` is written twice");
+    let text = r#"[{"utul":"0.1"},{"type":"timeline","name": "walk", "frames": [{"item": "walk-1", "item": "walk-2"}]}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("`item` is written twice");
 }
 
 #[test]

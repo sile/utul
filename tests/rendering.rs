@@ -52,36 +52,32 @@ fn a_rendering_may_name_a_picture_and_palettes_of_another_document() {
 
 #[test]
 fn a_rendering_without_an_item_is_an_error() {
-    let text = format!("[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"name\": \"main\"}}]");
-    let err =
-        utul::Document::parse(path("a.json"), &text).expect_err("a rendering draws something");
+    let text = r#"[{"utul":"0.1"},{"type":"rendering","name": "main"}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("a rendering draws something");
 
     assert!(err.to_string().contains("item"), "{err}");
 }
 
 #[test]
 fn a_rendering_without_a_name_is_an_error() {
-    let text = format!("[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"item\": \"scene\"}}]");
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("a rendering has a name");
+    let text = r#"[{"utul":"0.1"},{"type":"rendering","item": "scene"}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("a rendering has a name");
 
     assert!(err.to_string().contains("name"), "{err}");
 }
 
 #[test]
 fn a_timescale_of_zero_in_a_rendering_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"name\": \"main\", \"item\": \"scene\", \"timescale\": 0}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("a tick would take no time");
+    let text =
+        r#"[{"utul":"0.1"},{"type":"rendering","name": "main", "item": "scene", "timescale": 0}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("a tick would take no time");
 }
 
 #[test]
 fn a_rendering_may_not_hold_a_repeat_member() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"rendering\",\"name\": \"main\", \"item\": \"scene\", \"repeat\": true}}]"
-    );
-    let err =
-        utul::Document::parse(path("a.json"), &text).expect_err("a rendering has no `repeat`");
+    let text =
+        r#"[{"utul":"0.1"},{"type":"rendering","name": "main", "item": "scene", "repeat": true}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("a rendering has no `repeat`");
 
     assert!(err.to_string().contains("repeat"), "{err}");
 }

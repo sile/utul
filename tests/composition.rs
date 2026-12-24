@@ -36,10 +36,8 @@ fn placements_are_required_but_may_be_empty() {
 
     assert!(composition.placements.is_empty());
 
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"composition\",\"name\": \"cat\", \"width\": 2, \"height\": 2}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("`placements` is required");
+    let text = r#"[{"utul":"0.1"},{"type":"composition","name": "cat", "width": 2, "height": 2}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("`placements` is required");
 }
 
 #[test]
@@ -52,10 +50,8 @@ fn an_empty_placements_is_still_written_out() {
 
 #[test]
 fn a_negative_size_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"composition\",\"name\": \"cat\", \"width\": -1, \"height\": 2, \"placements\": []}}]"
-    );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("the width is negative");
+    let text = r#"[{"utul":"0.1"},{"type":"composition","name": "cat", "width": -1, "height": 2, "placements": []}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("the width is negative");
 
     assert!(!err.to_string().is_empty());
 }
@@ -85,18 +81,14 @@ fn a_composition_of_the_limit_is_read() {
 
 #[test]
 fn a_composition_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"composition\",\"name\": \"cat\", \"width\": 2, \"height\": 2, \"placements\": [], \"classes\": []}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("a composition has no `classes`");
+    let text = r#"[{"utul":"0.1"},{"type":"composition","name": "cat", "width": 2, "height": 2, "placements": [], "classes": []}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("a composition has no `classes`");
 }
 
 #[test]
 fn a_placement_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"composition\",\"name\": \"cat\", \"width\": 2, \"height\": 2, \"placements\": [{{\"item\": \"tail\", \"z\": 1}}]}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("a placement has no `z`");
+    let text = r#"[{"utul":"0.1"},{"type":"composition","name": "cat", "width": 2, "height": 2, "placements": [{"item": "tail", "z": 1}]}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("a placement has no `z`");
 }
 
 #[test]

@@ -99,19 +99,15 @@ fn name_and_colors_are_required() {
 
 #[test]
 fn a_palette_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"palette\",\"name\": \"p\", \"colors\": [], \"default\": \"#000000\"}}]"
-    );
-    utul::Document::parse(path("a.json"), &text)
-        .expect_err("a palette has no `default` of its own");
+    let text =
+        r##"[{"utul":"0.1"},{"type":"palette","name": "p", "colors": [], "default": "#000000"}]"##;
+    utul::Document::parse(path("a.json"), text).expect_err("a palette has no `default` of its own");
 }
 
 #[test]
 fn a_rule_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"palette\",\"name\": \"p\", \"colors\": [{{\"ink\": \"#000000\", \"all\": true}}]}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("a rule has no `all`");
+    let text = r##"[{"utul":"0.1"},{"type":"palette","name": "p", "colors": [{"ink": "#000000", "all": true}]}]"##;
+    utul::Document::parse(path("a.json"), text).expect_err("a rule has no `all`");
 }
 
 #[test]

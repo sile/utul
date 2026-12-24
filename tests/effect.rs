@@ -51,10 +51,8 @@ fn ops_and_item_are_required() {
 
 #[test]
 fn an_unknown_op_is_an_error() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"effect\",\"name\": \"tail\", \"item\": \"cat-tail\", \"ops\": [{{\"op\": \"flip\"}}]}}]"
-    );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("`flip` is not an op");
+    let text = r#"[{"utul":"0.1"},{"type":"effect","name": "tail", "item": "cat-tail", "ops": [{"op": "flip"}]}]"#;
+    let err = utul::Document::parse(path("a.json"), text).expect_err("`flip` is not an op");
 
     assert!(err.to_string().contains("flip"), "{err}");
 }
@@ -76,18 +74,14 @@ fn a_negative_clip_corner_is_allowed() {
 
 #[test]
 fn a_clip_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"effect\",\"name\": \"tail\", \"item\": \"cat-tail\", \"ops\": [{{\"op\": \"clip\", \"x\": 0, \"y\": 0, \"width\": 1, \"height\": 1, \"angle\": 90}}]}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("a clip has no `angle`");
+    let text = r#"[{"utul":"0.1"},{"type":"effect","name": "tail", "item": "cat-tail", "ops": [{"op": "clip", "x": 0, "y": 0, "width": 1, "height": 1, "angle": 90}]}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("a clip has no `angle`");
 }
 
 #[test]
 fn an_effect_may_not_hold_a_member_it_does_not_define() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"effect\",\"name\": \"tail\", \"item\": \"cat-tail\", \"ops\": [], \"classes\": []}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("an effect has no `classes`");
+    let text = r#"[{"utul":"0.1"},{"type":"effect","name": "tail", "item": "cat-tail", "ops": [], "classes": []}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("an effect has no `classes`");
 }
 
 #[test]

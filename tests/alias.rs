@@ -44,26 +44,21 @@ fn name_and_item_are_required() {
 
 #[test]
 fn an_alias_name_may_not_hold_an_at() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"alias\",\"name\": \"g@a.json\", \"item\": \"grass\"}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("an item name never holds `@`");
+    let text = r#"[{"utul":"0.1"},{"type":"alias","name": "g@a.json", "item": "grass"}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("an item name never holds `@`");
 }
 
 #[test]
 fn an_alias_has_no_classes() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"alias\",\"name\": \"g\", \"item\": \"grass\", \"classes\": [\"body\"]}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("an alias does not define classes");
+    let text =
+        r#"[{"utul":"0.1"},{"type":"alias","name": "g", "item": "grass", "classes": ["body"]}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("an alias does not define classes");
 }
 
 #[test]
 fn an_alias_may_not_be_written_twice() {
-    let text = format!(
-        "[{{\"utul\":\"0.1\"}},{{\"type\":\"alias\",\"name\": \"g\", \"item\": \"grass\", \"item\": \"reed\"}}]"
-    );
-    utul::Document::parse(path("a.json"), &text).expect_err("`item` is written twice");
+    let text = r#"[{"utul":"0.1"},{"type":"alias","name": "g", "item": "grass", "item": "reed"}]"#;
+    utul::Document::parse(path("a.json"), text).expect_err("`item` is written twice");
 }
 
 #[test]
