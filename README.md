@@ -1,4 +1,5 @@
-# utul
+utul
+====
 
 [![utul](https://img.shields.io/crates/v/utul.svg)](https://crates.io/crates/utul)
 [![Documentation](https://docs.rs/utul/badge.svg)](https://docs.rs/utul)
@@ -10,10 +11,11 @@ A language / file format for describing pixel art.
 - JSON: a document is an array of *items*.
 - Every item is an object whose `type` names it.
 - Items are named and referred to by name.
-- Edited and rendered with `utu` (the tool that lives outside this crate).
+- Edited and rendered with [`utu`](https://github.com/sile/utu).
 
 
-## Example
+Example
+-------
 
 ```rust
 use utul::{Document, DocumentPath, ItemName, Library, Ticks};
@@ -41,8 +43,8 @@ assert_eq!(frame.pixels[3], utul::Rgba::TRANSPARENT);
 ```
 
 
-## Where things are
+Where things are
+----------------
 
 [`SPEC.md`](SPEC.md) — the language itself: every item, every rule. This
 is the authority.
-
