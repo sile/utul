@@ -26,9 +26,11 @@ steps make is recorded in the steps or in the commit messages.
 - [x] Decide on `examples/pp.rs`: keep it as-is, or add an introductory
       example beside it; the `include` glob covers `/examples/**/*.rs`
       either way.
-- [ ] Decide on `version` (stay at `0.0.1` or move to `0.1.0`) and on when
+- [x] Decide on `version` (stay at `0.0.1` or move to `0.1.0`) and on when
       `.github/workflows/release.yml` is added (now, or at the first
-      release).
+      release). Stay at `0.0.1`; add `release.yml` now (modeled on
+      `nojson`, without the `--no-default-features` steps since utul has no
+      features).
 
 ## Notes
 
