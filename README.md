@@ -6,7 +6,7 @@ utul
 [![Actions Status](https://github.com/sile/utul/workflows/CI/badge.svg)](https://github.com/sile/utul/actions)
 ![License](https://img.shields.io/crates/l/utul)
 
-A language / file format for describing pixel art.
+A JSON-based language and file format for describing pixel art.
 
 - JSON: a document is an array of *items*.
 - Every item is an object whose `type` names it.
