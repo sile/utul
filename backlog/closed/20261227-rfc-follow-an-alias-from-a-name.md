@@ -137,3 +137,13 @@ common questions.
 None.
 
 ## Outcome
+
+Accepted as written, with `get_picture_info` renamed to
+`resolve_picture_info` and made to follow aliases: every `get_*` lookup
+reads a name as it is written, and every lookup that follows an alias
+starts with `resolve`.
+
+Landed in `d8d48d6`: `Library::resolve_item` and the nine
+`Item::as_*` accessors are public, `Library::resolve` delegates to
+`resolve_item`, `Library::get_rendering` is removed, and
+`resolve_picture_info` replaces `get_picture_info`.
