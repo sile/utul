@@ -7,6 +7,10 @@ Add `Library::resolve_item`, a lookup by `ItemName` that follows every
 `as_*` accessors to ask whether it is a particular kind. Callers stop
 following alias chains by hand.
 
+Rename `Library::get_picture_info` to `Library::resolve_picture_info` and
+have it follow aliases: every `get_*` lookup keeps reading a name as it
+is written, and every lookup that follows an alias starts with `resolve`.
+
 ## Motivation
 
 A caller that draws a rendering the user named cannot write the name
@@ -85,6 +89,24 @@ aliases through `Document::find`.
 and an item that *is* an alias is sometimes what a caller wants (to show
 the alias or to edit it).
 
+The line between the two kinds of lookup is the name: `get_*` answers
+about the name as it is written, and a lookup that follows an alias says
+`resolve` and takes the same walk as `resolve_item`.
+`Library::get_picture_info` does not follow aliases today, so it is renamed
+to `resolve_picture_info` and made to follow them:
+
+```rust
+/// The size of the picture `name` names, with every `alias` followed, and
+/// how long one turn of it takes, or `None` when the name names no
+/// picture.
+pub fn resolve_picture_info(&self, name: &ItemName) -> Option<crate::PictureInfo>
+```
+
+The name says which document to look in, as `get_item` does; what it names
+is measured after any alias is followed to it. A name with no alias behind
+it gives the same answer it gave before, and an alias that ends at a
+picture gives the picture's answer instead of `None`.
+
 ## Alternatives
 
 **Make `Library::resolve` public.** It is the walk that exists, so it is
@@ -112,8 +134,6 @@ common questions.
 
 ## Open questions
 
-- Does `get_picture_info` also follow aliases? It says today that it does
-  not. Waiting for the answer is a follow-up; the lookup it needs is the
-  same `resolve_item`.
+None.
 
 ## Outcome
