@@ -36,7 +36,8 @@ fn name(at: &str, local_name: &str) -> utul::ItemName {
 /// Draws the rendering called `main` of the document at `at` at `tick`.
 fn draw(library: &utul::Library, at: &str, tick: u32) -> utul::Frame {
     let rendering = library
-        .get_rendering(&name(at, "main"))
+        .resolve_item(&name(at, "main"))
+        .and_then(|item| item.as_rendering())
         .expect("the rendering is there");
     library
         .draw(rendering, utul::Ticks::new(tick))

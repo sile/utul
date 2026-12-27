@@ -107,6 +107,33 @@ impl Library {
             .and_then(|document| document.get_item(name))
     }
 
+    /// The item `name` names, with every `alias` followed.
+    ///
+    /// The name says which document to look in, as `get_item` does; the
+    /// name is looked up as it is written and the chain is followed to the
+    /// item at its end. `None` when a name along the way is not in the
+    /// library, or when the chain comes back to a name it has already
+    /// followed: `Document::check` refuses such a cycle, so no document
+    /// that entered the library holds one, and a chain that does cycle ends
+    /// at no item.
+    ///
+    /// [`Library::get_item`] looks a name up as it is given and does not
+    /// follow an alias; this follows every alias from `name` to the item at
+    /// its end.
+    pub fn resolve_item(&self, name: &ItemName) -> Option<&Item> {
+        let mut name = name;
+        let mut followed = alloc::collections::BTreeSet::new();
+        loop {
+            if !followed.insert(name.clone()) {
+                return None;
+            }
+            match self.get_item(name)? {
+                Item::Alias(alias) => name = alias.item.name(),
+                item => return Some(item),
+            }
+        }
+    }
+
     /// The item `reference` resolves to, with every `alias` followed, or
     /// `None` when a name along the way is not in the library.
     ///
@@ -121,29 +148,7 @@ impl Library {
     /// follow an alias; this follows every alias from a reference as it is
     /// written to the item at its end.
     pub(crate) fn resolve<'a>(&'a self, reference: &ItemRef) -> Option<&'a Item> {
-        let mut name = reference.name();
-        let mut followed = alloc::collections::BTreeSet::new();
-        loop {
-            if !followed.insert(name.clone()) {
-                return None;
-            }
-            match self.get_item(name)? {
-                Item::Alias(alias) => name = alias.item.name(),
-                item => return Some(item),
-            }
-        }
-    }
-
-    /// The rendering `name` names, or `None` if the library holds no
-    /// rendering under the name.
-    ///
-    /// The name says which document to look in, as `get_item` does; an
-    /// `alias` is not followed.
-    pub fn get_rendering(&self, name: &ItemName) -> Option<&crate::Rendering> {
-        match self.get_item(name)? {
-            Item::Rendering(rendering) => Some(rendering),
-            _ => None,
-        }
+        self.resolve_item(reference.name())
     }
 
     /// Draws `rendering` at `tick` into a frame of its picture's size.
@@ -211,7 +216,8 @@ impl Library {
     }
 
     /// The size of the picture `name` names and how long one turn of it
-    /// takes, or `None` if there is no such picture.
+    /// takes, with every `alias` followed, or `None` if there is no such
+    /// picture.
     ///
     /// There is no picture when the library holds no document at the
     /// path `name` carries, when the document has no item under the name,
@@ -221,11 +227,11 @@ impl Library {
     /// Every item named along the way must be there: call this on a
     /// library that holds the documents they are in.
     ///
-    /// An `alias` is not a picture: the name is looked up as it is given,
-    /// and what an alias stands for is not measured. The references that an
-    /// alias may stand for are resolved first, as `Document::check` does.
-    pub fn get_picture_info(&self, name: &ItemName) -> Option<crate::PictureInfo> {
-        let item = self.get_item(name)?;
+    /// The name says which document to look in, as `get_item` does; what
+    /// it names is measured after any alias is followed to it: an alias
+    /// that ends at a picture gives that picture's answer.
+    pub fn resolve_picture_info(&self, name: &ItemName) -> Option<crate::PictureInfo> {
+        let item = self.resolve_item(name)?;
         Document::measure_item(item, self).ok().flatten()
     }
 
@@ -348,7 +354,7 @@ mod tests {
     }
 
     #[test]
-    fn get_picture_info_does_not_follow_an_alias() {
+    fn resolve_picture_info_follows_an_alias() {
         let mut library = Library::new();
         library
             .add(document(
@@ -360,35 +366,100 @@ mod tests {
 
         assert!(
             library
-                .get_picture_info(&item_name("main.json", "cat"))
+                .resolve_picture_info(&item_name("main.json", "cat"))
                 .is_some()
         );
         assert_eq!(
-            library.get_picture_info(&item_name("main.json", "puss")),
-            None
+            library.resolve_picture_info(&item_name("main.json", "puss")),
+            library.resolve_picture_info(&item_name("main.json", "cat"))
         );
     }
 
     #[test]
-    fn get_rendering_answers_the_rendering_it_names() {
+    fn resolve_item_names_the_item_the_name_names() {
+        let mut library = Library::new();
+        library
+            .add(document("pets.json", &sprite("cat")))
+            .expect("the document refers to nothing");
+
+        let resolved = library
+            .resolve_item(&item_name("pets.json", "cat"))
+            .expect("`cat` is there");
+
+        assert_eq!(resolved.name(), &item_name("pets.json", "cat"));
+    }
+
+    #[test]
+    fn resolve_item_follows_a_chain_of_aliases_to_its_end() {
         let mut library = Library::new();
         library
             .add(document(
                 "main.json",
                 r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                    {"type":"rendering","name":"main","item":"cat"}"#,
+                    {"type":"alias","name":"puss","item":"cat"},
+                    {"type":"alias","name":"kitty","item":"puss"}"#,
             ))
-            .expect("the rendering names `cat`");
+            .expect("the aliases name `cat`");
 
-        let rendering = library
-            .get_rendering(&item_name("main.json", "main"))
-            .expect("the rendering is there");
+        let resolved = library
+            .resolve_item(&item_name("main.json", "kitty"))
+            .expect("`kitty` stands for `cat`");
 
-        assert_eq!(rendering.name.local_name(), "main");
+        assert_eq!(resolved.name(), &item_name("main.json", "cat"));
     }
 
     #[test]
-    fn get_rendering_answers_none_for_anything_that_is_not_a_rendering() {
+    fn resolve_item_answers_none_for_a_name_the_library_does_not_hold() {
+        let mut library = Library::new();
+        library
+            .add(document("pets.json", &sprite("cat")))
+            .expect("the document refers to nothing");
+
+        assert_eq!(library.resolve_item(&item_name("pets.json", "dog")), None);
+        assert_eq!(library.resolve_item(&item_name("wild.json", "cat")), None);
+    }
+
+    #[test]
+    fn get_item_does_not_follow_an_alias() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"alias","name":"puss","item":"cat"}"#,
+            ))
+            .expect("the alias names `cat`");
+
+        assert_eq!(
+            library
+                .get_item(&item_name("main.json", "puss"))
+                .map(|item| item.kind()),
+            Some(crate::ItemKind::Alias)
+        );
+    }
+
+    #[test]
+    fn resolve_item_follows_an_alias_to_a_rendering() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"rendering","name":"alt","item":"cat"},
+                    {"type":"alias","name":"main","item":"alt"}"#,
+            ))
+            .expect("the alias names `alt`");
+
+        let rendering = library
+            .resolve_item(&item_name("main.json", "main"))
+            .and_then(|item| item.as_rendering())
+            .expect("`main` names the rendering `alt`");
+
+        assert_eq!(rendering.name.local_name(), "alt");
+    }
+
+    #[test]
+    fn as_rendering_answers_none_for_anything_that_is_not_a_rendering() {
         let mut library = Library::new();
         library
             .add(document(
@@ -399,13 +470,34 @@ mod tests {
             ))
             .expect("the alias names `main`");
 
-        assert_eq!(library.get_rendering(&item_name("main.json", "cat")), None);
-        assert_eq!(library.get_rendering(&item_name("main.json", "also")), None);
-        assert_eq!(library.get_rendering(&item_name("main.json", "dog")), None);
-        assert_eq!(
-            library.get_rendering(&item_name("other.json", "main")),
-            None
-        );
+        let rendering = |name: &str| {
+            library
+                .resolve_item(&item_name("main.json", name))
+                .and_then(|item| item.as_rendering())
+        };
+        assert!(rendering("main").is_some());
+        assert!(rendering("also").is_some());
+        assert_eq!(rendering("cat"), None);
+        assert_eq!(rendering("dog"), None);
+    }
+
+    #[test]
+    fn as_rendering_answers_the_rendering_it_names() {
+        let mut library = Library::new();
+        library
+            .add(document(
+                "main.json",
+                r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
+                    {"type":"rendering","name":"main","item":"cat"}"#,
+            ))
+            .expect("the rendering names `cat`");
+
+        let rendering = library
+            .resolve_item(&item_name("main.json", "main"))
+            .and_then(|item| item.as_rendering())
+            .expect("the rendering is there");
+
+        assert_eq!(rendering.name.local_name(), "main");
     }
 
     #[test]
@@ -422,7 +514,8 @@ mod tests {
             ))
             .expect("the rendering names `cat` and `colors`");
         let rendering = library
-            .get_rendering(&item_name("main.json", "main"))
+            .resolve_item(&item_name("main.json", "main"))
+            .and_then(|item| item.as_rendering())
             .expect("the rendering is there");
 
         let frame = library
@@ -460,7 +553,8 @@ mod tests {
             ))
             .expect("the rendering names `cat`");
         let mut changed = library
-            .get_rendering(&item_name("main.json", "main"))
+            .resolve_item(&item_name("main.json", "main"))
+            .and_then(|item| item.as_rendering())
             .expect("the rendering is there")
             .clone();
         changed.item = reference("main.json", "dog");
@@ -493,7 +587,8 @@ mod tests {
             ))
             .expect("the rendering names `cat`");
         let mut changed = library
-            .get_rendering(&item_name("main.json", "main"))
+            .resolve_item(&item_name("main.json", "main"))
+            .and_then(|item| item.as_rendering())
             .expect("the rendering is there")
             .clone();
         changed.item = reference("main.json", "colors");
@@ -526,7 +621,8 @@ mod tests {
             ))
             .expect("the rendering names `cat`");
         let mut changed = library
-            .get_rendering(&item_name("main.json", "main"))
+            .resolve_item(&item_name("main.json", "main"))
+            .and_then(|item| item.as_rendering())
             .expect("the rendering is there")
             .clone();
         changed.palettes = vec![reference("main.json", "cat")];
@@ -559,7 +655,8 @@ mod tests {
             ))
             .expect("the rendering names `cat`");
         let rendering = library
-            .get_rendering(&item_name("main.json", "main"))
+            .resolve_item(&item_name("main.json", "main"))
+            .and_then(|item| item.as_rendering())
             .expect("the rendering is there");
 
         let error = library

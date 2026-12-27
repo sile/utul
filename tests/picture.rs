@@ -20,7 +20,7 @@ fn name(at: &str, text: &str) -> utul::ItemName {
 
 fn info(library: &utul::Library, item: &str) -> utul::PictureInfo {
     library
-        .get_picture_info(&name("a.json", item))
+        .resolve_picture_info(&name("a.json", item))
         .unwrap_or_else(|| panic!("`{item}` is a picture"))
 }
 
@@ -162,9 +162,12 @@ fn an_alias_stands_for_the_picture_it_names_where_a_reference_resolves_it() {
         }
     );
     assert_eq!(
-        library.get_picture_info(&name("a.json", "also-dot")),
-        None,
-        "an alias is not a picture of its own"
+        info(&library, "also-dot"),
+        utul::PictureInfo {
+            size: size(2, 1),
+            duration: utul::Ticks::new(1),
+        },
+        "an alias stands for the picture it names"
     );
 }
 
@@ -181,7 +184,7 @@ fn a_palette_and_a_rendering_have_no_picture_info() {
 
     for item in ["cats", "main", "also-cats"] {
         assert_eq!(
-            library.get_picture_info(&name("a.json", item)),
+            library.resolve_picture_info(&name("a.json", item)),
             None,
             "`{item}` is not a picture"
         );
@@ -253,6 +256,6 @@ fn a_document_or_a_name_that_is_not_there_has_no_picture_info() {
         r#"[{"utul":"0.1"},{"type":"sprite","name":"cat","pixels":["⬛"]}]"#,
     );
 
-    assert_eq!(library.get_picture_info(&name("b.json", "cat")), None);
-    assert_eq!(library.get_picture_info(&name("a.json", "dog")), None);
+    assert_eq!(library.resolve_picture_info(&name("b.json", "cat")), None);
+    assert_eq!(library.resolve_picture_info(&name("a.json", "dog")), None);
 }

@@ -313,6 +313,78 @@ impl Item {
         }
     }
 
+    /// The item as a `sprite`, or `None` when it is another kind.
+    pub fn as_sprite(&self) -> Option<&Sprite> {
+        match self {
+            Self::Sprite(sprite) => Some(sprite),
+            _ => None,
+        }
+    }
+
+    /// The item as a `composition`, or `None` when it is another kind.
+    pub fn as_composition(&self) -> Option<&Composition> {
+        match self {
+            Self::Composition(composition) => Some(composition),
+            _ => None,
+        }
+    }
+
+    /// The item as an `effect`, or `None` when it is another kind.
+    pub fn as_effect(&self) -> Option<&Effect> {
+        match self {
+            Self::Effect(effect) => Some(effect),
+            _ => None,
+        }
+    }
+
+    /// The item as a `tilemap`, or `None` when it is another kind.
+    pub fn as_tilemap(&self) -> Option<&Tilemap> {
+        match self {
+            Self::Tilemap(tilemap) => Some(tilemap),
+            _ => None,
+        }
+    }
+
+    /// The item as a `timeline`, or `None` when it is another kind.
+    pub fn as_timeline(&self) -> Option<&Timeline> {
+        match self {
+            Self::Timeline(timeline) => Some(timeline),
+            _ => None,
+        }
+    }
+
+    /// The item as an `alias`, or `None` when it is another kind.
+    pub fn as_alias(&self) -> Option<&Alias> {
+        match self {
+            Self::Alias(alias) => Some(alias),
+            _ => None,
+        }
+    }
+
+    /// The item as a `palette`, or `None` when it is another kind.
+    pub fn as_palette(&self) -> Option<&Palette> {
+        match self {
+            Self::Palette(palette) => Some(palette),
+            _ => None,
+        }
+    }
+
+    /// The item as a `tint`, or `None` when it is another kind.
+    pub fn as_tint(&self) -> Option<&Tint> {
+        match self {
+            Self::Tint(tint) => Some(tint),
+            _ => None,
+        }
+    }
+
+    /// The item as a `rendering`, or `None` when it is another kind.
+    pub fn as_rendering(&self) -> Option<&Rendering> {
+        match self {
+            Self::Rendering(rendering) => Some(rendering),
+            _ => None,
+        }
+    }
+
     /// Adds the paths this item refers to into `paths`.
     ///
     /// Only the documents are collected, once each: a name in this document

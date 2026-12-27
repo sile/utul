@@ -32,7 +32,10 @@ let mut library = Library::new();
 library.add(document).expect("the document is checked");
 
 let name = ItemName::new(path, "main").expect("the name has no `@`");
-let rendering = library.get_rendering(&name).expect("there is a rendering");
+let rendering = library
+    .resolve_item(&name)
+    .and_then(|item| item.as_rendering())
+    .expect("there is a rendering");
 let frame = library
     .draw(rendering, Ticks::new(0))
     .expect("tick 0 is inside the picture's length");
