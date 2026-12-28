@@ -238,6 +238,31 @@ impl Document {
         self.items.iter().find(|item| item.name() == name)
     }
 
+    /// Puts `item` in place of the item written under the same name, and
+    /// returns whether there was one.
+    ///
+    /// The name is how the item is found: `item` replaces the item of the
+    /// document whose name is `item.name()`, wherever that item stands. A
+    /// name the document does not hold changes nothing and returns `false`.
+    /// The replacement keeps the document's invariant that no two items
+    /// share a name, since the name it replaces is the one it brings.
+    ///
+    /// The document is not checked against a library here: a replaced item
+    /// may refer to an item that does not exist, or of the wrong kind. The
+    /// document is checked when it is put in a library, with
+    /// [`Library::update`](crate::Library::update).
+    pub fn update_item(&mut self, item: Item) -> bool {
+        let Some(at) = self
+            .items
+            .iter()
+            .position(|held| held.name() == item.name())
+        else {
+            return false;
+        };
+        self.items[at] = item;
+        true
+    }
+
     /// The paths to the documents outside this one, once each, in order.
     ///
     /// A name in this document is not a path, and a path written in more
