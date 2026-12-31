@@ -4,12 +4,17 @@
 ///
 /// The canvas' top-left corner is `(0, 0)`; a negative `x` or `y` puts the
 /// picture partly or wholly outside the canvas.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+///
+/// One position comes before another if it is higher up, and if the two
+/// are at the same height, if it is further left: `y` is compared first,
+/// then `x`. This is row-major order, the order the cells of a sprite's
+/// `pixels` are written in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Position {
-    /// How far right of the canvas' left edge the picture starts.
-    pub x: i32,
     /// How far down from the canvas' top edge the picture starts.
     pub y: i32,
+    /// How far right of the canvas' left edge the picture starts.
+    pub x: i32,
 }
 
 impl Position {
