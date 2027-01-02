@@ -47,6 +47,17 @@ of the parse. Decide whether it is a change of `0.2` or of a later
 version, and write the RFC if it is. (Left out of the steps above on
 purpose: it moves less than the removals, and it is not yet decided, so
 it is looked at once the rest lands.)
+- [ ] Switch the JSON parse and format to the standard nojson way (the
+  `TryFrom<RawJsonValue>`/`DisplayJson` impls and whatever nojson takes
+  instead of the `from_json_*`/`fmt_json_*` free functions), now that
+  dropping the external path left no path argument to pass around: the
+  `from_json_value`/`from_json_member`/`fmt_json_value`/`fmt_json_member`
+  signatures and the `path` argument they used to take go, and each item
+  implements nojson's traits as nojson expects them to.
+- [ ] Tidy the public API: with `Library`, `DocumentPath` and the external
+  path gone, and with `rendering`, `tint`, `alias` and `timescale` to go,
+  go through what `src/lib.rs` exports and what each type makes public,
+  and drop or rename what no longer has a reason to be public.
 - [ ] Bump the format version: `FORMAT_VERSION` and the header of every
 example become `0.2`, and `SPEC.md`'s *Version* says `0.2`.
 - [ ] Record what `0.2` holds against `0.1`: the RFCs are the record -- the
