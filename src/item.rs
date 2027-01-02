@@ -3,8 +3,8 @@
 use alloc::{format, vec, vec::Vec};
 
 use crate::{
-    Alias, Composition, DocumentPath, Effect, ItemName, ItemRef, Palette, Rendering, Sprite,
-    Tilemap, Timeline, Tint,
+    Alias, Composition, Effect, ItemName, ItemRef, Palette, Rendering, Sprite, Tilemap, Timeline,
+    Tint,
 };
 
 /// What a drawing walks with: the library references resolve in, the
@@ -385,24 +385,6 @@ impl Item {
         }
     }
 
-    /// Adds the paths this item refers to into `paths`.
-    ///
-    /// Only the documents are collected, once each: a name in this document
-    /// is not a path, and an item naming the same document twice adds it
-    /// once. An item's own document is not listed either: a reference whose
-    /// path is the document's own is a name in this document.
-    pub(crate) fn add_paths<'a>(
-        &'a self,
-        paths: &mut alloc::collections::BTreeSet<&'a DocumentPath>,
-    ) {
-        let own = self.name().path();
-        for (reference, _) in self.references() {
-            if reference.path() != own {
-                paths.insert(reference.path());
-            }
-        }
-    }
-
     /// The name the item is written under.
     ///
     /// Every item has one, and the names of a document are shared: no two
@@ -421,9 +403,8 @@ impl Item {
         }
     }
 
-    /// Reads an item written in the document at `path`.
+    /// Reads an item.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         let kind = value
@@ -431,26 +412,22 @@ impl Item {
             .required()?
             .to_unquoted_string_str()?;
         match kind.as_ref() {
-            "sprite" => Ok(Self::Sprite(Sprite::from_json_value(path, value)?)),
-            "composition" => Ok(Self::Composition(Composition::from_json_value(
-                path, value,
-            )?)),
-            "effect" => Ok(Self::Effect(Effect::from_json_value(path, value)?)),
-            "tilemap" => Ok(Self::Tilemap(Tilemap::from_json_value(path, value)?)),
-            "timeline" => Ok(Self::Timeline(Timeline::from_json_value(path, value)?)),
-            "alias" => Ok(Self::Alias(Alias::from_json_value(path, value)?)),
-            "palette" => Ok(Self::Palette(Palette::from_json_value(path, value)?)),
-            "tint" => Ok(Self::Tint(Tint::from_json_value(path, value)?)),
-            "rendering" => Ok(Self::Rendering(Rendering::from_json_value(path, value)?)),
+            "sprite" => Ok(Self::Sprite(Sprite::from_json_value(value)?)),
+            "composition" => Ok(Self::Composition(Composition::from_json_value(value)?)),
+            "effect" => Ok(Self::Effect(Effect::from_json_value(value)?)),
+            "tilemap" => Ok(Self::Tilemap(Tilemap::from_json_value(value)?)),
+            "timeline" => Ok(Self::Timeline(Timeline::from_json_value(value)?)),
+            "alias" => Ok(Self::Alias(Alias::from_json_value(value)?)),
+            "palette" => Ok(Self::Palette(Palette::from_json_value(value)?)),
+            "tint" => Ok(Self::Tint(Tint::from_json_value(value)?)),
+            "rendering" => Ok(Self::Rendering(Rendering::from_json_value(value)?)),
             _ => Err(value.invalid(format!("`{kind}` is not an item type"))),
         }
     }
 
-    /// Writes the item's members as they are written in the document at
-    /// `path`.
+    /// Writes the item's members as they are written.
     pub(crate) fn fmt_json_members(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> core::fmt::Result {
         match self {
@@ -460,35 +437,35 @@ impl Item {
             }
             Self::Composition(composition) => {
                 f.member("type", "composition")?;
-                composition.fmt_json_members(path, f)
+                composition.fmt_json_members(f)
             }
             Self::Effect(effect) => {
                 f.member("type", "effect")?;
-                effect.fmt_json_members(path, f)
+                effect.fmt_json_members(f)
             }
             Self::Tilemap(tilemap) => {
                 f.member("type", "tilemap")?;
-                tilemap.fmt_json_members(path, f)
+                tilemap.fmt_json_members(f)
             }
             Self::Timeline(timeline) => {
                 f.member("type", "timeline")?;
-                timeline.fmt_json_members(path, f)
+                timeline.fmt_json_members(f)
             }
             Self::Alias(alias) => {
                 f.member("type", "alias")?;
-                alias.fmt_json_members(path, f)
+                alias.fmt_json_members(f)
             }
             Self::Palette(palette) => {
                 f.member("type", "palette")?;
-                palette.fmt_json_members(path, f)
+                palette.fmt_json_members(f)
             }
             Self::Tint(tint) => {
                 f.member("type", "tint")?;
-                tint.fmt_json_members(path, f)
+                tint.fmt_json_members(f)
             }
             Self::Rendering(rendering) => {
                 f.member("type", "rendering")?;
-                rendering.fmt_json_members(path, f)
+                rendering.fmt_json_members(f)
             }
         }
     }

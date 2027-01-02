@@ -18,20 +18,19 @@ Example
 -------
 
 ```rust
-use utul::{Document, DocumentPath, ItemName, Library, Ticks};
+use utul::{Document, ItemName, Library, Ticks};
 
 let text = r##"[
   {"utul": "0.1"},
   {"type": "sprite", "name": "dot", "pixels": ["⬛⬛", "⬛⬜"]},
   {"type": "rendering", "name": "main", "item": "dot"}
 ]"##;
-let path = DocumentPath::new("cat.json").expect("a path");
-let document = Document::parse(path.clone(), text).expect("the document is valid");
+let document = Document::parse(text).expect("the document is valid");
 
 let mut library = Library::new();
 library.add(document).expect("the document is checked");
 
-let name = ItemName::new(path, "main");
+let name = ItemName::new("main");
 let rendering = library
     .resolve_item(&name)
     .and_then(|item| item.as_rendering())

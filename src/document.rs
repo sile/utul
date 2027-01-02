@@ -2,7 +2,6 @@
 
 use alloc::{format, vec, vec::Vec};
 
-use crate::DocumentPath;
 use crate::Item;
 use crate::ItemName;
 use crate::ItemRef;
@@ -13,21 +12,6 @@ use crate::ItemRef;
 /// here with the rest of the check.
 #[derive(Debug)]
 pub enum DocumentError {
-    /// Documents named by a document are not in the library yet.
-    Missing {
-        /// The paths that are not in the library, once each, in order.
-        paths: Vec<DocumentPath>,
-    },
-    /// A document was added at a path the library already holds.
-    DuplicatePath {
-        /// The path the library already holds a document at.
-        path: DocumentPath,
-    },
-    /// A document was replaced at a path the library holds no document at.
-    NotFound {
-        /// The path the library holds no document at.
-        path: DocumentPath,
-    },
     /// A reference names an item no document defines.
     UnresolvedReference {
         /// The item that makes the reference.
@@ -103,20 +87,6 @@ pub enum DocumentError {
 impl core::fmt::Display for DocumentError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            Self::Missing { paths } => {
-                write!(f, "the library does not hold")?;
-                for (index, path) in paths.iter().enumerate() {
-                    let separator = if index == 0 { " " } else { ", " };
-                    write!(f, "{separator}`{}`", path.as_str())?;
-                }
-                Ok(())
-            }
-            Self::DuplicatePath { path } => {
-                write!(f, "the library already holds `{}`", path.as_str())
-            }
-            Self::NotFound { path } => {
-                write!(f, "the library holds no document at `{}`", path.as_str())
-            }
             Self::UnresolvedReference { item, reference } => {
                 write!(f, "`{item}` names {reference}, which no document has")
             }
@@ -184,24 +154,15 @@ impl core::fmt::Display for DocumentError {
 
 impl core::error::Error for DocumentError {}
 
-/// One document: the text of one file, read into its items, and the path
-/// the file is written at.
-///
-/// A document knows its own path: a reference written in it is joined to
-/// that path at parse, so every name it holds already says which document
-/// the item is written in.
+/// One document: the text of one file, read into its items.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Document {
-    path: DocumentPath,
     items: Vec<Item>,
 }
 
 impl Document {
-    /// Reads the text of one document written at `path`.
-    ///
-    /// Parsing takes the text and the path and nothing else: a document that
-    /// names other documents reads the same way whether they exist or not.
-    pub fn parse(path: DocumentPath, text: &str) -> Result<Self, nojson::JsonParseError> {
+    /// Reads the text of one document.
+    pub fn parse(text: &str) -> Result<Self, nojson::JsonParseError> {
         let json = nojson::RawJson::parse(text)?;
         let mut elements = json.value().to_array()?;
         let header = elements
@@ -209,7 +170,7 @@ impl Document {
             .ok_or_else(|| json.value().invalid("a document starts with a header"))?;
         read_header(header)?;
         let items = elements
-            .map(|value| Item::from_json_value(&path, value))
+            .map(Item::from_json_value)
             .collect::<Result<Vec<_>, _>>()?;
         let mut names = alloc::collections::BTreeSet::new();
         for item in &items {
@@ -220,12 +181,7 @@ impl Document {
                 )));
             }
         }
-        Ok(Self { path, items })
-    }
-
-    /// The path the document is written at.
-    pub fn path(&self) -> &DocumentPath {
-        &self.path
+        Ok(Self { items })
     }
 
     /// The items of the document, in the order they are written.
@@ -263,33 +219,6 @@ impl Document {
         true
     }
 
-    /// The paths to the documents outside this one, once each, in order.
-    ///
-    /// A name in this document is not a path, and a path written in more
-    /// than one item is listed once. The documents themselves are not read:
-    /// a path is listed whether or not the file it names exists.
-    pub fn external_paths(&self) -> impl Iterator<Item = &DocumentPath> {
-        let mut paths = alloc::collections::BTreeSet::new();
-        for item in &self.items {
-            item.add_paths(&mut paths);
-        }
-        paths.into_iter()
-    }
-
-    /// The paths of the documents this one names that `library` does not
-    /// hold, once each, in order.
-    ///
-    /// The same paths [`external_paths`](Self::external_paths) lists, minus
-    /// the ones `library` holds a document at. They are the paths a caller
-    /// reads next, before it tries to add this document again.
-    pub fn missing_external_paths<'a>(
-        &'a self,
-        library: &'a crate::Library,
-    ) -> impl Iterator<Item = &'a DocumentPath> + 'a {
-        self.external_paths()
-            .filter(move |path| library.get(path).is_none())
-    }
-
     /// The item a reference points at, with `alias`es followed, or the error
     /// that says why none is reached.
     ///
@@ -297,12 +226,6 @@ impl Document {
     /// names: [`Library::resolve`](crate::Library::resolve) follows every
     /// alias. Only when it finds nothing does the walk below run, to say
     /// which name was missing or where a cycle starts.
-    ///
-    /// Every reference already carries the document it names: a name in
-    /// this document holds this document's path, and one in another
-    /// document holds that document's path joined at parse. So the walk asks
-    /// by [`ItemName`] alone, in `library`, whichever document the name is
-    /// in.
     ///
     /// An alias whose chain comes back to a name it has already followed is
     /// a [`ReferenceCycle`](DocumentError::ReferenceCycle).
@@ -351,16 +274,7 @@ impl Document {
     /// size, a `timeline`'s frames must be one size, a frame must begin
     /// inside its picture, and every length must be a tick count.
     ///
-    /// The library must hold every document this one names: the ones it
-    /// does not are reported together, before anything is resolved.
     pub fn check(&self, library: &crate::Library) -> Result<(), DocumentError> {
-        let missing = self
-            .missing_external_paths(library)
-            .cloned()
-            .collect::<Vec<_>>();
-        if !missing.is_empty() {
-            return Err(DocumentError::Missing { paths: missing });
-        }
         for item in &self.items {
             for (reference, expected) in item.references() {
                 let found = Self::find(item.name(), reference, library)?;
@@ -654,7 +568,7 @@ impl nojson::DisplayJson for Document {
                 f.value(nojson::object(|f| f.member("utul", crate::FORMAT_VERSION)))
             }))?;
             for item in &self.items {
-                f.element(nojson::object(|f| item.fmt_json_members(&self.path, f)))?;
+                f.element(nojson::object(|f| item.fmt_json_members(f)))?;
             }
             Ok(())
         })

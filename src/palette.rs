@@ -3,7 +3,6 @@
 use alloc::{string::ToString, vec::Vec};
 
 use crate::ClassName;
-use crate::DocumentPath;
 use crate::ItemName;
 use crate::ItemRef;
 use crate::Library;
@@ -65,15 +64,14 @@ impl PaletteColor {
         }
     }
 
-    /// Reads a rule written in the document at `path`.
+    /// Reads a rule.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["tint", "class", "ink", "blank"])?;
         let mut tint = None;
         if let Some(member) = value.to_member("tint")?.optional() {
-            tint = Some(ItemRef::from_json_value(path, member)?);
+            tint = Some(ItemRef::from_json_value(member)?);
         }
         let mut class = None;
         if let Some(member) = value.to_member("class")?.optional() {
@@ -87,15 +85,14 @@ impl PaletteColor {
         })
     }
 
-    /// Writes the rule as it is written in the document at `path`.
+    /// Writes the rule as it is written.
     pub(crate) fn fmt_json_value(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> core::fmt::Result {
         f.object(|f| {
             if let Some(tint) = &self.tint {
-                tint.fmt_json_member(path, f, "tint")?;
+                tint.fmt_json_member(f, "tint")?;
             }
             if let Some(class) = &self.class {
                 f.member("class", class)?;
@@ -137,28 +134,25 @@ pub struct Palette {
 }
 
 impl Palette {
-    /// Reads a palette written in the document at `path`.
+    /// Reads a palette.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "colors"])?;
         Ok(Self {
-            name: ItemName::from_json_member(path, value)?,
+            name: ItemName::from_json_member(value)?,
             colors: value
                 .to_member("colors")?
                 .required()?
                 .to_array()?
-                .map(|value| PaletteColor::from_json_value(path, value))
+                .map(PaletteColor::from_json_value)
                 .collect::<Result<Vec<_>, _>>()?,
         })
     }
 
-    /// Writes the palette's members as they are written in the document at
-    /// `path`.
+    /// Writes the palette's members as they are written.
     pub(crate) fn fmt_json_members(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
@@ -169,7 +163,7 @@ impl Palette {
                     for color in &self.colors {
                         f.element(nojson::json(|f| {
                             f.set_indent_size(0);
-                            color.fmt_json_value(path, f)
+                            color.fmt_json_value(f)
                         }))?;
                     }
                     Ok(())
@@ -183,7 +177,6 @@ impl Palette {
 mod tests {
     use crate::Colors;
     use crate::Document;
-    use crate::DocumentPath;
     use crate::Item;
     use crate::Palette;
     use crate::Rgba;
@@ -191,13 +184,9 @@ mod tests {
 
     use super::*;
 
-    fn path(text: &str) -> DocumentPath {
-        DocumentPath::new(text).expect("the test path is a path")
-    }
-
-    fn document(name: &str, items: &str) -> Document {
+    fn document(_name: &str, items: &str) -> Document {
         let text = format!(r#"[{{"utul":"0.1"}},{items}]"#);
-        Document::parse(path(name), &text).expect("the test document is valid")
+        Document::parse(&text).expect("the test document is valid")
     }
 
     fn library(documents: &[(&str, &str)]) -> Library {
@@ -224,8 +213,8 @@ mod tests {
         }
     }
 
-    fn name(document: &str, local_name: &str) -> ItemName {
-        ItemName::new(path(document), local_name)
+    fn name(_document: &str, local_name: &str) -> ItemName {
+        ItemName::new(local_name)
     }
 
     fn red() -> Rgba {

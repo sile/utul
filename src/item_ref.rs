@@ -1,64 +1,9 @@
-//! A reference to an item, and the path to the document it names.
-
-use alloc::string::String;
+//! A reference to an item, by the name it is written under.
 
 use crate::ItemName;
 
-/// A path to another document.
-///
-/// A path is never empty, never starts with `/`, and none of its parts is
-/// `.` or `..`: it only names a file under the directory the referring
-/// document is written in. Only `/` separates parts, whatever the platform.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct DocumentPath(String);
-
-impl DocumentPath {
-    /// Makes a path from `path`, or returns `None` if it is empty, starts
-    /// with `/`, or has a part that is `.` or `..`.
-    pub fn new<S>(path: S) -> Option<Self>
-    where
-        S: Into<String>,
-    {
-        let path = path.into();
-        if path.is_empty() || path.starts_with('/') {
-            return None;
-        }
-        if path
-            .split('/')
-            .any(|part| part.is_empty() || part == "." || part == "..")
-        {
-            return None;
-        }
-        Some(Self(path))
-    }
-
-    /// The path as written.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl core::fmt::Display for DocumentPath {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl<'text, 'raw> TryFrom<nojson::RawJsonValue<'text, 'raw>> for DocumentPath {
-    type Error = nojson::JsonParseError;
-
-    fn try_from(value: nojson::RawJsonValue<'text, 'raw>) -> Result<Self, Self::Error> {
-        let path = value.to_unquoted_string_str()?;
-        Self::new(path.as_ref())
-            .ok_or_else(|| value.invalid("a path must be relative, and must not use `.` or `..`"))
-    }
-}
-
 /// A reference to an item: the name it is known by, in the document it is
 /// written in.
-///
-/// A reference does not say whether the item is in the document being read
-/// or in another one: the [`ItemName`] already carries the document.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ItemRef(ItemName);
 
@@ -73,54 +18,43 @@ impl ItemRef {
         &self.0
     }
 
-    /// The document the item is written in.
-    pub fn path(&self) -> &DocumentPath {
-        self.0.path()
-    }
-
-    /// Reads the reference written in the document at `path`.
+    /// Reads the reference written as a JSON string.
     ///
-    /// The reference is a bare name in `path`; `@` is an ordinary character
-    /// of a name, not a separator between a name and a path.
+    /// The reference is a bare name; `@` is an ordinary character of a
+    /// name, not a separator between a name and a path.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         let text = value.to_unquoted_string_str()?;
-        Ok(Self::new(ItemName::new(path.clone(), text.as_ref())))
+        Ok(Self::new(ItemName::new(text.as_ref())))
     }
 
-    /// Reads the reference written as the `member` of the object `value`,
-    /// in the document at `path`.
+    /// Reads the reference written as the `member` of the object `value`.
     pub(crate) fn from_json_member(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
         member: &str,
     ) -> Result<Self, nojson::JsonParseError> {
-        Self::from_json_value(path, value.to_member(member)?.required()?)
+        Self::from_json_value(value.to_member(member)?.required()?)
     }
 
-    /// Writes the reference as it is written in the document at `path`.
+    /// Writes the reference as its local name.
     ///
     /// A reference is written as its local name: with no other document to
     /// name, the name is all there is to write.
     pub(crate) fn fmt_json_value(
         &self,
-        _path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> core::fmt::Result {
         f.value(self.name().local_name())
     }
 
-    /// Writes the reference as the `member` of an object, as it is written
-    /// in the document at `path`.
+    /// Writes the reference as the `member` of an object.
     pub(crate) fn fmt_json_member(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
         member: &str,
     ) -> core::fmt::Result {
-        f.member(member, nojson::json(|f| self.fmt_json_value(path, f)))
+        f.member(member, nojson::json(|f| self.fmt_json_value(f)))
     }
 }
 
@@ -140,40 +74,25 @@ mod tests {
     }
 
     #[test]
-    fn a_reference_without_at_is_a_name_in_the_same_document() {
+    fn a_reference_is_a_name() {
         let json = parse(r#""red""#);
-        let at = DocumentPath::new("d/e/cat.json").unwrap();
 
-        let item = ItemRef::from_json_value(&at, json.value()).expect("`red` is a name");
+        let item = ItemRef::from_json_value(json.value()).expect("`red` is a name");
 
-        assert_eq!(item.path(), &at);
         assert_eq!(item.name().local_name(), "red");
-    }
-
-    #[test]
-    fn a_reference_with_at_is_a_name_in_the_writing_document() {
-        let json = parse(r#""red@shared.json""#);
-        let at = DocumentPath::new("d/e/bar.json").unwrap();
-
-        let item = ItemRef::from_json_value(&at, json.value()).expect("the reference is valid");
-
-        assert_eq!(item.path(), &at);
-        assert_eq!(item.name().local_name(), "red@shared.json");
     }
 
     #[test]
     fn a_reference_is_not_split_at_at() {
         let json = parse(r#""cat@a/b@c.json""#);
-        let at = DocumentPath::new("bar.json").unwrap();
 
-        let item = ItemRef::from_json_value(&at, json.value()).expect("the reference is valid");
+        let item = ItemRef::from_json_value(json.value()).expect("the reference is valid");
 
         assert_eq!(item.name().local_name(), "cat@a/b@c.json");
     }
 
     #[test]
     fn any_text_is_a_reference_name() {
-        let at = DocumentPath::new("bar.json").unwrap();
         for text in [
             r#""cat@/common.json""#,
             r#""cat@./a.json""#,
@@ -183,42 +102,35 @@ mod tests {
             r#""cat@""#,
         ] {
             let json = parse(text);
-            let item = ItemRef::from_json_value(&at, json.value()).expect("the name is a name");
-            assert_eq!(item.path(), &at);
+            let item = ItemRef::from_json_value(json.value()).expect("the name is a name");
+            assert_eq!(item.name().local_name(), &text[1..text.len() - 1]);
         }
     }
 
     #[test]
     fn a_reference_is_written_as_its_local_name() {
-        let at = DocumentPath::new("d/e/bar.json").unwrap();
-        let item = ItemRef::new(ItemName::new(at.clone(), "red"));
+        let item = ItemRef::new(ItemName::new("red"));
 
-        let text = nojson::json(|f| item.fmt_json_value(&at, f)).to_string();
+        let text = nojson::json(|f| item.fmt_json_value(f)).to_string();
 
         assert_eq!(text, "\"red\"");
     }
 
     #[test]
     fn a_reference_is_written_back_as_it_was_read() {
-        let at = DocumentPath::new("d/e/bar.json").unwrap();
         for text in [r#""red""#, r#""red@shared.json""#] {
             let json = parse(text);
-            let item = ItemRef::from_json_value(&at, json.value()).expect("the reference is valid");
+            let item = ItemRef::from_json_value(json.value()).expect("the reference is valid");
 
-            assert_eq!(
-                nojson::json(|f| item.fmt_json_value(&at, f)).to_string(),
-                text
-            );
+            assert_eq!(nojson::json(|f| item.fmt_json_value(f)).to_string(), text);
         }
     }
 
     #[test]
     fn a_reference_prints_like_the_name_it_names() {
-        let at = DocumentPath::new("d/e/bar.json").unwrap();
-        let name = ItemName::new(at, "red");
+        let name = ItemName::new("red");
         let item = ItemRef::new(name.clone());
 
         assert_eq!(item.to_string(), name.to_string());
     }
-
 }

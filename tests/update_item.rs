@@ -2,12 +2,8 @@
 
 const HEADER: &str = r#"{"utul":"0.1"}"#;
 
-fn path(text: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(text).expect("the test path is a path")
-}
-
 fn parse(text: &str) -> utul::Document {
-    utul::Document::parse(path("a.json"), text).expect("the document is valid")
+    utul::Document::parse(text).expect("the document is valid")
 }
 
 fn write(document: &utul::Document) -> String {
@@ -30,7 +26,7 @@ fn sprite(name: &str, pixels: &[&str]) -> utul::Sprite {
         })
         .collect();
     utul::Sprite {
-        name: utul::ItemName::new(path("a.json"), name),
+        name: utul::ItemName::new(name),
         classes: Default::default(),
         pixels: utul::SpritePixels::new(lines).expect("the rows are the same length"),
     }
@@ -52,9 +48,7 @@ fn update_item_replaces_the_item_of_the_same_name() {
     let updated = document.update_item(utul::Item::Sprite(sprite("cat", &["⬛⬛⬜"])));
 
     assert!(updated);
-    let cat = document
-        .get_item(&utul::ItemName::new(path("a.json"), "cat"))
-        .unwrap();
+    let cat = document.get_item(&utul::ItemName::new("cat")).unwrap();
     let utul::Item::Sprite(cat) = cat else {
         panic!("the item is a sprite")
     };

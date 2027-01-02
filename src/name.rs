@@ -3,40 +3,35 @@
 
 use alloc::string::String;
 
-use crate::DocumentPath;
-
 /// The name an item is written under, in the document it is written in.
 ///
 /// A name may contain `@`; with no other document to refer to, `@` is an
 /// ordinary character of a name, not a separator between a name and a path.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ItemName {
-    path: DocumentPath,
     local_name: String,
 }
 
 impl ItemName {
-    /// Makes a name in the document at `path`.
-    pub fn new<S>(path: DocumentPath, local_name: S) -> Self
+    /// Makes a name from `local_name`.
+    pub fn new<S>(local_name: S) -> Self
     where
         S: Into<String>,
     {
         Self {
-            path,
             local_name: local_name.into(),
         }
     }
 
-    /// Reads the name written as `name` in the document at `path`.
+    /// Reads the name written as `name` of an item.
     pub(crate) fn from_json_member(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         let text = value
             .to_member("name")?
             .required()?
             .to_unquoted_string_str()?;
-        Ok(Self::new(path.clone(), text.as_ref()))
+        Ok(Self::new(text.as_ref()))
     }
 
     /// Writes the name as the `name` member of an item.
@@ -47,11 +42,6 @@ impl ItemName {
         f.member("name", self.local_name())
     }
 
-    /// The document the item is written in.
-    pub fn path(&self) -> &DocumentPath {
-        &self.path
-    }
-
     /// The name the item is written under, in its document.
     pub fn local_name(&self) -> &str {
         &self.local_name
@@ -60,7 +50,7 @@ impl ItemName {
 
 impl core::fmt::Display for ItemName {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(f, "{}@{}", self.local_name, self.path)
+        f.write_str(&self.local_name)
     }
 }
 
@@ -116,47 +106,38 @@ mod tests {
     }
 
     #[test]
-    fn name_keeps_its_document_and_local_name() {
-        let path = DocumentPath::new("shared.json").unwrap();
-        let name = ItemName::new(path.clone(), "red");
-        assert_eq!(name.path(), &path);
+    fn name_keeps_its_local_name() {
+        let name = ItemName::new("red");
         assert_eq!(name.local_name(), "red");
     }
 
     #[test]
     fn a_local_name_may_contain_at() {
-        let path = DocumentPath::new("a.json").unwrap();
-        let name = ItemName::new(path, "red@shared.json");
+        let name = ItemName::new("red@shared.json");
         assert_eq!(name.local_name(), "red@shared.json");
     }
 
     #[test]
-    fn names_are_equal_when_their_document_and_local_name_are() {
-        let shared = DocumentPath::new("shared.json").unwrap();
-        let other = DocumentPath::new("other.json").unwrap();
-        let red = ItemName::new(shared.clone(), "red");
-        assert_eq!(red, ItemName::new(shared.clone(), "red"));
-        assert_ne!(red, ItemName::new(shared.clone(), "blue"));
-        assert_ne!(red, ItemName::new(other, "red"));
+    fn names_are_equal_when_their_local_name_is() {
+        let red = ItemName::new("red");
+        assert_eq!(red, ItemName::new("red"));
+        assert_ne!(red, ItemName::new("blue"));
     }
 
     #[test]
-    fn a_name_is_read_from_the_text_of_the_document_it_is_written_in() {
+    fn a_name_is_read_from_the_text_of_the_object_it_is_written_in() {
         let json = parse(r#"{"name": "cat"}"#);
-        let at = DocumentPath::new("d/e/cat.json").unwrap();
 
-        let name = ItemName::from_json_member(&at, json.value()).expect("`cat` is a name");
+        let name = ItemName::from_json_member(json.value()).expect("`cat` is a name");
 
-        assert_eq!(name.path(), &at);
         assert_eq!(name.local_name(), "cat");
     }
 
     #[test]
     fn a_name_written_with_at_is_read() {
         let json = parse(r#"{"name": "cat@other.json"}"#);
-        let at = DocumentPath::new("cat.json").unwrap();
 
-        let name = ItemName::from_json_member(&at, json.value())
+        let name = ItemName::from_json_member(json.value())
             .expect("`@` is an ordinary character of a name");
 
         assert_eq!(name.local_name(), "cat@other.json");
@@ -165,15 +146,13 @@ mod tests {
     #[test]
     fn a_missing_name_is_not_read() {
         let json = parse(r#"{}"#);
-        let at = DocumentPath::new("cat.json").unwrap();
 
-        ItemName::from_json_member(&at, json.value()).expect_err("the object has no `name`");
+        ItemName::from_json_member(json.value()).expect_err("the object has no `name`");
     }
 
     #[test]
     fn a_name_is_written_as_the_name_member() {
-        let path = DocumentPath::new("d/e/cat.json").unwrap();
-        let name = ItemName::new(path, "cat");
+        let name = ItemName::new("cat");
 
         let text = nojson::object(|f| name.fmt_json_member(f)).to_string();
 
@@ -181,10 +160,9 @@ mod tests {
     }
 
     #[test]
-    fn a_name_prints_its_document_too() {
-        let path = DocumentPath::new("d/e/cat.json").unwrap();
-        let name = ItemName::new(path, "cat");
+    fn a_name_prints_its_local_name() {
+        let name = ItemName::new("cat");
 
-        assert_eq!(name.to_string(), "cat@d/e/cat.json");
+        assert_eq!(name.to_string(), "cat");
     }
 }

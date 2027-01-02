@@ -45,9 +45,8 @@ fn rendering(name: &str, item: &str, palettes: &[&str]) -> String {
     )
 }
 
-fn parse_in(name: &str, text: &str) -> utul::Document {
-    let path = utul::DocumentPath::new(name).expect("a path");
-    utul::Document::parse(path, text).expect("the document is read")
+fn parse_in(_name: &str, text: &str) -> utul::Document {
+    utul::Document::parse(text).expect("the document is read")
 }
 
 fn unresolved_in(text: &str) -> Result<(), utul::DocumentError> {

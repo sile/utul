@@ -3,7 +3,7 @@
 use alloc::{format, vec::Vec};
 
 use crate::Size;
-use crate::{DocumentPath, Frame, ItemName, ItemRef, Position};
+use crate::{Frame, ItemName, ItemRef, Position};
 
 /// One operation an effect applies.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,9 +14,8 @@ pub enum Op {
 }
 
 impl Op {
-    /// Reads an operation written in the document at `path`.
+    /// Reads an operation.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         let op = value
@@ -26,20 +25,19 @@ impl Op {
         match op.as_ref() {
             "clip" => {
                 crate::check_members(value, &["op", "x", "y", "width", "height"])?;
-                Ok(Self::Clip(Clip::from_json_value(path, value)?))
+                Ok(Self::Clip(Clip::from_json_value(value)?))
             }
             _ => Err(value.invalid(format!("`{op}` is not an operation"))),
         }
     }
 
-    /// Writes the operation as it is written in the document at `path`.
+    /// Writes the operation as it is written.
     pub(crate) fn fmt_json_value(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> core::fmt::Result {
         match self {
-            Self::Clip(clip) => clip.fmt_json_value(path, f),
+            Self::Clip(clip) => clip.fmt_json_value(f),
         }
     }
 }
@@ -56,9 +54,8 @@ pub struct Clip {
 }
 
 impl Clip {
-    /// Reads a clip written in the document at `path`.
+    /// Reads a clip.
     pub(crate) fn from_json_value(
-        _path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         Ok(Self {
@@ -67,10 +64,9 @@ impl Clip {
         })
     }
 
-    /// Writes the clip as it is written in the document at `path`.
+    /// Writes the clip as it is written.
     pub(crate) fn fmt_json_value(
         &self,
-        _path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> core::fmt::Result {
         f.object(|f| {
@@ -124,39 +120,36 @@ pub struct Effect {
 }
 
 impl Effect {
-    /// Reads an effect written in the document at `path`.
+    /// Reads an effect.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "item", "ops"])?;
         Ok(Self {
-            name: ItemName::from_json_member(path, value)?,
-            item: ItemRef::from_json_member(path, value, "item")?,
+            name: ItemName::from_json_member(value)?,
+            item: ItemRef::from_json_member(value, "item")?,
             ops: value
                 .to_member("ops")?
                 .required()?
                 .to_array()?
-                .map(|value| Op::from_json_value(path, value))
+                .map(Op::from_json_value)
                 .collect::<Result<Vec<_>, _>>()?,
         })
     }
 
-    /// Writes the effect's members as they are written in the document at
-    /// `path`.
+    /// Writes the effect's members as they are written.
     pub(crate) fn fmt_json_members(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
-        self.item.fmt_json_member(path, f, "item")?;
+        self.item.fmt_json_member(f, "item")?;
         f.member(
             "ops",
             nojson::json(|f| {
                 f.array(|f| {
                     for op in &self.ops {
-                        f.element(nojson::json(|f| op.fmt_json_value(path, f)))?;
+                        f.element(nojson::json(|f| op.fmt_json_value(f)))?;
                     }
                     Ok(())
                 })
@@ -200,7 +193,7 @@ impl Effect {
 #[cfg(test)]
 mod tests {
     use crate::item::DrawContext;
-    use crate::{Document, DocumentPath, Item, ItemName, ItemRef, Library, Rgba, Ticks};
+    use crate::{Document, Item, ItemName, ItemRef, Library, Rgba, Ticks};
     use alloc::{
         format,
         string::{String, ToString},
@@ -208,13 +201,8 @@ mod tests {
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 
-    fn path(at: &str) -> DocumentPath {
-        DocumentPath::new(at).expect("the test path is relative")
-    }
-
-    fn document(at: &str, items: &str) -> Document {
-        Document::parse(path(at), &format!("[{HEADER},{items}]"))
-            .expect("the test document is valid")
+    fn document(_at: &str, items: &str) -> Document {
+        Document::parse(&format!("[{HEADER},{items}]")).expect("the test document is valid")
     }
 
     fn library(items: &str) -> Library {
@@ -226,7 +214,7 @@ mod tests {
     }
 
     fn name(local_name: &str) -> ItemName {
-        ItemName::new(path("a.json"), local_name)
+        ItemName::new(local_name)
     }
 
     fn draw_at(library: &Library, local_name: &str, tick: u32) -> Option<crate::Frame> {

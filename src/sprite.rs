@@ -7,7 +7,6 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::ClassName;
-use crate::DocumentPath;
 use crate::ItemName;
 use crate::Rgba;
 
@@ -24,13 +23,12 @@ pub struct Sprite {
 }
 
 impl Sprite {
-    /// Reads a sprite written in the document at `path`.
+    /// Reads a sprite.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "classes", "pixels"])?;
-        let name = ItemName::from_json_member(path, value)?;
+        let name = ItemName::from_json_member(value)?;
         let classes: BTreeSet<ClassName> = match value.to_member("classes")?.optional() {
             Some(member) => member.try_into()?,
             None => BTreeSet::new(),

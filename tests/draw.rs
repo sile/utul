@@ -10,13 +10,9 @@
 
 const HEADER: &str = r#"{"utul":"0.1"}"#;
 
-fn path(at: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(at).expect("the test path is relative")
-}
-
-fn document(at: &str, items: &str) -> utul::Document {
+fn document(_at: &str, items: &str) -> utul::Document {
     let text = format!("[{HEADER},{items}]");
-    utul::Document::parse(path(at), &text).expect("the test document is valid")
+    utul::Document::parse(&text).expect("the test document is valid")
 }
 
 fn library(documents: &[(&str, &str)]) -> utul::Library {
@@ -29,14 +25,14 @@ fn library(documents: &[(&str, &str)]) -> utul::Library {
     library
 }
 
-fn name(at: &str, local_name: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), local_name)
+fn name(local_name: &str) -> utul::ItemName {
+    utul::ItemName::new(local_name)
 }
 
-/// Draws the rendering called `main` of the document at `at` at `tick`.
-fn draw(library: &utul::Library, at: &str, tick: u32) -> utul::Frame {
+/// Draws the rendering called `main` at `tick`.
+fn draw(library: &utul::Library, _at: &str, tick: u32) -> utul::Frame {
     let rendering = library
-        .resolve_item(&name(at, "main"))
+        .resolve_item(&name("main"))
         .and_then(|item| item.as_rendering())
         .expect("the rendering is there");
     library

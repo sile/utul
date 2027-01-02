@@ -1,10 +1,6 @@
-fn path(text: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(text).expect("the test path is a path")
-}
-
 fn parse(text: &str) -> utul::Document {
     let text = format!("[{{\"utul\":\"0.1\"}},{text}]");
-    utul::Document::parse(path("a.json"), &text).expect("the test document is valid JSON")
+    utul::Document::parse(&text).expect("the test document is valid JSON")
 }
 
 fn sprite(text: &str) -> utul::Sprite {
@@ -31,7 +27,7 @@ fn a_sprite_is_read_from_its_grid() {
 #[test]
 fn a_cell_that_is_not_ink_or_blank_is_an_error() {
     let text = r#"[{"utul":"0.1"},{"type":"sprite","name": "cat", "pixels": ["⬛x"]}]"#;
-    let err = utul::Document::parse(path("a.json"), text).expect_err("`x` is not a cell");
+    let err = utul::Document::parse(text).expect_err("`x` is not a cell");
 
     assert!(err.to_string().contains('x'), "{err}");
 }
@@ -39,7 +35,7 @@ fn a_cell_that_is_not_ink_or_blank_is_an_error() {
 #[test]
 fn rows_of_different_lengths_are_an_error() {
     let text = r#"[{"utul":"0.1"},{"type":"sprite","name": "cat", "pixels": ["⬛⬜", "⬛"]}]"#;
-    let err = utul::Document::parse(path("a.json"), text).expect_err("the rows differ in length");
+    let err = utul::Document::parse(text).expect_err("the rows differ in length");
 
     assert!(err.to_string().contains('1'), "{err}");
 }
@@ -66,7 +62,7 @@ fn a_row_longer_than_the_limit_is_an_error() {
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"sprite\",\"name\": \"cat\", \"pixels\": [\"{}\"]}}]",
         "⬛".repeat(max as usize + 1)
     );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("the row is over the limit");
+    let err = utul::Document::parse(&text).expect_err("the row is over the limit");
 
     assert!(err.to_string().contains(&max.to_string()), "{err}");
 }
@@ -78,7 +74,7 @@ fn more_rows_than_the_limit_is_an_error() {
     let text = format!(
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"sprite\",\"name\": \"cat\", \"pixels\": [{rows}]}}]"
     );
-    let err = utul::Document::parse(path("a.json"), &text).expect_err("too many rows");
+    let err = utul::Document::parse(&text).expect_err("too many rows");
 
     assert!(err.to_string().contains(&max.to_string()), "{err}");
 }
@@ -90,7 +86,7 @@ fn a_sprite_of_the_limit_is_read() {
     let text = format!(
         "[{{\"utul\":\"0.1\"}},{{\"type\":\"sprite\",\"name\": \"cat\", \"pixels\": [{rows}]}}]"
     );
-    utul::Document::parse(path("a.json"), &text).expect("1024 rows is allowed");
+    utul::Document::parse(&text).expect("1024 rows is allowed");
 }
 
 #[test]
@@ -179,7 +175,7 @@ fn the_default_colors_are_black_ink_and_a_clear_blank() {
 #[test]
 fn a_sprite_is_written_back_as_it_was_read() {
     let text = r#"[{"utul":"0.1"},{"type":"sprite","name":"cat","classes":["body"],"pixels":["⬛⬜","⬜⬛"]}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the grid is valid");
+    let document = utul::Document::parse(text).expect("the grid is valid");
 
     assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
 }
@@ -187,7 +183,7 @@ fn a_sprite_is_written_back_as_it_was_read() {
 #[test]
 fn a_sprite_writes_its_classes_on_one_line_and_its_rows_on_their_own() {
     let text = r#"[{"utul":"0.1"},{"type":"sprite","name":"cat","classes":["body","tail"],"pixels":["⬛⬜","⬜⬛"]}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the grid is valid");
+    let document = utul::Document::parse(text).expect("the grid is valid");
 
     let written = nojson::json(|f| {
         f.set_indent_size(2);
@@ -199,6 +195,6 @@ fn a_sprite_writes_its_classes_on_one_line_and_its_rows_on_their_own() {
         written,
         "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"sprite\",\n    \"name\": \"cat\",\n    \"classes\": [\"body\", \"tail\"],\n    \"pixels\": [\n      \"⬛⬜\",\n      \"⬜⬛\"\n    ]\n  }\n]"
     );
-    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    let reread = utul::Document::parse(&written).expect("the item is still valid");
     assert_eq!(reread, document);
 }

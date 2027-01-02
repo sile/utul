@@ -1,9 +1,5 @@
-fn path(text: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(text).expect("the test path is a path")
-}
-
-fn document(at: &str, text: &str) -> utul::Document {
-    utul::Document::parse(path(at), text).expect("the test document is valid")
+fn document(_at: &str, text: &str) -> utul::Document {
+    utul::Document::parse(text).expect("the test document is valid")
 }
 
 fn library(at: &str, text: &str) -> utul::Library {
@@ -14,13 +10,13 @@ fn library(at: &str, text: &str) -> utul::Library {
     library
 }
 
-fn name(at: &str, text: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), text)
+fn name(text: &str) -> utul::ItemName {
+    utul::ItemName::new(text)
 }
 
 fn info(library: &utul::Library, item: &str) -> utul::PictureInfo {
     library
-        .resolve_picture_info(&name("a.json", item))
+        .resolve_picture_info(&name(item))
         .unwrap_or_else(|| panic!("`{item}` is a picture"))
 }
 
@@ -184,7 +180,7 @@ fn a_palette_and_a_rendering_have_no_picture_info() {
 
     for item in ["cats", "main", "also-cats"] {
         assert_eq!(
-            library.resolve_picture_info(&name("a.json", item)),
+            library.resolve_picture_info(&name(item)),
             None,
             "`{item}` is not a picture"
         );
@@ -242,12 +238,11 @@ fn a_picture_is_measured_where_it_is_named() {
 }
 
 #[test]
-fn a_document_or_a_name_that_is_not_there_has_no_picture_info() {
+fn a_name_that_is_not_there_has_no_picture_info() {
     let library = library(
         "a.json",
         r#"[{"utul":"0.1"},{"type":"sprite","name":"cat","pixels":["⬛"]}]"#,
     );
 
-    assert_eq!(library.resolve_picture_info(&name("b.json", "cat")), None);
-    assert_eq!(library.resolve_picture_info(&name("a.json", "dog")), None);
+    assert_eq!(library.resolve_picture_info(&name("dog")), None);
 }

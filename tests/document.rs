@@ -1,11 +1,7 @@
 const HEADER: &str = r#"{"utul":"0.1"}"#;
 
-fn path(text: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(text).expect("the test path is a path")
-}
-
 fn parse(text: &str) -> Result<utul::Document, nojson::JsonParseError> {
-    utul::Document::parse(path("a.json"), text)
+    utul::Document::parse(text)
 }
 
 fn sprite(name: &str) -> String {
@@ -61,38 +57,6 @@ fn items_may_hold_different_names() {
     let document = parse(&text).expect("each name is its own");
 
     assert_eq!(document.items().len(), 2);
-}
-
-#[test]
-fn a_reference_with_an_at_names_this_document_and_no_other() {
-    let text = with_header(
-        r#"{"type":"tint","name":"red","item":"cat@pets.json"},
-        {"type":"effect","name":"cut","item":"dog@pets.json","ops":[]},
-        {"type":"alias","name":"cat","item":"fox@wild.json"}"#,
-    );
-    let document = parse(&text).expect("the document is valid");
-
-    assert_eq!(document.external_paths().count(), 0);
-}
-
-#[test]
-fn a_document_that_refers_to_nothing_lists_no_document() {
-    let text = with_header(&sprite("cat"));
-    let document = parse(&text).expect("the document is valid");
-
-    assert_eq!(document.external_paths().count(), 0);
-}
-
-#[test]
-fn a_name_in_this_document_is_not_a_document() {
-    let text = with_header(&format!(
-        r#"{},
-        {{"type":"alias","name":"cat2","item":"cat"}}"#,
-        sprite("cat")
-    ));
-    let document = parse(&text).expect("the document is valid");
-
-    assert_eq!(document.external_paths().count(), 0);
 }
 
 #[test]

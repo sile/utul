@@ -2,7 +2,7 @@
 
 use alloc::{format, vec::Vec};
 
-use crate::{DocumentPath, Frame, ItemName, ItemRef, Position};
+use crate::{Frame, ItemName, ItemRef, Position};
 
 /// One tile of a tilemap's grid, as it is drawn: the item it resolved to,
 /// its size and its length.
@@ -80,19 +80,18 @@ pub struct Tilemap {
 }
 
 impl Tilemap {
-    /// Reads a tilemap written in the document at `path`.
+    /// Reads a tilemap.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "tiles"])?;
-        let name = ItemName::from_json_member(path, value)?;
+        let name = ItemName::from_json_member(value)?;
         let mut lines = Vec::new();
         let mut width: Option<usize> = None;
         for line in value.to_member("tiles")?.required()?.to_array()? {
             let mut tiles = Vec::new();
             for cell in line.to_array()? {
-                tiles.push(ItemRef::from_json_value(path, cell)?);
+                tiles.push(ItemRef::from_json_value(cell)?);
             }
             match width {
                 None => width = Some(tiles.len()),
@@ -110,11 +109,9 @@ impl Tilemap {
         Ok(Self { name, tiles })
     }
 
-    /// Writes the tilemap's members as they are written in the document at
-    /// `path`.
+    /// Writes the tilemap's members as they are written.
     pub(crate) fn fmt_json_members(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
@@ -127,7 +124,7 @@ impl Tilemap {
                             f.set_indent_size(0);
                             f.array(|f| {
                                 for tile in line.tiles() {
-                                    f.element(nojson::json(|f| tile.fmt_json_value(path, f)))?;
+                                    f.element(nojson::json(|f| tile.fmt_json_value(f)))?;
                                 }
                                 Ok(())
                             })
@@ -211,18 +208,13 @@ impl Tilemap {
 #[cfg(test)]
 mod tests {
     use crate::item::DrawContext;
-    use crate::{Document, DocumentPath, Item, ItemName, ItemRef, Library, Palette, Rgba, Ticks};
+    use crate::{Document, Item, ItemName, ItemRef, Library, Palette, Rgba, Ticks};
     use alloc::format;
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 
-    fn path(at: &str) -> DocumentPath {
-        DocumentPath::new(at).expect("the test path is relative")
-    }
-
-    fn document(at: &str, items: &str) -> Document {
-        Document::parse(path(at), &format!("[{HEADER},{items}]"))
-            .expect("the test document is valid")
+    fn document(_at: &str, items: &str) -> Document {
+        Document::parse(&format!("[{HEADER},{items}]")).expect("the test document is valid")
     }
 
     fn library(items: &str) -> Library {
@@ -234,7 +226,7 @@ mod tests {
     }
 
     fn name(local_name: &str) -> ItemName {
-        ItemName::new(path("a.json"), local_name)
+        ItemName::new(local_name)
     }
 
     fn palette<'a>(library: &'a Library, local_name: &str) -> &'a Palette {

@@ -1,14 +1,10 @@
-fn path(text: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(text).expect("the test path is a path")
-}
-
-fn document(at: &str, items: &str) -> utul::Document {
+fn document(_at: &str, items: &str) -> utul::Document {
     let text = format!("[{{\"utul\":\"0.1\"}},{items}]");
-    utul::Document::parse(path(at), &text).expect("the test document is valid")
+    utul::Document::parse(&text).expect("the test document is valid")
 }
 
-fn name(at: &str, local_name: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), local_name)
+fn name(local_name: &str) -> utul::ItemName {
+    utul::ItemName::new(local_name)
 }
 
 fn library(documents: &[(&str, &str)]) -> utul::Library {
@@ -46,8 +42,8 @@ fn a_rule_paints_the_cells_of_the_sprites_it_matches() {
         r##"{"type":"sprite","name":"cat","classes":["body"],"pixels":["⬛⬜"]},
             {"type":"palette","name":"p","colors":[{"class":"body","ink":"#ff0000","blank":"#0000ff"}]}"##,
     )]);
-    let cat = sprite(&library, &name("a.json", "cat"));
-    let p = palette(&library, &name("a.json", "p"));
+    let cat = sprite(&library, &name("cat"));
+    let p = palette(&library, &name("p"));
 
     let colors = cat.decide_colors(&library, &[p], &[]);
 
@@ -68,9 +64,9 @@ fn a_later_palette_paints_over_an_earlier_one_only_in_the_part_it_sets() {
             {"type":"palette","name":"base","colors":[{"ink":"#000000","blank":"#0000ff"}]},
             {"type":"palette","name":"touch","colors":[{"ink":"#ff0000"}]}"##,
     )]);
-    let cat = sprite(&library, &name("a.json", "cat"));
-    let base = palette(&library, &name("a.json", "base"));
-    let touch = palette(&library, &name("a.json", "touch"));
+    let cat = sprite(&library, &name("cat"));
+    let base = palette(&library, &name("base"));
+    let touch = palette(&library, &name("touch"));
 
     let colors = cat.decide_colors(&library, &[base, touch], &[]);
 
@@ -85,8 +81,8 @@ fn a_sprite_no_rule_matches_keeps_the_colors_a_painting_starts_from() {
         r##"{"type":"sprite","name":"cat","classes":["body"],"pixels":["⬛"]},
             {"type":"palette","name":"p","colors":[{"class":"tail","ink":"#ff0000"}]}"##,
     )]);
-    let cat = sprite(&library, &name("a.json", "cat"));
-    let p = palette(&library, &name("a.json", "p"));
+    let cat = sprite(&library, &name("cat"));
+    let p = palette(&library, &name("p"));
 
     assert_eq!(
         cat.decide_colors(&library, &[p], &[]),
@@ -102,9 +98,9 @@ fn a_tint_matches_by_the_item_it_reaches() {
             {"type":"tint","name":"red","item":"cat"},
             {"type":"palette","name":"p","colors":[{"tint":"red","ink":"#ff0000"}]}"##,
     )]);
-    let p = palette(&library, &name("a.json", "p"));
-    let cat = sprite(&library, &name("a.json", "cat"));
-    let red_tint = name("a.json", "red");
+    let p = palette(&library, &name("p"));
+    let cat = sprite(&library, &name("cat"));
+    let red_tint = name("red");
 
     let colors = cat.decide_colors(&library, &[p], &[&red_tint]);
 
@@ -121,9 +117,9 @@ fn a_tint_through_an_alias_matches_the_tint_it_resolves_to() {
             {"type":"palette","name":"p",
                 "colors":[{"tint":"crimson","ink":"#0000ff"}]}"##,
     )]);
-    let p = palette(&library, &name("a.json", "p"));
-    let cat = sprite(&library, &name("a.json", "cat"));
-    let red_tint = name("a.json", "red");
+    let p = palette(&library, &name("p"));
+    let cat = sprite(&library, &name("cat"));
+    let red_tint = name("red");
 
     assert_eq!(
         cat.decide_colors(&library, &[p], &[&red_tint]).ink,
@@ -143,10 +139,10 @@ fn a_sprite_inside_two_tints_is_painted_by_both_rules_in_order() {
                 {"tint":"dark","ink":"#222222"}
             ]}"##,
     )]);
-    let p = palette(&library, &name("a.json", "p"));
-    let cat = sprite(&library, &name("a.json", "cat"));
-    let dark = name("a.json", "dark");
-    let red = name("a.json", "red");
+    let p = palette(&library, &name("p"));
+    let cat = sprite(&library, &name("cat"));
+    let dark = name("dark");
+    let red = name("red");
 
     assert_eq!(
         cat.decide_colors(&library, &[p], &[&red, &dark]).ink,
@@ -162,8 +158,8 @@ fn a_sprite_outside_any_tint_is_painted_by_no_tint_rule() {
             {"type":"tint","name":"red","item":"cat"},
             {"type":"palette","name":"p","colors":[{"tint":"red","ink":"#cc3333"}]}"##,
     )]);
-    let p = palette(&library, &name("a.json", "p"));
-    let cat = sprite(&library, &name("a.json", "cat"));
+    let p = palette(&library, &name("p"));
+    let cat = sprite(&library, &name("cat"));
 
     assert_eq!(
         cat.decide_colors(&library, &[p], &[]),

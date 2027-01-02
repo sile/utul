@@ -3,7 +3,7 @@
 use alloc::vec::Vec;
 
 use crate::Frame;
-use crate::{DocumentPath, ItemName, ItemRef, Ticks};
+use crate::{ItemName, ItemRef, Ticks};
 
 /// One picture a timeline shows, and when.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,9 +17,8 @@ pub struct TimelineFrame {
 }
 
 impl TimelineFrame {
-    /// Reads a frame written in the document at `path`.
+    /// Reads a frame.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["item", "start", "duration"])?;
@@ -32,24 +31,23 @@ impl TimelineFrame {
             None => Ticks::new(1),
         };
         Ok(Self {
-            item: ItemRef::from_json_member(path, value, "item")?,
+            item: ItemRef::from_json_member(value, "item")?,
             start,
             duration,
         })
     }
 
-    /// Writes the frame as it is written in the document at `path`.
+    /// Writes the frame as it is written.
     ///
     /// A frame is a short object, so it is written on one line: the indent
     /// size is set to 0 here.
     pub(crate) fn fmt_json_value(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> core::fmt::Result {
         f.set_indent_size(0);
         f.object(|f| {
-            self.item.fmt_json_member(path, f, "item")?;
+            self.item.fmt_json_member(f, "item")?;
             if self.start.get() != 0 {
                 f.member("start", self.start)?;
             }
@@ -71,28 +69,25 @@ pub struct Timeline {
 }
 
 impl Timeline {
-    /// Reads a timeline written in the document at `path`.
+    /// Reads a timeline.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "frames"])?;
         Ok(Self {
-            name: ItemName::from_json_member(path, value)?,
+            name: ItemName::from_json_member(value)?,
             frames: value
                 .to_member("frames")?
                 .required()?
                 .to_array()?
-                .map(|value| TimelineFrame::from_json_value(path, value))
+                .map(TimelineFrame::from_json_value)
                 .collect::<Result<Vec<_>, _>>()?,
         })
     }
 
-    /// Writes the timeline's members as they are written in the document at
-    /// `path`.
+    /// Writes the timeline's members as they are written.
     pub(crate) fn fmt_json_members(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
@@ -101,7 +96,7 @@ impl Timeline {
             nojson::json(|f| {
                 f.array(|f| {
                     for frame in &self.frames {
-                        f.element(nojson::json(|f| frame.fmt_json_value(path, f)))?;
+                        f.element(nojson::json(|f| frame.fmt_json_value(f)))?;
                     }
                     Ok(())
                 })
@@ -148,18 +143,13 @@ impl Timeline {
 #[cfg(test)]
 mod tests {
     use crate::item::DrawContext;
-    use crate::{Document, DocumentPath, Item, ItemName, ItemRef, Library, Rgba, Ticks};
+    use crate::{Document, Item, ItemName, ItemRef, Library, Rgba, Ticks};
     use alloc::{format, string::String, vec, vec::Vec};
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 
-    fn path(at: &str) -> DocumentPath {
-        DocumentPath::new(at).expect("the test path is relative")
-    }
-
-    fn document(at: &str, items: &str) -> Document {
-        Document::parse(path(at), &format!("[{HEADER},{items}]"))
-            .expect("the test document is valid")
+    fn document(_at: &str, items: &str) -> Document {
+        Document::parse(&format!("[{HEADER},{items}]")).expect("the test document is valid")
     }
 
     fn library(items: &str) -> Library {
@@ -171,7 +161,7 @@ mod tests {
     }
 
     fn name(local_name: &str) -> ItemName {
-        ItemName::new(path("a.json"), local_name)
+        ItemName::new(local_name)
     }
 
     fn palette<'a>(library: &'a Library, local_name: &str) -> &'a crate::Palette {

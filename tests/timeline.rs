@@ -1,10 +1,6 @@
-fn path(text: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(text).expect("the test path is a path")
-}
-
 fn document(text: &str) -> utul::Document {
     let text = format!("[{{\"utul\":\"0.1\"}},{text}]");
-    utul::Document::parse(path("a.json"), &text).expect("the test document is valid JSON")
+    utul::Document::parse(&text).expect("the test document is valid JSON")
 }
 
 fn timeline(text: &str) -> utul::Timeline {
@@ -44,7 +40,6 @@ fn a_frame_naming_a_picture_with_an_at_names_it_in_this_document() {
     let item = &timeline.frames[0].item;
 
     assert_eq!(item.name().local_name(), "walk-1@common.json");
-    assert_eq!(item.path().as_str(), "a.json");
 }
 
 #[test]
@@ -60,7 +55,7 @@ fn name_and_frames_are_required() {
         r#"[{"utul":"0.1"},{"type":"timeline","frames": [{"item": "walk-1"}]}]"#,
         r#"[{"utul":"0.1"},{"type":"timeline","name": "walk"}]"#,
     ] {
-        utul::Document::parse(path("a.json"), text).expect_err("a member is missing");
+        utul::Document::parse(text).expect_err("a member is missing");
     }
 }
 
@@ -68,25 +63,25 @@ fn name_and_frames_are_required() {
 fn a_frame_must_name_a_picture() {
     let text =
         r#"[{"utul":"0.1"},{"type":"timeline","name": "walk", "frames": [{"duration": 2}]}]"#;
-    utul::Document::parse(path("a.json"), text).expect_err("a frame has no `item`");
+    utul::Document::parse(text).expect_err("a frame has no `item`");
 }
 
 #[test]
 fn a_timeline_may_not_hold_a_member_it_does_not_define() {
     let text = r#"[{"utul":"0.1"},{"type":"timeline","name": "walk", "frames": [], "length": 2}]"#;
-    utul::Document::parse(path("a.json"), text).expect_err("a timeline has no `length` of its own");
+    utul::Document::parse(text).expect_err("a timeline has no `length` of its own");
 }
 
 #[test]
 fn a_frame_may_not_hold_a_member_it_does_not_define() {
     let text = r#"[{"utul":"0.1"},{"type":"timeline","name": "walk", "frames": [{"item": "walk-1", "end": 2}]}]"#;
-    utul::Document::parse(path("a.json"), text).expect_err("a frame has no `end`");
+    utul::Document::parse(text).expect_err("a frame has no `end`");
 }
 
 #[test]
 fn a_repeated_member_is_an_error() {
     let text = r#"[{"utul":"0.1"},{"type":"timeline","name": "walk", "frames": [{"item": "walk-1", "item": "walk-2"}]}]"#;
-    utul::Document::parse(path("a.json"), text).expect_err("`item` is written twice");
+    utul::Document::parse(text).expect_err("`item` is written twice");
 }
 
 #[test]
@@ -96,7 +91,7 @@ fn a_timeline_is_written_back_as_it_was_read() {
         r#"[{"utul":"0.1"},{"type":"timeline","name":"walk","frames":[{"item":"walk-1","duration":2},{"item":"idle","start":1,"duration":3},{"item":"walk-2@common.json"}]}]"#,
         r#"[{"utul":"0.1"},{"type":"timeline","name":"walk","frames":[{"item":"idle","duration":0}]}]"#,
     ] {
-        let document = utul::Document::parse(path("a.json"), text).expect("the timeline is valid");
+        let document = utul::Document::parse(text).expect("the timeline is valid");
 
         assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
     }
@@ -105,7 +100,7 @@ fn a_timeline_is_written_back_as_it_was_read() {
 #[test]
 fn a_timeline_writes_each_frame_on_one_line() {
     let text = r#"[{"utul":"0.1"},{"type":"timeline","name":"walk","frames":[{"item":"walk-1","duration":2},{"item":"idle","start":1,"duration":3},{"item":"walk-2"}]}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the timeline is valid");
+    let document = utul::Document::parse(text).expect("the timeline is valid");
 
     let written = nojson::json(|f| {
         f.set_indent_size(2);
@@ -117,6 +112,6 @@ fn a_timeline_writes_each_frame_on_one_line() {
         written,
         "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"timeline\",\n    \"name\": \"walk\",\n    \"frames\": [\n      { \"item\": \"walk-1\", \"duration\": 2 },\n      { \"item\": \"idle\", \"start\": 1, \"duration\": 3 },\n      { \"item\": \"walk-2\" }\n    ]\n  }\n]"
     );
-    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    let reread = utul::Document::parse(&written).expect("the item is still valid");
     assert_eq!(reread, document);
 }

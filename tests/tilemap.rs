@@ -1,10 +1,6 @@
-fn path(text: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(text).expect("the test path is a path")
-}
-
 fn document(text: &str) -> utul::Document {
     let text = format!("[{{\"utul\":\"0.1\"}},{text}]");
-    utul::Document::parse(path("a.json"), &text).expect("the test document is valid JSON")
+    utul::Document::parse(&text).expect("the test document is valid JSON")
 }
 
 fn tilemap(text: &str) -> utul::Tilemap {
@@ -23,7 +19,6 @@ fn a_tilemap_tiles_pictures_on_a_grid() {
     assert_eq!(tilemap.tiles.size(), utul::Size::new(2, 2));
     let first = &tilemap.tiles.lines()[0];
     assert_eq!(first.tiles()[0].name().local_name(), "grass");
-    assert_eq!(first.tiles()[0].path().as_str(), "a.json");
 }
 
 #[test]
@@ -32,7 +27,6 @@ fn a_tile_with_an_at_is_a_name_in_this_document() {
     let tile = &tilemap.tiles.lines()[0].tiles()[0];
 
     assert_eq!(tile.name().local_name(), "grass@common.json");
-    assert_eq!(tile.path().as_str(), "a.json");
 }
 
 #[test]
@@ -46,7 +40,7 @@ fn an_empty_tilemap_is_allowed() {
 #[test]
 fn rows_of_different_lengths_are_an_error() {
     let text = r#"[{"utul":"0.1"},{"type":"tilemap","name": "field", "tiles": [["grass", "road"], ["road"]]}]"#;
-    let err = utul::Document::parse(path("a.json"), text).expect_err("the rows differ in length");
+    let err = utul::Document::parse(text).expect_err("the rows differ in length");
 
     assert!(err.to_string().contains("row"), "{err}");
 }
@@ -57,14 +51,14 @@ fn name_and_tiles_are_required() {
         r#"[{"utul":"0.1"},{"type":"tilemap","tiles": [["grass"]]}]"#,
         r#"[{"utul":"0.1"},{"type":"tilemap","name": "field"}]"#,
     ] {
-        utul::Document::parse(path("a.json"), text).expect_err("a member is missing");
+        utul::Document::parse(text).expect_err("a member is missing");
     }
 }
 
 #[test]
 fn a_tilemap_may_not_hold_a_member_it_does_not_define() {
     let text = r#"[{"utul":"0.1"},{"type":"tilemap","name": "field", "tiles": [], "width": 2}]"#;
-    utul::Document::parse(path("a.json"), text).expect_err("a tilemap has no `width` of its own");
+    utul::Document::parse(text).expect_err("a tilemap has no `width` of its own");
 }
 
 #[test]
@@ -73,7 +67,7 @@ fn a_tilemap_is_written_back_as_it_was_read() {
         r#"[{"utul":"0.1"},{"type":"tilemap","name":"field","tiles":[]}]"#,
         r#"[{"utul":"0.1"},{"type":"tilemap","name":"field","tiles":[["grass","road"],["road","grass@common.json"]]}]"#,
     ] {
-        let document = utul::Document::parse(path("a.json"), text).expect("the tilemap is valid");
+        let document = utul::Document::parse(text).expect("the tilemap is valid");
 
         assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
     }
@@ -82,7 +76,7 @@ fn a_tilemap_is_written_back_as_it_was_read() {
 #[test]
 fn a_tilemap_writes_its_rows_on_one_line_each_and_its_cells_on_their_own() {
     let text = r#"[{"utul":"0.1"},{"type":"tilemap","name":"field","tiles":[["grass","road"],["road","grass"]]}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the tilemap is valid");
+    let document = utul::Document::parse(text).expect("the tilemap is valid");
 
     let written = nojson::json(|f| {
         f.set_indent_size(2);
@@ -94,6 +88,6 @@ fn a_tilemap_writes_its_rows_on_one_line_each_and_its_cells_on_their_own() {
         written,
         "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"tilemap\",\n    \"name\": \"field\",\n    \"tiles\": [\n      [\"grass\", \"road\"],\n      [\"road\", \"grass\"]\n    ]\n  }\n]"
     );
-    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    let reread = utul::Document::parse(&written).expect("the item is still valid");
     assert_eq!(reread, document);
 }

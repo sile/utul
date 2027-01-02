@@ -57,7 +57,7 @@ pub use document::{Document, DocumentError};
 pub use effect::{Clip, Effect, Op};
 pub use frame::{Frame, Rgba};
 pub use item::{Item, ItemKind, ReferentKind};
-pub use item_ref::{DocumentPath, ItemRef};
+pub use item_ref::ItemRef;
 pub use json::check_members;
 pub use library::Library;
 pub use name::{ClassName, ItemName};

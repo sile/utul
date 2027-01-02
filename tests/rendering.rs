@@ -1,14 +1,10 @@
-fn path(text: &str) -> utul::DocumentPath {
-    utul::DocumentPath::new(text).expect("the test path is a path")
-}
-
-fn name(at: &str, text: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), text)
+fn name(text: &str) -> utul::ItemName {
+    utul::ItemName::new(text)
 }
 
 fn document(text: &str) -> utul::Document {
     let text = format!("[{{\"utul\":\"0.1\"}},{text}]");
-    utul::Document::parse(path("a.json"), &text).expect("the test document is valid JSON")
+    utul::Document::parse(&text).expect("the test document is valid JSON")
 }
 
 fn rendering(text: &str) -> utul::Rendering {
@@ -25,11 +21,8 @@ fn a_rendering_holds_a_picture_and_how_to_draw_it() {
         rendering(r#""name": "main", "item": "scene", "palettes": ["warm"], "timescale": 12"#);
 
     assert_eq!(rendering.name.local_name(), "main");
-    assert_eq!(rendering.item, utul::ItemRef::new(name("a.json", "scene")));
-    assert_eq!(
-        rendering.palettes,
-        [utul::ItemRef::new(name("a.json", "warm"))]
-    );
+    assert_eq!(rendering.item, utul::ItemRef::new(name("scene")));
+    assert_eq!(rendering.palettes, [utul::ItemRef::new(name("warm"))]);
     assert_eq!(rendering.timescale.get(), 12);
 }
 
@@ -47,15 +40,13 @@ fn a_rendering_names_its_picture_and_palettes_in_its_own_document() {
         rendering(r#""name": "main", "item": "scene@room.json", "palettes": ["warm@light.json"]"#);
 
     assert_eq!(rendering.item.name().local_name(), "scene@room.json");
-    assert_eq!(rendering.item.path().as_str(), "a.json");
     assert_eq!(rendering.palettes[0].name().local_name(), "warm@light.json");
-    assert_eq!(rendering.palettes[0].path().as_str(), "a.json");
 }
 
 #[test]
 fn a_rendering_without_an_item_is_an_error() {
     let text = r#"[{"utul":"0.1"},{"type":"rendering","name": "main"}]"#;
-    let err = utul::Document::parse(path("a.json"), text).expect_err("a rendering draws something");
+    let err = utul::Document::parse(text).expect_err("a rendering draws something");
 
     assert!(err.to_string().contains("item"), "{err}");
 }
@@ -63,7 +54,7 @@ fn a_rendering_without_an_item_is_an_error() {
 #[test]
 fn a_rendering_without_a_name_is_an_error() {
     let text = r#"[{"utul":"0.1"},{"type":"rendering","item": "scene"}]"#;
-    let err = utul::Document::parse(path("a.json"), text).expect_err("a rendering has a name");
+    let err = utul::Document::parse(text).expect_err("a rendering has a name");
 
     assert!(err.to_string().contains("name"), "{err}");
 }
@@ -72,14 +63,14 @@ fn a_rendering_without_a_name_is_an_error() {
 fn a_timescale_of_zero_in_a_rendering_is_an_error() {
     let text =
         r#"[{"utul":"0.1"},{"type":"rendering","name": "main", "item": "scene", "timescale": 0}]"#;
-    utul::Document::parse(path("a.json"), text).expect_err("a tick would take no time");
+    utul::Document::parse(text).expect_err("a tick would take no time");
 }
 
 #[test]
 fn a_rendering_may_not_hold_a_repeat_member() {
     let text =
         r#"[{"utul":"0.1"},{"type":"rendering","name": "main", "item": "scene", "repeat": true}]"#;
-    let err = utul::Document::parse(path("a.json"), text).expect_err("a rendering has no `repeat`");
+    let err = utul::Document::parse(text).expect_err("a rendering has no `repeat`");
 
     assert!(err.to_string().contains("repeat"), "{err}");
 }
@@ -87,7 +78,7 @@ fn a_rendering_may_not_hold_a_repeat_member() {
 #[test]
 fn a_rendering_is_written_back_as_it_was_read() {
     let text = r#"[{"utul":"0.1"},{"type":"rendering","name":"main","item":"scene","palettes":["warm"],"timescale":12}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the rendering is valid");
+    let document = utul::Document::parse(text).expect("the rendering is valid");
 
     assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
 }
@@ -95,7 +86,7 @@ fn a_rendering_is_written_back_as_it_was_read() {
 #[test]
 fn omitted_members_are_not_written_out() {
     let text = r#"[{"utul":"0.1"},{"type":"rendering","name":"main","item":"scene"}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the rendering is valid");
+    let document = utul::Document::parse(text).expect("the rendering is valid");
 
     assert_eq!(nojson::json(|f| f.value(&document)).to_string(), text);
 }
@@ -114,7 +105,7 @@ fn a_rendering_is_read_as_an_item() {
 fn an_item_holding_a_rendering_is_written_pretty_and_read_back() {
     let text =
         r#"[{"utul":"0.1"},{"type":"rendering","name":"main","item":"scene","palettes":["warm"]}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the item is valid");
+    let document = utul::Document::parse(text).expect("the item is valid");
 
     let written = nojson::json(|f| {
         f.set_indent_size(2);
@@ -126,14 +117,14 @@ fn an_item_holding_a_rendering_is_written_pretty_and_read_back() {
         written,
         "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"rendering\",\n    \"name\": \"main\",\n    \"item\": \"scene\",\n    \"palettes\": [\n      \"warm\"\n    ]\n  }\n]"
     );
-    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    let reread = utul::Document::parse(&written).expect("the item is still valid");
     assert_eq!(reread, document);
 }
 
 #[test]
 fn palettes_are_written_an_array_with_a_palette_to_a_line() {
     let text = r#"[{"utul":"0.1"},{"type":"rendering","name":"main","item":"scene","palettes":["warm","light"]}]"#;
-    let document = utul::Document::parse(path("a.json"), text).expect("the rendering is valid");
+    let document = utul::Document::parse(text).expect("the rendering is valid");
 
     let written = nojson::json(|f| {
         f.set_indent_size(2);
@@ -145,6 +136,6 @@ fn palettes_are_written_an_array_with_a_palette_to_a_line() {
         written,
         "[\n  { \"utul\": \"0.1\" },\n  {\n    \"type\": \"rendering\",\n    \"name\": \"main\",\n    \"item\": \"scene\",\n    \"palettes\": [\n      \"warm\",\n      \"light\"\n    ]\n  }\n]"
     );
-    let reread = utul::Document::parse(path("a.json"), &written).expect("the item is still valid");
+    let reread = utul::Document::parse(&written).expect("the item is still valid");
     assert_eq!(reread, document);
 }

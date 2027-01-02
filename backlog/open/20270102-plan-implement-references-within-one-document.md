@@ -17,11 +17,15 @@ and the test that refuses one goes). Read back a name written with `@`.
   the document it is written in. Writing it is its local name.
 - [x] `DocumentPath`: `join` and `relative_to` go, with their tests; then
   the type goes in the `Library` step below.
-- [ ] `ItemName` holds the name alone: the path it carries goes, since a
+- [x] `ItemName` holds the name alone: the path it carries goes, since a
   name is in the document that reads it and no other document is named.
-  `DocumentPath` may go altogether with it -- if nothing else needs a
-  path, the type is removed in the `Library` step; if something does, only
-  the path on a name goes.
+  `DocumentPath` goes with it, along with `ItemRef::path`,
+  `Document::path`, the path argument of `Document::parse`,
+  `Document::external_paths`, `Document::missing_external_paths`,
+  `DocumentError::{Missing, DuplicatePath, NotFound}`, `Item::add_paths`
+  and the path arguments of every `from_json_value` and `fmt_json_*`
+  (the first part of the `Library` step below was done here so that the
+  suite kept passing).
 - [x] `SPEC.md`: remove *Other documents*, and the mentions of `name@path`
   in the item sections.
 - [ ] `Library` goes, and what it held moves to `Document`:
@@ -31,16 +35,16 @@ and the test that refuses one goes). Read back a name written with `@`.
     `resolve_picture_info`;
   - `Document::draw(&Rendering, Ticks)` takes `Library::draw`, and the
     same re-check is done against its own document;
-  - `Document::check` takes no argument, drops the missing-document step,
-    resolves names in its own document only, and says in its doc comment
-    that it checks the document on its own;
-  - `DocumentPath`, `Document::path`, the path argument of
-    `Document::parse`, `Document::external_paths`,
-    `Document::missing_external_paths`, `DocumentError::Missing`,
-    `DuplicatePath` and `NotFound` go with it;
+  - `Document::check` takes no argument and says in its doc comment that
+    it checks the document on its own (the missing-document step already
+    went);
   - the tests in `src/library.rs` and `tests/library.rs` move to
     `Document` (those about a name, drawing and `resolve_picture_info`) or
     go (those about several documents).
+  (`DocumentPath`, `Document::path`, the path argument of
+  `Document::parse`, `Document::external_paths`,
+  `Document::missing_external_paths` and `DocumentError::{Missing,
+  DuplicatePath, NotFound}` already went with `ItemName`'s path.)
 - [ ] `tests/check.rs`, `tests/document.rs` and the other tests that write
   `name@path` are rewritten for names in one document.
 - [ ] `README.md` is rewritten for a `Document` without a path, and its

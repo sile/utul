@@ -1,6 +1,5 @@
 //! An alias: a second name for an item.
 
-use crate::DocumentPath;
 use crate::ItemName;
 use crate::ItemRef;
 
@@ -18,26 +17,23 @@ pub struct Alias {
 }
 
 impl Alias {
-    /// Reads an alias written in the document at `path`.
+    /// Reads an alias.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "item"])?;
         Ok(Self {
-            name: ItemName::from_json_member(path, value)?,
-            item: ItemRef::from_json_member(path, value, "item")?,
+            name: ItemName::from_json_member(value)?,
+            item: ItemRef::from_json_member(value, "item")?,
         })
     }
 
-    /// Writes the alias' members as they are written in the document at
-    /// `path`.
+    /// Writes the alias' members as they are written.
     pub(crate) fn fmt_json_members(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
-        self.item.fmt_json_member(path, f, "item")
+        self.item.fmt_json_member(f, "item")
     }
 }

@@ -3,7 +3,7 @@
 use alloc::vec::Vec;
 
 use crate::Size;
-use crate::{DocumentPath, Frame, ItemName, ItemRef, Position};
+use crate::{Frame, ItemName, ItemRef, Position};
 
 /// One picture placed on a composition's canvas.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,29 +15,27 @@ pub struct Placement {
 }
 
 impl Placement {
-    /// Reads a placement written in the document at `path`.
+    /// Reads a placement.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["item", "x", "y"])?;
-        let item = ItemRef::from_json_member(path, value, "item")?;
+        let item = ItemRef::from_json_member(value, "item")?;
         let position = Position::from_members(value)?;
         Ok(Self { item, position })
     }
 
-    /// Writes the placement as it is written in the document at `path`.
+    /// Writes the placement as it is written.
     ///
     /// A placement is a short object, so it is written on one line: the
     /// indent size is set to 0 here.
     pub(crate) fn fmt_json_value(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> core::fmt::Result {
         f.set_indent_size(0);
         f.object(|f| {
-            self.item.fmt_json_member(path, f, "item")?;
+            self.item.fmt_json_member(f, "item")?;
             self.position.fmt_json_members(f)
         })
     }
@@ -56,19 +54,18 @@ pub struct Composition {
 }
 
 impl Composition {
-    /// Reads a composition written in the document at `path`.
+    /// Reads a composition.
     pub(crate) fn from_json_value(
-        path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         crate::check_members(value, &["type", "name", "width", "height", "placements"])?;
-        let name = ItemName::from_json_member(path, value)?;
+        let name = ItemName::from_json_member(value)?;
         let size = Size::from_members(value)?;
         let placements = value
             .to_member("placements")?
             .required()?
             .to_array()?
-            .map(|value| Placement::from_json_value(path, value))
+            .map(Placement::from_json_value)
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
             name,
@@ -77,11 +74,9 @@ impl Composition {
         })
     }
 
-    /// Writes the composition's members as they are written in the
-    /// document at `path`.
+    /// Writes the composition's members as they are written.
     pub(crate) fn fmt_json_members(
         &self,
-        path: &DocumentPath,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> core::fmt::Result {
         self.name.fmt_json_member(f)?;
@@ -91,7 +86,7 @@ impl Composition {
             nojson::json(|f| {
                 f.array(|f| {
                     for placement in &self.placements {
-                        f.element(nojson::json(|f| placement.fmt_json_value(path, f)))?;
+                        f.element(nojson::json(|f| placement.fmt_json_value(f)))?;
                     }
                     Ok(())
                 })
@@ -141,18 +136,13 @@ impl Composition {
 #[cfg(test)]
 mod tests {
     use crate::item::DrawContext;
-    use crate::{Document, DocumentPath, Item, ItemName, ItemRef, Library, Palette, Rgba, Ticks};
+    use crate::{Document, Item, ItemName, ItemRef, Library, Palette, Rgba, Ticks};
     use alloc::format;
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
 
-    fn path(at: &str) -> DocumentPath {
-        DocumentPath::new(at).expect("the test path is relative")
-    }
-
-    fn document(at: &str, items: &str) -> Document {
-        Document::parse(path(at), &format!("[{HEADER},{items}]"))
-            .expect("the test document is valid")
+    fn document(_at: &str, items: &str) -> Document {
+        Document::parse(&format!("[{HEADER},{items}]")).expect("the test document is valid")
     }
 
     fn library(documents: &[(&str, &str)]) -> Library {
@@ -165,8 +155,8 @@ mod tests {
         library
     }
 
-    fn name(at: &str, local_name: &str) -> ItemName {
-        ItemName::new(path(at), local_name)
+    fn name(_at: &str, local_name: &str) -> ItemName {
+        ItemName::new(local_name)
     }
 
     fn draw_at(
