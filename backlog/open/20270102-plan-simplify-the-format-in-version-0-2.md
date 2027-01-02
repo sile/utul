@@ -19,7 +19,7 @@ land, and it may carry the one part of a change that is too small for an RFC.
 - [x] Write the RFC that removes other-document references (`name@path`):
 the rules for another document's namespace, visibility and the table of what
 is loaded go, and a reference is a bare name:
-[20270102-rfc-drop-references-to-other-documents](20270102-rfc-drop-references-to-other-documents.md).
+[20270102-rfc-drop-references-to-other-documents](../closed/20270102-rfc-drop-references-to-other-documents.md).
 - [ ] Write the RFC that removes `alias`: every item keeps the one name it
 is defined with, and there is no second name for it.
 - [ ] Write the RFC that fixes the time scale: `timescale` is no longer

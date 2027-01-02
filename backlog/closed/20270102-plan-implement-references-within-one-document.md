@@ -65,7 +65,7 @@ and the test that refuses one goes). Read back a name written with `@`.
   reads another file". `DocumentError::UnresolvedReference` said "which
   no document has" and its doc "an item no document defines"; they now
   say the item is not in the document.
-- [ ] Close the RFC.
+- [x] Close the RFC.
 
 ## Notes
 
@@ -97,3 +97,9 @@ The items to read before writing the code: `src/item_ref.rs` (the parse of
 and is rewritten or moved rather than deleted).
 
 ## Outcome
+
+All steps are done; the RFC is closed with this plan. The commits are
+listed in the RFC's `## Outcome`. `cargo test --all`, `cargo fmt --all --
+--check` and `cargo clippy --all-targets --all-features -- -D warnings`
+pass. `Library` and `DocumentPath` are gone, and a reference is a bare
+name resolved in the document that writes it.

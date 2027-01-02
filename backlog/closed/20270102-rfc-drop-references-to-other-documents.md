@@ -105,7 +105,7 @@ the reuse with no binding at all.
 ## Outcome
 
 Done, in the order of
-[20270102-plan-implement-references-within-one-document](20270102-plan-implement-references-within-one-document.md):
+[20270102-plan-implement-references-within-one-document](../closed/20270102-plan-implement-references-within-one-document.md):
 
 - `b0ce74a` — `ItemName::new` no longer fails on `@`; a name may contain
   any character, and one with `@` is read and written back as it is.
@@ -127,7 +127,9 @@ Done, in the order of
   `Document::check` takes no argument and checks the document on its own.
 - `758db1d` — the tests that still took a document's path or called it a
   library are rewritten for names in one document.
-- the last commit of this plan — `SPEC.md`'s *A document* says names are
-  resolved only within the document, and the wording of
+- `ecebf15` — `SPEC.md`'s *A document* says names are resolved only
+  within the document, and the wording of
   `DocumentError::UnresolvedReference` no longer speaks of other
   documents.
+- `19403ae` — `ItemName::local_name` is renamed `as_str`; with no path in
+  a name, "local" no longer says anything.
