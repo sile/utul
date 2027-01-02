@@ -1,0 +1,94 @@
+# RFC: Drop references to other documents
+
+## Summary
+
+The format drops the `name@path` reference, and with it everything the
+format has for a document seen from outside. A reference is a bare name in
+the document that writes it. A document is one file that stands on its own:
+no other file is read to draw it. This is one of the changes
+[20270102-rfc-simplify-the-format-in-version-0-2](20270102-rfc-simplify-the-format-in-version-0-2.md)
+names, and the shape of the rest is that RFC's business.
+
+## Motivation
+
+A reference may name an item in another document, by putting `@` and a path
+after the name. The plain case is easy to state: a composition reaches into
+`common.json` and places a sprite from there. But the plain case is not the
+cost. What the feature costs is paid every time a reference is read, not
+only when one is used:
+
+- A path is relative to the document that writes it, and an absolute path or
+  one starting with `./` or `../` is an error. A reference is read at run time
+  from a file, so a checker has to read the file's directory and refuse a path
+  outside it; without a filesystem, as in a crate that only parses and
+  validates, the path cannot be checked at all.
+- The two documents have separate namespaces, and the document that reaches
+  in sees every item of the other while its inner references stay in its own
+  namespace. A library has to hold more than one document, load them by the
+  path a reference carries, recognize the same document reached by two
+  references, and refuse a cycle that goes through files.
+- A name may now carry `@` and a path wherever it is written, so every
+  reference in every item kind has to speak about it, and every error has to
+  say which document failed.
+
+For a drawing format that is a lot of machinery. What it is for is reuse
+across files: a sprite defined once in a shared file and placed by many
+documents. That use is real for a program, where a value is used by many
+modules and a change should reach all of them. A picture is not used that
+way. A sprite is placed in a few compositions of one picture, and a picture
+is copied far less often than a function is called. When two pictures want
+the same sprite, copying the item into the second document is as good as a
+reference -- a few lines of JSON -- and it is often better: the second
+picture is free to adjust the copy without changing the first, which is what
+an artist does anyway. There is no need for a change to propagate everywhere;
+someone who wants it copies again.
+
+The cost also falls on the tools around the format. A document that is a
+single file is opened, edited and drawn on its own; a viewer has no search
+path to know, an editor has no other file to save next to the one being
+edited, and a check is what the file says and nothing behind it.
+
+## Design
+
+A reference is a bare name. `name@path` is gone.
+
+- The rules for another document go: the path relative to the writing
+  document and the ban on absolute and `./`/`../` paths, the separate
+  namespaces and the visibility of every item from outside, the identity of
+  a document reached twice, and the refusal of a document that refers to
+  itself through files.
+- A name never contains `@`, so a reference that writes one is not a name and
+  is an error: there is no item of that name in the document's namespace.
+- Wherever an item may be referred to by name -- `item` of a `composition`'s
+  placement, of an `effect`, of a `timeline`'s frame, of a `rendering`; a
+  cell of a `tilemap`'s `tiles`; `tint` of a `palette`'s element; the
+  `item` of an `alias` and of a `rendering`'s `palettes` -- the name is in
+  this document.
+- `SPEC.md`'s *Other documents* section is removed, and the mentions of
+  `name@path` in the item sections go with it.
+- A `Library` holds documents for its own reasons -- drawing many pictures
+  side by side -- and one document never reads another through a reference.
+
+## Alternatives
+
+**Keep `name@path` and simplify the path rule instead.** The path is not
+where the cost is: the separate namespaces, the visibility, the loaded
+set and the cross-file cycle remain however the path is written.
+
+**Drop the path and keep references by a name a library resolves.** The
+library would decide what a name outside the document means, so a document
+would still not stand on its own and the two namespaces would still have to
+be told apart.
+
+**Reuse by a registry or an import list.** An explicit list of files a
+document draws from is the same machinery with a name, and it binds every
+document to the set of files it was written against. Copying the item is
+the reuse with no binding at all.
+
+## Open questions
+
+- Should an error for `name@path` say that `@` is not allowed in a name,
+or read it as a plain unknown name? Either is an error; the message is
+where the difference shows.
+
+## Outcome
