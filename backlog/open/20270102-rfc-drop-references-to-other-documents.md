@@ -50,15 +50,24 @@ edited, and a check is what the file says and nothing behind it.
 
 ## Design
 
-A reference is a bare name. `name@path` is gone.
+A reference is a bare name in the document that writes it. `name@path` is
+gone, and a name may contain `@`; there is no rule about the character any
+more.
 
 - The rules for another document go: the path relative to the writing
   document and the ban on absolute and `./`/`../` paths, the separate
   namespaces and the visibility of every item from outside, the identity of
   a document reached twice, and the refusal of a document that refers to
   itself through files.
-- A name never contains `@`, so a reference that writes one is not a name and
-  is an error: there is no item of that name in the document's namespace.
+- A name may contain `@`. With no other document to refer to, `@` is an
+  ordinary character of a name, so `red@shared.json` is the name of an item
+  defined in this document; a reference to it that is not defined is an
+  unknown name like any other.
+- The rule "a name never contains `@`" goes. A document written for the old
+  format that has `name@path` where it means a reference names an item that
+  is not defined, which is an error as it is for any missing name. (A
+  document in the old format that writes `name@path` as a definition is a
+  name with an `@` in it, and is read as that name.)
 - Wherever an item may be referred to by name -- `item` of a `composition`'s
   placement, of an `effect`, of a `timeline`'s frame, of a `rendering`; a
   cell of a `tilemap`'s `tiles`; `tint` of a `palette`'s element; the
@@ -87,8 +96,8 @@ the reuse with no binding at all.
 
 ## Open questions
 
-- Should an error for `name@path` say that `@` is not allowed in a name,
-or read it as a plain unknown name? Either is an error; the message is
-where the difference shows.
+- None. `@` is no longer special, so a reference to a name containing it is
+  resolved like any other name, and an error is the ordinary error for a name
+  that is not defined.
 
 ## Outcome
