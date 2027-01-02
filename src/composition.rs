@@ -114,10 +114,10 @@ impl Composition {
         let mut canvas = Frame::new(self.size);
         for placement in &self.placements {
             let placed = ctx
-                .library()
+                .document()
                 .resolve(&placement.item)
                 .expect("the reference was checked");
-            let duration = crate::Document::measure_item(placed, ctx.library())
+            let duration = crate::Document::measure_item(placed, ctx.document())
                 .expect("the length was checked when the document was taken")
                 .expect("a picture placed in a composition has a length")
                 .duration;
@@ -136,7 +136,7 @@ impl Composition {
 #[cfg(test)]
 mod tests {
     use crate::item::DrawContext;
-    use crate::{Document, Item, ItemName, ItemRef, Library, Palette, Rgba, Ticks};
+    use crate::{Document, Item, ItemName, ItemRef, Palette, Rgba, Ticks};
     use alloc::format;
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
@@ -145,14 +145,10 @@ mod tests {
         Document::parse(&format!("[{HEADER},{items}]")).expect("the test document is valid")
     }
 
-    fn library(documents: &[(&str, &str)]) -> Library {
-        let mut library = Library::new();
-        for (at, items) in documents {
-            library
-                .add(document(at, items))
-                .expect("the document is checked");
-        }
-        library
+    fn load(items: &str) -> Document {
+        let document = document("a.json", items);
+        document.check().expect("the document is checked");
+        document
     }
 
     fn name(_at: &str, local_name: &str) -> ItemName {
@@ -160,7 +156,7 @@ mod tests {
     }
 
     fn draw_at(
-        library: &Library,
+        library: &Document,
         at: &str,
         item: &str,
         tick: u32,
@@ -173,7 +169,7 @@ mod tests {
         item.draw(&mut ctx)
     }
 
-    fn palette<'a>(library: &'a Library, at: &str, local_name: &str) -> &'a Palette {
+    fn palette<'a>(library: &'a Document, at: &str, local_name: &str) -> &'a Palette {
         match library.get_item(&name(at, local_name)) {
             Some(Item::Palette(palette)) => palette,
             item => panic!("`{local_name}` is not a palette: {item:?}"),
@@ -191,12 +187,11 @@ mod tests {
 
     #[test]
     fn a_placement_is_drawn_at_its_position() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{"type":"sprite","name":"dot","pixels":["⬛⬜"]},
-                {"type":"composition","name":"scene","width":4,"height":2,
-                 "placements":[{"item":"dot","x":2,"y":1}]}"##,
-        )]);
+        {"type":"composition","name":"scene","width":4,"height":2,
+        "placements":[{"item":"dot","x":2,"y":1}]}"##,
+        );
 
         let frame =
             draw_at(&library, "a.json", "scene", 0, &[]).expect("a composition always draws");
@@ -209,17 +204,16 @@ mod tests {
 
     #[test]
     fn a_later_placement_is_drawn_over_an_earlier_one() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{"type":"sprite","name":"red-dot","classes":["red"],"pixels":["⬛"]},
-                {"type":"sprite","name":"blue-dot","classes":["blue"],"pixels":["⬛"]},
-                {"type":"composition","name":"scene","width":1,"height":1,
-                 "placements":[{"item":"red-dot"},{"item":"blue-dot"}]},
-                {"type":"palette","name":"p","colors":[
-                    {"class":"red","ink":"#ff0000"},
-                    {"class":"blue","ink":"#0000ff"}
-                ]}"##,
-        )]);
+        {"type":"sprite","name":"blue-dot","classes":["blue"],"pixels":["⬛"]},
+        {"type":"composition","name":"scene","width":1,"height":1,
+        "placements":[{"item":"red-dot"},{"item":"blue-dot"}]},
+        {"type":"palette","name":"p","colors":[
+        {"class":"red","ink":"#ff0000"},
+        {"class":"blue","ink":"#0000ff"}
+        ]}"##,
+        );
         let p = palette(&library, "a.json", "p");
 
         let frame = draw_at(&library, "a.json", "scene", 0, &[p]).unwrap();
@@ -229,12 +223,11 @@ mod tests {
 
     #[test]
     fn a_placement_off_the_canvas_is_clipped() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{"type":"sprite","name":"strip","pixels":["⬛⬛"]},
-                {"type":"composition","name":"scene","width":2,"height":1,
-                 "placements":[{"item":"strip","x":-1}]}"##,
-        )]);
+        {"type":"composition","name":"scene","width":2,"height":1,
+        "placements":[{"item":"strip","x":-1}]}"##,
+        );
 
         let frame = draw_at(&library, "a.json", "scene", 0, &[]).unwrap();
 
@@ -244,13 +237,12 @@ mod tests {
 
     #[test]
     fn a_placement_of_length_zero_is_skipped() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{"type":"sprite","name":"dot","pixels":["⬛"]},
-                {"type":"timeline","name":"nothing","frames":[]},
-                {"type":"composition","name":"scene","width":1,"height":1,
-                 "placements":[{"item":"nothing"}]}"##,
-        )]);
+        {"type":"timeline","name":"nothing","frames":[]},
+        {"type":"composition","name":"scene","width":1,"height":1,
+        "placements":[{"item":"nothing"}]}"##,
+        );
 
         let frame = draw_at(&library, "a.json", "scene", 0, &[]).unwrap();
 

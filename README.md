@@ -18,7 +18,7 @@ Example
 -------
 
 ```rust
-use utul::{Document, ItemName, Library, Ticks};
+use utul::{Document, ItemName, Ticks};
 
 let text = r##"[
   {"utul": "0.1"},
@@ -26,16 +26,14 @@ let text = r##"[
   {"type": "rendering", "name": "main", "item": "dot"}
 ]"##;
 let document = Document::parse(text).expect("the document is valid");
-
-let mut library = Library::new();
-library.add(document).expect("the document is checked");
+document.check().expect("the document is checked");
 
 let name = ItemName::new("main");
-let rendering = library
+let rendering = document
     .resolve_item(&name)
     .and_then(|item| item.as_rendering())
     .expect("there is a rendering");
-let frame = library
+let frame = document
     .draw(rendering, Ticks::new(0))
     .expect("tick 0 is inside the picture's length");
 

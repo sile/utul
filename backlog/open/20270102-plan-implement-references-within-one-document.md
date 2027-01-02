@@ -28,7 +28,7 @@ and the test that refuses one goes). Read back a name written with `@`.
   suite kept passing).
 - [x] `SPEC.md`: remove *Other documents*, and the mentions of `name@path`
   in the item sections.
-- [ ] `Library` goes, and what it held moves to `Document`:
+- [x] `Library` goes, and what it held moves to `Document`:
   - `src/library.rs` is deleted and `Library` is no longer exported;
   - `Document` takes the lookups: `get_item`, `resolve_item` (follows
     every `alias`), `resolve` (internal, from an `ItemRef`), and
@@ -45,6 +45,9 @@ and the test that refuses one goes). Read back a name written with `@`.
   `Document::parse`, `Document::external_paths`,
   `Document::missing_external_paths` and `DocumentError::{Missing,
   DuplicatePath, NotFound}` already went with `ItemName`'s path.)
+  The README doctest went along here, since the suite runs it and it
+  could not be left calling `Library`; the rest of `README.md` is
+  re-read in the step below.
 - [ ] `tests/check.rs`, `tests/document.rs` and the other tests that write
   `name@path` are rewritten for names in one document.
 - [ ] `README.md` is rewritten for a `Document` without a path, and its

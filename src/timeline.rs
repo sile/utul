@@ -124,10 +124,10 @@ impl Timeline {
         for frame in &self.frames {
             if rest < frame.duration.get() {
                 let inside = ctx
-                    .library()
+                    .document()
                     .resolve(&frame.item)
                     .expect("the reference was checked");
-                let duration = crate::Document::measure_item(inside, ctx.library())
+                let duration = crate::Document::measure_item(inside, ctx.document())
                     .expect("the length was checked when the document was taken")
                     .expect("a picture a timeline frame shows has a length")
                     .duration;
@@ -143,7 +143,7 @@ impl Timeline {
 #[cfg(test)]
 mod tests {
     use crate::item::DrawContext;
-    use crate::{Document, Item, ItemName, ItemRef, Library, Rgba, Ticks};
+    use crate::{Document, Item, ItemName, ItemRef, Rgba, Ticks};
     use alloc::{format, string::String, vec, vec::Vec};
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
@@ -152,26 +152,24 @@ mod tests {
         Document::parse(&format!("[{HEADER},{items}]")).expect("the test document is valid")
     }
 
-    fn library(items: &str) -> Library {
-        let mut library = Library::new();
-        library
-            .add(document("a.json", items))
-            .expect("the document is checked");
-        library
+    fn load(items: &str) -> Document {
+        let document = document("a.json", items);
+        document.check().expect("the document is checked");
+        document
     }
 
     fn name(local_name: &str) -> ItemName {
         ItemName::new(local_name)
     }
 
-    fn palette<'a>(library: &'a Library, local_name: &str) -> &'a crate::Palette {
+    fn palette<'a>(library: &'a Document, local_name: &str) -> &'a crate::Palette {
         match library.get_item(&name(local_name)) {
             Some(Item::Palette(palette)) => palette,
             item => panic!("`{local_name}` is not a palette: {item:?}"),
         }
     }
 
-    fn draw_at(library: &Library, local_name: &str, tick: u32) -> Option<crate::Frame> {
+    fn draw_at(library: &Document, local_name: &str, tick: u32) -> Option<crate::Frame> {
         let item = library
             .resolve(&ItemRef::new(name(local_name)))
             .expect("the item is there");
@@ -191,7 +189,7 @@ mod tests {
     const RED_BLUE_PALETTE: &str = r##"{"type":"palette","name":"p","colors":[
         {"class":"red","ink":"#ff0000"},{"class":"blue","ink":"#0000ff"}]}"##;
 
-    fn draw_with_palette(library: &Library, local_name: &str, tick: u32) -> Option<crate::Frame> {
+    fn draw_with_palette(library: &Document, local_name: &str, tick: u32) -> Option<crate::Frame> {
         let p = palette(library, "p");
         let item = library
             .resolve(&ItemRef::new(name(local_name)))
@@ -203,7 +201,7 @@ mod tests {
 
     #[test]
     fn a_frame_is_shown_for_its_duration() {
-        let library = library(&format!(
+        let library = load(&format!(
             r#"{},{},{RED_BLUE_PALETTE},
                 {{"type":"timeline","name":"blink","frames":[
                     {{"item":"red","duration":2}},{{"item":"blue","duration":1}}]}}"#,
@@ -237,7 +235,7 @@ mod tests {
 
     #[test]
     fn a_frame_with_duration_zero_shows_nothing() {
-        let library = library(&format!(
+        let library = load(&format!(
             r#"{},{},{RED_BLUE_PALETTE},
                 {{"type":"timeline","name":"blink","frames":[
                     {{"item":"red","duration":0}},
@@ -260,7 +258,7 @@ mod tests {
 
     #[test]
     fn a_timeline_of_length_zero_draws_nothing() {
-        let library = library(
+        let library = load(
             r#"{"type":"sprite","name":"red","classes":["red"],"pixels":["⬛"]},
                 {"type":"timeline","name":"empty","frames":[]},
                 {"type":"timeline","name":"zero","frames":[
@@ -276,7 +274,7 @@ mod tests {
         // `red` is shown for 2 ticks and `blue` for 3, opened at tick 1; a
         // picture 1 tick long can be opened at only tick 0, so the opened
         // picture here is the timeline below.
-        let library = library(
+        let library = load(
             r##"{"type":"sprite","name":"r","classes":["red"],"pixels":["⬛"]},
                 {"type":"sprite","name":"b","classes":["blue"],"pixels":["⬛"]},
                 {"type":"timeline","name":"inner","frames":[
@@ -311,7 +309,7 @@ mod tests {
 
     #[test]
     fn a_duration_past_the_picture_loops_round_to_tick_zero_not_start() {
-        let library = library(
+        let library = load(
             r##"{"type":"sprite","name":"r","classes":["red"],"pixels":["⬛"]},
                 {"type":"sprite","name":"b","classes":["blue"],"pixels":["⬛"]},
                 {"type":"timeline","name":"inner","frames":[
@@ -345,7 +343,7 @@ mod tests {
 
     #[test]
     fn a_nested_timeline_draws_the_tick_it_is_handed() {
-        let library = library(
+        let library = load(
             r##"{"type":"sprite","name":"r","classes":["red"],"pixels":["⬛"]},
                 {"type":"sprite","name":"b","classes":["blue"],"pixels":["⬛"]},
                 {"type":"timeline","name":"inner","frames":[

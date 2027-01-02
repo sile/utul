@@ -74,24 +74,24 @@ impl Sprite {
     /// from, [`Colors::default`].
     ///
     /// `tints` are the tints the sprite sits inside: every rule's `tint` is
-    /// resolved through `library` before it is compared, so `red`,
-    /// `red@shared.json` and an alias of `red` match the same tint. A rule
-    /// with no `tint` or `class` matches every sprite; a rule with both
-    /// matches only a sprite inside that tint and carrying that class.
+    /// resolved through `document` before it is compared, so an alias of a
+    /// tint matches the tint it stands for. A rule with no `tint` or
+    /// `class` matches every sprite; a rule with both matches only a sprite
+    /// inside that tint and carrying that class.
     ///
-    /// Every reference is taken to have been checked by `library`:
+    /// Every reference is taken to have been checked by `document`:
     /// `Document::check` refuses a palette whose `tint` is not a tint, so a
     /// `tint` a rule names resolves here.
     pub fn decide_colors(
         &self,
-        library: &crate::Library,
+        document: &crate::Document,
         palettes: &[&crate::Palette],
         tints: &[&ItemName],
     ) -> Colors {
         let mut colors = Colors::default();
         for palette in palettes {
             for rule in &palette.colors {
-                if rule.matches(library, self, tints) {
+                if rule.matches(document, self, tints) {
                     colors = rule.paint(colors);
                 }
             }
@@ -111,7 +111,7 @@ impl Sprite {
     /// This is the sprite's part of drawing an item: it is what
     /// `Item::draw` calls for a sprite.
     pub(crate) fn draw(&self, ctx: &crate::item::DrawContext) -> crate::Frame {
-        let colors = self.decide_colors(ctx.library(), ctx.palettes(), ctx.tints());
+        let colors = self.decide_colors(ctx.document(), ctx.palettes(), ctx.tints());
         self.to_frame(colors)
     }
 

@@ -159,10 +159,10 @@ impl Tilemap {
             let mut row = Vec::new();
             for tile in line.tiles() {
                 let placed = ctx
-                    .library()
+                    .document()
                     .resolve(tile)
                     .expect("the reference was checked");
-                let info = crate::Document::measure_item(placed, ctx.library())
+                let info = crate::Document::measure_item(placed, ctx.document())
                     .expect("the length was checked when the document was taken")
                     .expect("a picture used as a tile has a length");
                 row.push(PlacedTile {
@@ -208,7 +208,7 @@ impl Tilemap {
 #[cfg(test)]
 mod tests {
     use crate::item::DrawContext;
-    use crate::{Document, Item, ItemName, ItemRef, Library, Palette, Rgba, Ticks};
+    use crate::{Document, Item, ItemName, ItemRef, Palette, Rgba, Ticks};
     use alloc::format;
 
     const HEADER: &str = r#"{"utul":"0.1"}"#;
@@ -217,26 +217,24 @@ mod tests {
         Document::parse(&format!("[{HEADER},{items}]")).expect("the test document is valid")
     }
 
-    fn library(items: &str) -> Library {
-        let mut library = Library::new();
-        library
-            .add(document("a.json", items))
-            .expect("the document is checked");
-        library
+    fn load(items: &str) -> Document {
+        let document = document("a.json", items);
+        document.check().expect("the document is checked");
+        document
     }
 
     fn name(local_name: &str) -> ItemName {
         ItemName::new(local_name)
     }
 
-    fn palette<'a>(library: &'a Library, local_name: &str) -> &'a Palette {
+    fn palette<'a>(library: &'a Document, local_name: &str) -> &'a Palette {
         match library.get_item(&name(local_name)) {
             Some(Item::Palette(palette)) => palette,
             item => panic!("`{local_name}` is not a palette: {item:?}"),
         }
     }
 
-    fn draw_at(library: &Library, local_name: &str, tick: u32) -> Option<crate::Frame> {
+    fn draw_at(library: &Document, local_name: &str, tick: u32) -> Option<crate::Frame> {
         let item = library
             .resolve(&ItemRef::new(name(local_name)))
             .expect("the item is there");
@@ -244,7 +242,7 @@ mod tests {
         item.draw(&mut ctx)
     }
 
-    fn draw_with_palette(library: &Library, local_name: &str, tick: u32) -> Option<crate::Frame> {
+    fn draw_with_palette(library: &Document, local_name: &str, tick: u32) -> Option<crate::Frame> {
         let p = palette(library, "p");
         let item = library
             .resolve(&ItemRef::new(name(local_name)))
@@ -263,7 +261,7 @@ mod tests {
 
     #[test]
     fn a_tile_is_drawn_at_its_cell() {
-        let library = library(&format!(
+        let library = load(&format!(
             r##"{},{},{RED_BLUE_PALETTE},
                 {{"type":"tilemap","name":"grid","tiles":[["red","blue"],["blue","red"]]}}"##,
             r##"{"type":"sprite","name":"red","classes":["red"],"pixels":["⬛"]}"##,
@@ -295,7 +293,7 @@ mod tests {
     fn cells_are_placed_by_the_size_of_a_tile() {
         // A tile 2 by 2 makes every cell 2 by 2, and a tilemap of 2 cells
         // across and 1 down is then 4 by 2, not 2 by 1.
-        let library = library(
+        let library = load(
             r##"{"type":"sprite","name":"big","pixels":["⬛⬛","⬛⬛"]},
                 {"type":"tilemap","name":"grid","tiles":[["big","big"]]}"##,
         );
@@ -307,7 +305,7 @@ mod tests {
 
     #[test]
     fn an_empty_tilemap_draws_an_empty_frame() {
-        let library = library(r#"{"type":"tilemap","name":"none","tiles":[]}"#);
+        let library = load(r#"{"type":"tilemap","name":"none","tiles":[]}"#);
 
         let frame = draw_at(&library, "none", 0).unwrap();
 
@@ -317,7 +315,7 @@ mod tests {
 
     #[test]
     fn a_tile_of_length_zero_is_skipped() {
-        let library = library(
+        let library = load(
             r##"{"type":"sprite","name":"red","classes":["red"],"pixels":["⬛"]},
                 {"type":"timeline","name":"nothing","frames":[]},
                 {"type":"composition","name":"cell","width":1,"height":1,
@@ -335,7 +333,7 @@ mod tests {
 
     #[test]
     fn a_tile_is_drawn_at_the_tick_wrapped_to_its_length() {
-        let library = library(&format!(
+        let library = load(&format!(
             r##"{},{},
                 {{"type":"timeline","name":"blink","frames":[
                     {{"item":"red","duration":2}},{{"item":"blue","duration":1}}]}},

@@ -7,24 +7,20 @@ fn name(local_name: &str) -> utul::ItemName {
     utul::ItemName::new(local_name)
 }
 
-fn library(documents: &[(&str, &str)]) -> utul::Library {
-    let mut library = utul::Library::new();
-    for (at, items) in documents {
-        library
-            .add(document(at, items))
-            .expect("the document is checked");
-    }
-    library
+fn load(at: &str, items: &str) -> utul::Document {
+    let document = document(at, items);
+    document.check().expect("the document is checked");
+    document
 }
 
-fn sprite(library: &utul::Library, id: &utul::ItemName) -> utul::Sprite {
+fn sprite(library: &utul::Document, id: &utul::ItemName) -> utul::Sprite {
     match library.get_item(id).expect("the sprite is there") {
         utul::Item::Sprite(sprite) => sprite.clone(),
         item => panic!("`{id}` is a sprite, not {:?}", item.kind()),
     }
 }
 
-fn palette<'a>(library: &'a utul::Library, id: &utul::ItemName) -> &'a utul::Palette {
+fn palette<'a>(library: &'a utul::Document, id: &utul::ItemName) -> &'a utul::Palette {
     match library.get_item(id).expect("the palette is there") {
         utul::Item::Palette(palette) => palette,
         item => panic!("`{id}` is a palette, not {:?}", item.kind()),
@@ -37,11 +33,11 @@ fn rgb(r: u8, g: u8, b: u8, a: u8) -> utul::Rgba {
 
 #[test]
 fn a_rule_paints_the_cells_of_the_sprites_it_matches() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","classes":["body"],"pixels":["⬛⬜"]},
             {"type":"palette","name":"p","colors":[{"class":"body","ink":"#ff0000","blank":"#0000ff"}]}"##,
-    )]);
+    );
     let cat = sprite(&library, &name("cat"));
     let p = palette(&library, &name("p"));
 
@@ -58,12 +54,12 @@ fn a_rule_paints_the_cells_of_the_sprites_it_matches() {
 
 #[test]
 fn a_later_palette_paints_over_an_earlier_one_only_in_the_part_it_sets() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","pixels":["⬛⬜"]},
             {"type":"palette","name":"base","colors":[{"ink":"#000000","blank":"#0000ff"}]},
             {"type":"palette","name":"touch","colors":[{"ink":"#ff0000"}]}"##,
-    )]);
+    );
     let cat = sprite(&library, &name("cat"));
     let base = palette(&library, &name("base"));
     let touch = palette(&library, &name("touch"));
@@ -76,11 +72,11 @@ fn a_later_palette_paints_over_an_earlier_one_only_in_the_part_it_sets() {
 
 #[test]
 fn a_sprite_no_rule_matches_keeps_the_colors_a_painting_starts_from() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","classes":["body"],"pixels":["⬛"]},
             {"type":"palette","name":"p","colors":[{"class":"tail","ink":"#ff0000"}]}"##,
-    )]);
+    );
     let cat = sprite(&library, &name("cat"));
     let p = palette(&library, &name("p"));
 
@@ -92,12 +88,12 @@ fn a_sprite_no_rule_matches_keeps_the_colors_a_painting_starts_from() {
 
 #[test]
 fn a_tint_matches_by_the_item_it_reaches() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
             {"type":"tint","name":"red","item":"cat"},
             {"type":"palette","name":"p","colors":[{"tint":"red","ink":"#ff0000"}]}"##,
-    )]);
+    );
     let p = palette(&library, &name("p"));
     let cat = sprite(&library, &name("cat"));
     let red_tint = name("red");
@@ -109,14 +105,14 @@ fn a_tint_matches_by_the_item_it_reaches() {
 
 #[test]
 fn a_tint_through_an_alias_matches_the_tint_it_resolves_to() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
             {"type":"tint","name":"red","item":"cat"},
             {"type":"alias","name":"crimson","item":"red"},
             {"type":"palette","name":"p",
-                "colors":[{"tint":"crimson","ink":"#0000ff"}]}"##,
-    )]);
+        "colors":[{"tint":"crimson","ink":"#0000ff"}]}"##,
+    );
     let p = palette(&library, &name("p"));
     let cat = sprite(&library, &name("cat"));
     let red_tint = name("red");
@@ -129,16 +125,16 @@ fn a_tint_through_an_alias_matches_the_tint_it_resolves_to() {
 
 #[test]
 fn a_sprite_inside_two_tints_is_painted_by_both_rules_in_order() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
             {"type":"tint","name":"dark","item":"cat"},
             {"type":"tint","name":"red","item":"dark"},
             {"type":"palette","name":"p","colors":[
-                {"tint":"red","ink":"#cc3333"},
-                {"tint":"dark","ink":"#222222"}
+        {"tint":"red","ink":"#cc3333"},
+        {"tint":"dark","ink":"#222222"}
             ]}"##,
-    )]);
+    );
     let p = palette(&library, &name("p"));
     let cat = sprite(&library, &name("cat"));
     let dark = name("dark");
@@ -152,12 +148,12 @@ fn a_sprite_inside_two_tints_is_painted_by_both_rules_in_order() {
 
 #[test]
 fn a_sprite_outside_any_tint_is_painted_by_no_tint_rule() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
             {"type":"tint","name":"red","item":"cat"},
             {"type":"palette","name":"p","colors":[{"tint":"red","ink":"#cc3333"}]}"##,
-    )]);
+    );
     let p = palette(&library, &name("p"));
     let cat = sprite(&library, &name("cat"));
 

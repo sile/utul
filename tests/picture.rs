@@ -2,19 +2,17 @@ fn document(_at: &str, text: &str) -> utul::Document {
     utul::Document::parse(text).expect("the test document is valid")
 }
 
-fn library(at: &str, text: &str) -> utul::Library {
-    let mut library = utul::Library::new();
-    library
-        .add(document(at, text))
-        .expect("the document is checked");
-    library
+fn library(at: &str, text: &str) -> utul::Document {
+    let document = document(at, text);
+    document.check().expect("the document is checked");
+    document
 }
 
 fn name(text: &str) -> utul::ItemName {
     utul::ItemName::new(text)
 }
 
-fn info(library: &utul::Library, item: &str) -> utul::PictureInfo {
+fn info(library: &utul::Document, item: &str) -> utul::PictureInfo {
     library
         .resolve_picture_info(&name(item))
         .unwrap_or_else(|| panic!("`{item}` is a picture"))

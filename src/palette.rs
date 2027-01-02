@@ -3,9 +3,9 @@
 use alloc::{string::ToString, vec::Vec};
 
 use crate::ClassName;
+use crate::Document;
 use crate::ItemName;
 use crate::ItemRef;
-use crate::Library;
 use crate::Rgba;
 use crate::Sprite;
 
@@ -28,17 +28,17 @@ pub struct PaletteColor {
 impl PaletteColor {
     /// Whether this rule paints `sprite`, which sits inside `tints`.
     ///
-    /// The rule's `tint`, if it has one, is resolved through `library`
-    /// before it is compared, so `red`, `red@shared.json` and an alias of
-    /// `red` match the same tint. A rule with neither `tint` nor `class`
-    /// matches every sprite; a rule with both needs both.
+    /// The rule's `tint`, if it has one, is resolved through `document`
+    /// before it is compared, so an alias of a tint matches the tint it
+    /// stands for. A rule with neither `tint` nor `class` matches every
+    /// sprite; a rule with both needs both.
     ///
-    /// Every reference is taken to have been checked by `library`:
+    /// Every reference is taken to have been checked by `document`:
     /// `Document::check` refuses a palette whose `tint` is not a tint, so a
     /// `tint` a rule names resolves here.
-    pub fn matches(&self, library: &Library, sprite: &Sprite, tints: &[&ItemName]) -> bool {
+    pub fn matches(&self, document: &Document, sprite: &Sprite, tints: &[&ItemName]) -> bool {
         if let Some(reference) = &self.tint
-            && !library
+            && !document
                 .resolve(reference)
                 .is_some_and(|item| tints.contains(&item.name()))
         {
@@ -189,25 +189,21 @@ mod tests {
         Document::parse(&text).expect("the test document is valid")
     }
 
-    fn library(documents: &[(&str, &str)]) -> Library {
-        let mut library = Library::new();
-        for (name, items) in documents {
-            library
-                .add(document(name, items))
-                .expect("the document is checked");
-        }
-        library
+    fn load(items: &str) -> Document {
+        let document = document("a.json", items);
+        document.check().expect("the document is checked");
+        document
     }
 
-    fn sprite(library: &Library, id: &ItemName) -> Sprite {
-        match library.get_item(id).expect("the sprite is there") {
+    fn sprite(document: &Document, id: &ItemName) -> Sprite {
+        match document.get_item(id).expect("the sprite is there") {
             Item::Sprite(sprite) => sprite.clone(),
             item => panic!("`{id}` is a sprite, not {:?}", item.kind()),
         }
     }
 
-    fn palette<'a>(library: &'a Library, id: &ItemName) -> &'a Palette {
-        match library.get_item(id).expect("the palette is there") {
+    fn palette<'a>(document: &'a Document, id: &ItemName) -> &'a Palette {
+        match document.get_item(id).expect("the palette is there") {
             Item::Palette(palette) => palette,
             item => panic!("`{id}` is a palette, not {:?}", item.kind()),
         }
@@ -231,15 +227,14 @@ mod tests {
 
     #[test]
     fn a_rule_without_a_tint_or_class_paints_every_sprite() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"palette","name":"p","colors":[{"ink":"#ff0000"}]
-            }"##,
-        )]);
+                }"##,
+        );
         let cat = sprite(&library, &name("a.json", "cat"));
         let p = palette(&library, &name("a.json", "p"));
 
@@ -251,15 +246,14 @@ mod tests {
 
     #[test]
     fn a_sprite_no_rule_matches_keeps_the_colors_a_painting_starts_from() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"palette","name":"p","colors":[{"class":"body","ink":"#ff0000"}]
-            }"##,
-        )]);
+                }"##,
+        );
         let cat = sprite(&library, &name("a.json", "cat"));
         let p = palette(&library, &name("a.json", "p"));
 
@@ -270,18 +264,17 @@ mod tests {
 
     #[test]
     fn a_rule_matches_a_class_the_sprite_carries() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","classes":["body"],"pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"sprite","name":"tail","classes":["tail"],"pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"palette","name":"p","colors":[{"class":"body","ink":"#ff0000"}]
-            }"##,
-        )]);
+                }"##,
+        );
         let p = palette(&library, &name("a.json", "p"));
         let cat = sprite(&library, &name("a.json", "cat"));
         let tail = sprite(&library, &name("a.json", "tail"));
@@ -292,19 +285,18 @@ mod tests {
 
     #[test]
     fn a_rule_with_tint_and_class_needs_both() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","classes":["body"],"pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"tint","name":"night","item":"cat"
-            },
-            {
+                },
+                {
                 "type":"palette","name":"p",
                 "colors":[{"tint":"night","class":"tail","ink":"#ff0000"}]
-            }"##,
-        )]);
+                }"##,
+        );
         let p = palette(&library, &name("a.json", "p"));
         let cat = sprite(&library, &name("a.json", "cat"));
         let night = name("a.json", "night");
@@ -320,21 +312,20 @@ mod tests {
 
     #[test]
     fn a_tint_rule_matches_only_the_tint_it_names() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"tint","name":"night","item":"cat"
-            },
-            {
+                },
+                {
                 "type":"tint","name":"red","item":"cat"
-            },
-            {
+                },
+                {
                 "type":"palette","name":"p","colors":[{"tint":"night","ink":"#ff0000"}]
-            }"##,
-        )]);
+                }"##,
+        );
         let p = palette(&library, &name("a.json", "p"));
         let cat = sprite(&library, &name("a.json", "cat"));
         let night = name("a.json", "night");
@@ -349,22 +340,21 @@ mod tests {
 
     #[test]
     fn a_tint_named_through_an_alias_matches_the_same_tint() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"tint","name":"red","item":"cat"
-            },
-            {
+                },
+                {
                 "type":"alias","name":"crimson","item":"red"
-            },
-            {
+                },
+                {
                 "type":"palette","name":"p",
                 "colors":[{"tint":"crimson","ink":"#0000ff"}]
-            }"##,
-        )]);
+                }"##,
+        );
         let p = palette(&library, &name("a.json", "p"));
         let cat = sprite(&library, &name("a.json", "cat"));
         // `tints` holds the item a tint resolves to, so the alias is the
@@ -383,18 +373,17 @@ mod tests {
 
     #[test]
     fn a_later_rule_paints_over_an_earlier_one_only_in_the_part_it_sets() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"palette","name":"p","colors":[
-                    {"ink":"#ff0000","blank":"#0000ff"},
-                    {"ink":"#000000"}
+                {"ink":"#ff0000","blank":"#0000ff"},
+                {"ink":"#000000"}
                 ]
-            }"##,
-        )]);
+                }"##,
+        );
         let p = palette(&library, &name("a.json", "p"));
         let cat = sprite(&library, &name("a.json", "cat"));
 
@@ -406,18 +395,17 @@ mod tests {
 
     #[test]
     fn a_rule_setting_nothing_sets_nothing() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"palette","name":"p","colors":[
-                    {"ink":"#ff0000"},
-                    {}
+                {"ink":"#ff0000"},
+                {}
                 ]
-            }"##,
-        )]);
+                }"##,
+        );
         let p = palette(&library, &name("a.json", "p"));
         let cat = sprite(&library, &name("a.json", "cat"));
 
@@ -434,20 +422,19 @@ mod tests {
 
     #[test]
     fn palettes_are_laid_end_to_end_in_the_order_given() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","pixels":["⬛"]
-            },
-            {
+                },
+                {
                 "type":"palette","name":"base",
                 "colors":[{"ink":"#000000","blank":"#0000ff"}]
-            },
-            {
+                },
+                {
                 "type":"palette","name":"touch",
                 "colors":[{"ink":"#ff0000"}]
-            }"##,
-        )]);
+                }"##,
+        );
         let cat = sprite(&library, &name("a.json", "cat"));
         let base = palette(&library, &name("a.json", "base"));
         let touch = palette(&library, &name("a.json", "touch"));
@@ -460,12 +447,11 @@ mod tests {
 
     #[test]
     fn no_palette_leaves_the_colors_a_painting_starts_from() {
-        let library = library(&[(
-            "a.json",
+        let library = load(
             r##"{
                 "type":"sprite","name":"cat","pixels":["⬛"]
-            }"##,
-        )]);
+                }"##,
+        );
         let cat = sprite(&library, &name("a.json", "cat"));
 
         assert_eq!(cat.decide_colors(&library, &[], &[]), Colors::default());

@@ -169,10 +169,10 @@ impl Effect {
     /// does an effect of one: there is no tick inside it to draw.
     pub(crate) fn draw(&self, ctx: &mut crate::item::DrawContext) -> Option<Frame> {
         let inside = ctx
-            .library()
+            .document()
             .resolve(&self.item)
             .expect("the reference was checked");
-        let duration = crate::Document::measure_item(inside, ctx.library())
+        let duration = crate::Document::measure_item(inside, ctx.document())
             .expect("the length was checked when the document was taken")
             .expect("a picture an effect holds has a length")
             .duration;
@@ -193,7 +193,7 @@ impl Effect {
 #[cfg(test)]
 mod tests {
     use crate::item::DrawContext;
-    use crate::{Document, Item, ItemName, ItemRef, Library, Rgba, Ticks};
+    use crate::{Document, Item, ItemName, ItemRef, Rgba, Ticks};
     use alloc::{
         format,
         string::{String, ToString},
@@ -205,19 +205,17 @@ mod tests {
         Document::parse(&format!("[{HEADER},{items}]")).expect("the test document is valid")
     }
 
-    fn library(items: &str) -> Library {
-        let mut library = Library::new();
-        library
-            .add(document("a.json", items))
-            .expect("the document is checked");
-        library
+    fn load(items: &str) -> Document {
+        let document = document("a.json", items);
+        document.check().expect("the document is checked");
+        document
     }
 
     fn name(local_name: &str) -> ItemName {
         ItemName::new(local_name)
     }
 
-    fn draw_at(library: &Library, local_name: &str, tick: u32) -> Option<crate::Frame> {
+    fn draw_at(library: &Document, local_name: &str, tick: u32) -> Option<crate::Frame> {
         let item = library
             .resolve(&ItemRef::new(name(local_name)))
             .expect("the item is there");
@@ -235,7 +233,7 @@ mod tests {
 
     #[test]
     fn an_effect_with_no_ops_draws_its_picture() {
-        let library = library(&format!(
+        let library = load(&format!(
             r#"{},{}"#,
             strip(),
             r#"{"type":"effect","name":"same","item":"strip","ops":[]}"#
@@ -251,7 +249,7 @@ mod tests {
 
     #[test]
     fn a_clip_keeps_its_rectangle_of_the_picture() {
-        let library = library(&format!(
+        let library = load(&format!(
             r#"{},{}"#,
             strip(),
             r#"{"type":"effect","name":"tail","item":"strip",
@@ -267,7 +265,7 @@ mod tests {
 
     #[test]
     fn a_clip_outside_the_picture_is_blank() {
-        let library = library(&format!(
+        let library = load(&format!(
             r#"{},{}"#,
             strip(),
             r#"{"type":"effect","name":"left","item":"strip",
@@ -284,7 +282,7 @@ mod tests {
 
     #[test]
     fn a_clip_is_applied_in_order() {
-        let library = library(&format!(
+        let library = load(&format!(
             r#"{},{}"#,
             strip(),
             r#"{"type":"effect","name":"tail","item":"strip",
@@ -300,7 +298,7 @@ mod tests {
 
     #[test]
     fn an_effect_of_length_zero_draws_nothing() {
-        let library = library(
+        let library = load(
             r#"{"type":"timeline","name":"nothing","frames":[]},
                 {"type":"effect","name":"same","item":"nothing","ops":[]}"#,
         );
@@ -310,7 +308,7 @@ mod tests {
 
     #[test]
     fn an_effect_of_a_longer_picture_draws_at_the_tick_wrapped_to_it() {
-        let library = library(
+        let library = load(
             r##"{"type":"sprite","name":"red","classes":["red"],"pixels":["⬛"]},
                 {"type":"sprite","name":"blue","classes":["blue"],"pixels":["⬛"]},
                 {"type":"timeline","name":"blink","frames":[

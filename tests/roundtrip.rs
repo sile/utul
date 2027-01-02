@@ -69,10 +69,9 @@ fn the_written_document_holds_every_item_and_operation() {
 #[test]
 fn the_written_document_is_checked_as_a_library() {
     let document = utul::Document::parse(EVERYTHING).expect("the document is valid");
-    let mut library = utul::Library::new();
 
-    library
-        .add(document)
+    document
+        .check()
         .expect("every reference in the document is resolved");
 }
 

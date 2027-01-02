@@ -1,6 +1,6 @@
-//! Draws whole documents through `Library::draw`, pixel by pixel: the worked
+//! Draws whole documents through `Document::draw`, pixel by pixel: the worked
 //! example of `tint` in `SPEC.md`, `clip`'s padding, nested compositions,
-//! transparency, and drawing a picture of another document.
+//! and transparency.
 //!
 //! The properties at the end hold for any document, not just the ones
 //! written out above: a `clip` always has the rectangle's size, a picture
@@ -15,14 +15,10 @@ fn document(_at: &str, items: &str) -> utul::Document {
     utul::Document::parse(&text).expect("the test document is valid")
 }
 
-fn library(documents: &[(&str, &str)]) -> utul::Library {
-    let mut library = utul::Library::new();
-    for (at, items) in documents {
-        library
-            .add(document(at, items))
-            .expect("the document is checked");
-    }
-    library
+fn load(at: &str, items: &str) -> utul::Document {
+    let document = document(at, items);
+    document.check().expect("the document is checked");
+    document
 }
 
 fn name(local_name: &str) -> utul::ItemName {
@@ -30,7 +26,7 @@ fn name(local_name: &str) -> utul::ItemName {
 }
 
 /// Draws the rendering called `main` at `tick`.
-fn draw(library: &utul::Library, _at: &str, tick: u32) -> utul::Frame {
+fn draw(library: &utul::Document, _at: &str, tick: u32) -> utul::Frame {
     let rendering = library
         .resolve_item(&name("main"))
         .and_then(|item| item.as_rendering())
@@ -65,23 +61,23 @@ fn the_red_cat_of_the_spec_is_drawn_pixel_by_pixel() {
     // The worked example of `tint` in `SPEC.md`, unchanged. The cat is
     // tinted red, the tail is tinted dark inside that, and the palette paints
     // red first and dark after it, so the tail ends up dark.
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type": "sprite", "name": "tail", "pixels": ["⬛⬛", "⬛⬛"]},
-            {"type": "sprite", "name": "body", "pixels": ["⬛⬛", "⬛⬛", "⬛⬛"]},
-            {"type": "tint", "name": "dark", "item": "tail"},
-            {"type": "composition", "name": "cat-shape", "width": 2, "height": 5,
-             "placements": [
-               {"item": "body"},
-               {"item": "dark", "y": 3}
-             ]},
-            {"type": "tint", "name": "red", "item": "cat-shape"},
-            {"type": "palette", "name": "p", "colors": [
-              {"tint": "red", "ink": "#cc3333"},
-              {"tint": "dark", "ink": "#882222"}
-            ]},
-            {"type": "rendering", "name": "main", "item": "red", "palettes": ["p"]}"##,
-    )]);
+    {"type": "sprite", "name": "body", "pixels": ["⬛⬛", "⬛⬛", "⬛⬛"]},
+    {"type": "tint", "name": "dark", "item": "tail"},
+    {"type": "composition", "name": "cat-shape", "width": 2, "height": 5,
+     "placements": [
+       {"item": "body"},
+       {"item": "dark", "y": 3}
+     ]},
+    {"type": "tint", "name": "red", "item": "cat-shape"},
+    {"type": "palette", "name": "p", "colors": [
+      {"tint": "red", "ink": "#cc3333"},
+      {"tint": "dark", "ink": "#882222"}
+    ]},
+    {"type": "rendering", "name": "main", "item": "red", "palettes": ["p"]}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -103,14 +99,14 @@ fn a_clip_larger_than_its_picture_pads_with_transparent_pixels() {
     // A rectangle 3 by 2 at (-1, -1) over a 2 by 1 sprite: the part off the
     // picture is blank and stays transparent, even though a palette paints
     // blank cells (here `#0000ff`).
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"strip","pixels":["⬛⬜"]},
-            {"type":"effect","name":"padded","item":"strip",
-             "ops":[{"op":"clip","x":-1,"y":-1,"width":3,"height":2}]},
-            {"type":"palette","name":"p","colors":[{"blank":"#0000ff"}]},
-            {"type":"rendering","name":"main","item":"padded","palettes":["p"]}"##,
-    )]);
+    {"type":"effect","name":"padded","item":"strip",
+     "ops":[{"op":"clip","x":-1,"y":-1,"width":3,"height":2}]},
+    {"type":"palette","name":"p","colors":[{"blank":"#0000ff"}]},
+    {"type":"rendering","name":"main","item":"padded","palettes":["p"]}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -130,13 +126,13 @@ fn a_clip_larger_than_its_picture_pads_with_transparent_pixels() {
 
 #[test]
 fn a_clip_that_starts_past_its_picture_is_all_transparent() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"strip","pixels":["⬛⬛"]},
-            {"type":"effect","name":"off","item":"strip",
-             "ops":[{"op":"clip","x":5,"y":0,"width":2,"height":1}]},
-            {"type":"rendering","name":"main","item":"off"}"##,
-    )]);
+    {"type":"effect","name":"off","item":"strip",
+     "ops":[{"op":"clip","x":5,"y":0,"width":2,"height":1}]},
+    {"type":"rendering","name":"main","item":"off"}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -150,15 +146,15 @@ fn a_nested_composition_is_clipped_by_its_own_size_before_the_outer_one() {
     // the sprite's middle column lands on `inner`. `outer` places `inner`
     // at (1, 0) on a 3 by 1 canvas; the sprite's right column would reach
     // `outer`'s column 2 if `inner` were not clipped to its own size first.
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"strip","pixels":["⬛⬛⬛"]},
-            {"type":"composition","name":"inner","width":1,"height":1,
-             "placements":[{"item":"strip","x":-1}]},
-            {"type":"composition","name":"outer","width":3,"height":1,
-             "placements":[{"item":"inner","x":1}]},
-            {"type":"rendering","name":"main","item":"outer"}"##,
-    )]);
+    {"type":"composition","name":"inner","width":1,"height":1,
+     "placements":[{"item":"strip","x":-1}]},
+    {"type":"composition","name":"outer","width":3,"height":1,
+     "placements":[{"item":"inner","x":1}]},
+    {"type":"rendering","name":"main","item":"outer"}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -174,16 +170,16 @@ fn a_nested_composition_is_clipped_by_its_own_size_before_the_outer_one() {
 
 #[test]
 fn a_translucent_placement_lets_what_is_under_it_show_through() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"dot","classes":["dot"],"pixels":["⬛"]},
-            {"type":"composition","name":"scene","width":1,"height":1,
-             "placements":[{"item":"dot"},{"item":"dot"}]},
-            {"type":"palette","name":"p","colors":[
-              {"class":"dot","ink":"#ff000080"}
-            ]},
-            {"type":"rendering","name":"main","item":"scene","palettes":["p"]}"##,
-    )]);
+    {"type":"composition","name":"scene","width":1,"height":1,
+     "placements":[{"item":"dot"},{"item":"dot"}]},
+    {"type":"palette","name":"p","colors":[
+      {"class":"dot","ink":"#ff000080"}
+    ]},
+    {"type":"rendering","name":"main","item":"scene","palettes":["p"]}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -205,16 +201,16 @@ fn a_translucent_placement_lets_what_is_under_it_show_through() {
 
 #[test]
 fn a_class_and_a_tint_must_both_match_to_paint_a_sprite() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"plain","pixels":["⬛"]},
-            {"type":"sprite","name":"marked","classes":["body"],"pixels":["⬛"]},
-            {"type":"tint","name":"red","item":"marked"},
-            {"type":"palette","name":"p","colors":[
-              {"tint":"red","class":"body","ink":"#ff0000"}
-            ]},
-            {"type":"rendering","name":"main","item":"red","palettes":["p"]}"##,
-    )]);
+    {"type":"sprite","name":"marked","classes":["body"],"pixels":["⬛"]},
+    {"type":"tint","name":"red","item":"marked"},
+    {"type":"palette","name":"p","colors":[
+      {"tint":"red","class":"body","ink":"#ff0000"}
+    ]},
+    {"type":"rendering","name":"main","item":"red","palettes":["p"]}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -225,16 +221,16 @@ fn a_class_and_a_tint_must_both_match_to_paint_a_sprite() {
 fn a_class_rule_without_the_tint_does_not_paint_a_sprite_inside_a_tint() {
     // The sprite `marked` has class `body` and is inside `red`; a rule that
     // names `body` and a *different* tint does not paint it.
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"marked","classes":["body"],"pixels":["⬛"]},
-            {"type":"tint","name":"red","item":"marked"},
-            {"type":"tint","name":"blue","item":"marked"},
-            {"type":"palette","name":"p","colors":[
-              {"tint":"blue","class":"body","ink":"#0000ff"}
-            ]},
-            {"type":"rendering","name":"main","item":"red","palettes":["p"]}"##,
-    )]);
+    {"type":"tint","name":"red","item":"marked"},
+    {"type":"tint","name":"blue","item":"marked"},
+    {"type":"palette","name":"p","colors":[
+      {"tint":"blue","class":"body","ink":"#0000ff"}
+    ]},
+    {"type":"rendering","name":"main","item":"red","palettes":["p"]}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -243,14 +239,14 @@ fn a_class_rule_without_the_tint_does_not_paint_a_sprite_inside_a_tint() {
 
 #[test]
 fn an_alias_rendering_draws_the_picture_it_stands_for() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
-            {"type":"palette","name":"warm","colors":[{"ink":"#cc3333"}]},
-            {"type":"composition","name":"scene","width":1,"height":1,
-                "placements":[{"item":"cat"}]},
-            {"type":"rendering","name":"main","item":"scene","palettes":["warm"]}"##,
-    )]);
+    {"type":"palette","name":"warm","colors":[{"ink":"#cc3333"}]},
+    {"type":"composition","name":"scene","width":1,"height":1,
+        "placements":[{"item":"cat"}]},
+    {"type":"rendering","name":"main","item":"scene","palettes":["warm"]}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -259,14 +255,14 @@ fn an_alias_rendering_draws_the_picture_it_stands_for() {
 
 #[test]
 fn a_rendering_of_a_tint_draws_the_sprites_it_marks() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
-            {"type":"tint","name":"red","item":"cat"},
-            {"type":"palette","name":"warm","colors":[{"tint":"red","ink":"#cc3333"}]},
-            {"type":"rendering","name":"main","item":"red",
-                "palettes":["warm"]}"##,
-    )]);
+    {"type":"tint","name":"red","item":"cat"},
+    {"type":"palette","name":"warm","colors":[{"tint":"red","ink":"#cc3333"}]},
+    {"type":"rendering","name":"main","item":"red",
+        "palettes":["warm"]}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -275,13 +271,13 @@ fn a_rendering_of_a_tint_draws_the_sprites_it_marks() {
 
 #[test]
 fn an_alias_is_drawn_as_the_picture_it_stands_for() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"cat","classes":["body"],"pixels":["⬛"]},
-            {"type":"alias","name":"kitty","item":"cat"},
-            {"type":"palette","name":"p","colors":[{"class":"body","ink":"#ff0000"}]},
-            {"type":"rendering","name":"main","item":"kitty","palettes":["p"]}"##,
-    )]);
+    {"type":"alias","name":"kitty","item":"cat"},
+    {"type":"palette","name":"p","colors":[{"class":"body","ink":"#ff0000"}]},
+    {"type":"rendering","name":"main","item":"kitty","palettes":["p"]}"##,
+    );
 
     let frame = draw(&library, "a.json", 0);
 
@@ -290,21 +286,21 @@ fn an_alias_is_drawn_as_the_picture_it_stands_for() {
 
 #[test]
 fn a_rendering_draws_the_same_pixels_every_time() {
-    let library = library(&[(
+    let library = load(
         "a.json",
         r##"{"type":"sprite","name":"dot","classes":["dot"],"pixels":["⬛⬜"]},
-            {"type":"composition","name":"scene","width":2,"height":1,
-             "placements":[{"item":"dot"},{"item":"dot","x":0}]},
-            {"type":"palette","name":"p","colors":[{"class":"dot","ink":"#ff8800","blank":"#ffffff00"}]},
-            {"type":"rendering","name":"main","item":"scene","palettes":["p"]}"##,
-    )]);
+    {"type":"composition","name":"scene","width":2,"height":1,
+     "placements":[{"item":"dot"},{"item":"dot","x":0}]},
+    {"type":"palette","name":"p","colors":[{"class":"dot","ink":"#ff8800","blank":"#ffffff00"}]},
+    {"type":"rendering","name":"main","item":"scene","palettes":["p"]}"##,
+    );
 
     assert_eq!(draw(&library, "a.json", 0), draw(&library, "a.json", 0));
 }
 
 // Properties.
 //
-// Every case is built as a document and drawn through `Library::draw`, so
+// Every case is built as a document and drawn through `Document::draw`, so
 // what is checked is the public API a caller uses, not parts of it.
 
 /// How many cases each property runs.
@@ -373,7 +369,7 @@ fn sprite_json(name: &str, width: u32, height: u32) -> String {
 /// A document with `main` drawing only `items` (written without the header),
 /// drawn at `tick`.
 fn draw_items(items: &str, tick: u32) -> utul::Frame {
-    let library = library(&[("a.json", items)]);
+    let library = load("a.json", items);
     draw(&library, "a.json", tick)
 }
 
@@ -428,7 +424,7 @@ fn sample_rgba(ctx: &mut noprop::TestCaseContext) -> String {
     format!("#{r:02x}{g:02x}{b:02x}{alpha:02x}")
 }
 
-// Palette rules paint a sprite through a `rendering` and `Library::draw`:
+// Palette rules paint a sprite through a `rendering` and `Document::draw`:
 // for any sprite, any rules and any chain of tints, each rule sets the ink
 // or the blank the model says it sets, when and only when its tint and its
 // class match the sprite, top to bottom, and the colours not painted by a
