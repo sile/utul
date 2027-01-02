@@ -22,7 +22,7 @@ is loaded go, and a reference is a bare name:
 [20270102-rfc-drop-references-to-other-documents](../closed/20270102-rfc-drop-references-to-other-documents.md).
 - [x] Write the RFC that removes `alias`: every item keeps the one name it
 is defined with, and there is no second name for it:
-[20270102-rfc-drop-alias](20270102-rfc-drop-alias.md).
+[20270102-rfc-drop-alias](../closed/20270102-rfc-drop-alias.md).
 - [ ] Write the RFC that fixes the time scale: `timescale` is no longer
 written, and there are 1000 units to the second everywhere.
 - [ ] Write the RFC that removes `rendering`: no item says what to draw or
@@ -40,7 +40,7 @@ after each, the crate builds and the tests pass.
 (The first one, dropping references to other documents, is implemented in
 `f2807ab` and the commits around it, and its plan
 [20270102-plan-implement-references-within-one-document](../closed/20270102-plan-implement-references-within-one-document.md)
-is closed.)
+is closed. The second, dropping `alias`, is implemented in `78b7cde`.)
 - [ ] Consider dropping `Document::check`, and checking by the JSON parse
 instead: the document's own items are the only thing that is checked once
 references to other documents are gone, so the check may be read as part

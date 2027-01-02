@@ -61,3 +61,21 @@ which is what an artist wants anyway.
 None.
 
 ## Outcome
+
+Done in `78b7cde`.
+
+- `src/alias.rs`, `tests/alias.rs` and the `Alias` export go.
+- `Item::Alias`, `ItemKind::Alias`, `Item::as_alias` and the `"alias"`
+  case of reading an item go; `{"type": "alias", ...}` is now an unknown
+  item type.
+- `Document::resolve_item` and `resolve` no longer follow a chain: an item
+  is known by the one name it is defined with, so `resolve_item` reads the
+  same as `get_item`.
+- `Document::find` looks up the reference as it is written; a cycle is
+  reported only by `check_cycles`, which no longer speaks of aliases.
+- The tests that used an alias as their subject go; the tests that used
+  an alias just to carry an `ItemRef` (in `tests/item_ref.rs`) carry it on
+  an `effect`'s `item` instead. `tests/item.rs` has a test that `alias` is
+  not an item type.
+- `SPEC.md` loses the `alias` section and the mentions of an alias in the
+  other item sections.
