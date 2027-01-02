@@ -27,10 +27,11 @@ fn a_tint_holds_a_name_and_the_picture_it_marks() {
 }
 
 #[test]
-fn a_tint_may_mark_a_picture_in_another_document() {
+fn a_tint_naming_a_picture_with_an_at_names_it_in_this_document() {
     let tint = tint(r#""name": "night", "item": "cat@pets.json""#);
 
-    assert_eq!(tint.item.path().as_str(), "pets.json");
+    assert_eq!(tint.item.path().as_str(), "a.json");
+    assert_eq!(tint.item.name().local_name(), "cat@pets.json");
 }
 
 #[test]

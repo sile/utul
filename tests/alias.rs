@@ -25,11 +25,11 @@ fn an_alias_names_an_item() {
 }
 
 #[test]
-fn an_alias_may_name_an_item_of_another_document() {
+fn an_alias_item_with_an_at_is_a_name_in_its_own_document() {
     let alias = alias(r#""name": "g", "item": "grass@common.json""#);
 
-    assert_eq!(alias.item.name().local_name(), "grass");
-    assert_eq!(alias.item.path().as_str(), "common.json");
+    assert_eq!(alias.item.name().local_name(), "grass@common.json");
+    assert_eq!(alias.item.path().as_str(), "a.json");
 }
 
 #[test]

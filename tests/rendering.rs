@@ -42,12 +42,14 @@ fn a_rendering_may_omit_its_palettes_and_timescale() {
 }
 
 #[test]
-fn a_rendering_may_name_a_picture_and_palettes_of_another_document() {
+fn a_rendering_names_its_picture_and_palettes_in_its_own_document() {
     let rendering =
         rendering(r#""name": "main", "item": "scene@room.json", "palettes": ["warm@light.json"]"#);
 
-    assert_eq!(rendering.item.path().as_str(), "room.json");
-    assert_eq!(rendering.palettes[0].path().as_str(), "light.json");
+    assert_eq!(rendering.item.name().local_name(), "scene@room.json");
+    assert_eq!(rendering.item.path().as_str(), "a.json");
+    assert_eq!(rendering.palettes[0].name().local_name(), "warm@light.json");
+    assert_eq!(rendering.palettes[0].path().as_str(), "a.json");
 }
 
 #[test]

@@ -224,21 +224,13 @@ fn an_empty_timeline_is_empty_and_no_tick() {
 }
 
 #[test]
-fn a_picture_of_another_document_is_measured_where_it_is() {
-    let mut library = utul::Library::new();
-    library
-        .add(document(
-            "common.json",
-            r#"[{"utul":"0.1"},{"type":"sprite","name":"dot","pixels":["⬛⬜⬛"]}]"#,
-        ))
-        .expect("the document is checked");
-    library
-        .add(document(
-            "a.json",
-            r#"[{"utul":"0.1"},
-               {"type":"composition","name":"scene","width":1,"height":1,"placements":[{"item":"dot@common.json"}]}]"#,
-        ))
-        .expect("the document is checked");
+fn a_picture_is_measured_where_it_is_named() {
+    let library = library(
+        "a.json",
+        r#"[{"utul":"0.1"},
+           {"type":"sprite","name":"dot","pixels":["⬛⬜⬛"]},
+           {"type":"composition","name":"scene","width":1,"height":1,"placements":[{"item":"dot"}]}]"#,
+    );
 
     assert_eq!(
         info(&library, "scene"),

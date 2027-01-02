@@ -242,18 +242,17 @@ fn an_alias_at_what_may_not_be_a_picture_is_reported_where_it_ends() {
 }
 
 #[test]
-fn a_document_check_names_every_missing_document_at_once() {
+fn a_reference_with_an_at_is_a_name_in_this_document() {
     let text = with_header(
         r#"{"type":"tint","name":"red","item":"cat@pets.json"},
         {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
     );
-    let err = unresolved_in(&text).expect_err("neither document is here");
+    let err = unresolved_in(&text).expect_err("neither name is defined here");
 
-    let utul::DocumentError::Missing { paths } = &err else {
-        panic!("both documents are missing: {err}")
+    let utul::DocumentError::UnresolvedReference { reference, .. } = &err else {
+        panic!("`cat@pets.json` is not defined: {err}")
     };
-    let paths: Vec<&str> = paths.iter().map(|path| path.as_str()).collect();
-    assert_eq!(paths, ["pets.json", "wild.json"]);
+    assert_eq!(reference.name().local_name(), "cat@pets.json");
 }
 
 #[test]
@@ -459,19 +458,18 @@ fn a_palette_whose_tint_is_not_a_tint_is_of_the_wrong_kind() {
 }
 
 #[test]
-fn a_palette_that_names_a_tint_of_another_document_is_missing_it() {
+fn a_palette_naming_a_tint_with_an_at_names_it_in_this_document() {
     let text = with_header(&format!(
         "{},{}",
         sprite("cat"),
         palette("warm", "red@shared.json")
     ));
-    let err = check(&text).expect_err("`shared.json` is not here");
+    let err = check(&text).expect_err("`red@shared.json` is not defined here");
 
-    let utul::DocumentError::Missing { paths } = &err else {
-        panic!("`shared.json` is missing: {err}")
+    let utul::DocumentError::UnresolvedReference { reference, .. } = &err else {
+        panic!("`red@shared.json` is a name in this document: {err}")
     };
-    let paths: Vec<&str> = paths.iter().map(|path| path.as_str()).collect();
-    assert_eq!(paths, ["shared.json"]);
+    assert_eq!(reference.name().local_name(), "red@shared.json");
 }
 
 #[test]

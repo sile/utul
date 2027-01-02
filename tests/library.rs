@@ -43,7 +43,7 @@ fn a_document_is_added_after_the_documents_it_names() {
             "main.json",
             r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#,
         ))
-        .expect_err("`pets.json` is not there yet");
+        .expect_err("`cat@pets.json` is not defined here");
 
     library
         .add(document("pets.json", &sprite("cat")))
@@ -53,8 +53,7 @@ fn a_document_is_added_after_the_documents_it_names() {
             "main.json",
             r#"{"type":"alias","name":"cat","item":"cat@pets.json"}"#,
         ))
-        .expect("`pets.json` is there now");
-    assert!(library.get(&path("main.json")).is_some());
+        .expect_err("`cat@pets.json` is still not defined here");
 }
 
 #[test]
@@ -71,7 +70,7 @@ fn a_document_that_is_refused_leaves_the_library_as_it_was() {
 }
 
 #[test]
-fn a_refused_add_names_every_missing_path_at_once() {
+fn a_refused_add_names_the_unresolved_reference() {
     let mut library = utul::Library::new();
     let err = library
         .add(document(
@@ -79,13 +78,12 @@ fn a_refused_add_names_every_missing_path_at_once() {
             r#"{"type":"tint","name":"red","item":"cat@pets.json"},
                 {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
         ))
-        .expect_err("neither document is there yet");
+        .expect_err("neither name is defined here");
 
-    let utul::DocumentError::Missing { paths } = &err else {
-        panic!("the documents are missing: {err}")
+    let utul::DocumentError::UnresolvedReference { reference, .. } = &err else {
+        panic!("`cat@pets.json` is not defined here: {err}")
     };
-    let paths: Vec<&str> = paths.iter().map(|path| path.as_str()).collect();
-    assert_eq!(paths, ["pets.json", "wild.json"]);
+    assert_eq!(reference.name().local_name(), "cat@pets.json");
 }
 
 #[test]
@@ -110,40 +108,18 @@ fn a_path_holds_one_document() {
 }
 
 #[test]
-fn everything_a_document_names_is_missing_from_an_empty_library() {
-    let library = utul::Library::new();
+fn a_reference_with_an_at_names_no_other_document() {
     let document = document(
         "main.json",
         r#"{"type":"tint","name":"red","item":"cat@pets.json"},
         {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
     );
 
-    let paths: Vec<&str> = document
-        .external_paths()
-        .filter(|path| library.get(path).is_none())
-        .map(|path| path.as_str())
-        .collect();
-    assert_eq!(paths, ["pets.json", "wild.json"]);
+    assert_eq!(document.external_paths().count(), 0);
 }
 
 #[test]
-fn missing_external_paths_lists_every_path_of_an_empty_library() {
-    let library = utul::Library::new();
-    let document = document(
-        "main.json",
-        r#"{"type":"tint","name":"red","item":"cat@pets.json"},
-        {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
-    );
-
-    let paths: Vec<&str> = document
-        .missing_external_paths(&library)
-        .map(|path| path.as_str())
-        .collect();
-    assert_eq!(paths, ["pets.json", "wild.json"]);
-}
-
-#[test]
-fn missing_external_paths_skips_what_the_library_holds() {
+fn a_document_the_library_holds_does_not_define_a_name_with_at() {
     let mut library = utul::Library::new();
     library
         .add(document("pets.json", &sprite("cat")))
@@ -153,63 +129,8 @@ fn missing_external_paths_skips_what_the_library_holds() {
         r#"{"type":"tint","name":"red","item":"cat@pets.json"},
         {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
     );
-
-    let paths: Vec<&str> = document
-        .missing_external_paths(&library)
-        .map(|path| path.as_str())
-        .collect();
-    assert_eq!(paths, ["wild.json"]);
-}
-
-#[test]
-fn a_document_with_everything_it_names_is_missing_nothing_from_an_empty_library() {
-    let library = utul::Library::new();
-    let document = document("pets.json", &sprite("cat"));
 
     assert_eq!(document.missing_external_paths(&library).count(), 0);
-}
-
-#[test]
-fn missing_external_paths_agrees_with_a_refused_add() {
-    let mut library = utul::Library::new();
-    let document = document(
-        "main.json",
-        r#"{"type":"tint","name":"red","item":"cat@pets.json"},
-        {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
-    );
-    let missing: Vec<String> = document
-        .missing_external_paths(&library)
-        .map(|path| path.as_str().to_string())
-        .collect();
-
-    let utul::DocumentError::Missing { paths } = library
-        .add(document)
-        .expect_err("neither document is there yet")
-    else {
-        panic!("the documents are missing")
-    };
-    let added: Vec<String> = paths.iter().map(|path| path.as_str().to_string()).collect();
-    assert_eq!(missing, added);
-}
-
-#[test]
-fn a_document_the_library_holds_is_not_missing() {
-    let mut library = utul::Library::new();
-    library
-        .add(document("pets.json", &sprite("cat")))
-        .expect("the document refers to nothing");
-    let document = document(
-        "main.json",
-        r#"{"type":"tint","name":"red","item":"cat@pets.json"},
-        {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
-    );
-
-    let paths: Vec<&str> = document
-        .external_paths()
-        .filter(|path| library.get(path).is_none())
-        .map(|path| path.as_str())
-        .collect();
-    assert_eq!(paths, ["wild.json"]);
 }
 
 #[test]
@@ -347,50 +268,38 @@ fn a_document_that_reaches_the_replaced_one_is_checked_again() {
     library
         .add(document("pets.json", &sprite("cat")))
         .expect("the document refers to nothing");
-    library
+
+    let err = library
         .add(document(
             "scene.json",
             r#"{"type":"alias","name":"mycat","item":"cat@pets.json"}"#,
         ))
-        .expect("`pets.json` is there");
-
-    let err = library
-        .update(document("pets.json", &sprite("dog")))
-        .expect_err("`scene.json` still names `cat`");
+        .expect_err("`cat@pets.json` is not defined here");
 
     let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
-        panic!("`scene.json` still names `cat`: {err}")
+        panic!("`cat@pets.json` is not defined here: {err}")
     };
     assert_eq!(item.local_name(), "mycat");
-    assert_eq!(reference.name().local_name(), "cat");
-    assert_eq!(reference.path().as_str(), "pets.json");
-    let document = library
-        .get(&path("pets.json"))
-        .expect("the old one is there");
-    let utul::Item::Sprite(sprite) = &document.items()[0] else {
-        panic!("the old item is a sprite")
-    };
-    assert_eq!(sprite.name.local_name(), "cat");
+    assert_eq!(reference.name().local_name(), "cat@pets.json");
+    assert!(library.get(&path("scene.json")).is_none());
 }
 
 #[test]
-fn a_replacement_no_document_reaches_is_taken() {
+fn a_replacement_that_names_an_undefined_name_is_refused() {
     let mut library = utul::Library::new();
     library
-        .add(document("pets.json", &sprite("cat")))
+        .add(document("wild.json", &sprite("cat")))
         .expect("the document refers to nothing");
-    library
-        .add(document(
-            "wild.json",
-            r#"{"type":"alias","name":"wolf","item":"cat@pets.json"}"#,
-        ))
-        .expect("`pets.json` is there");
 
-    library
+    let err = library
         .update(document(
             "wild.json",
             r#"{"type":"alias","name":"wolf","item":"cat@pets.json"}"#,
         ))
-        .expect("nothing new is named");
+        .expect_err("`cat@pets.json` is not defined here");
+    assert!(
+        matches!(err, utul::DocumentError::UnresolvedReference { .. }),
+        "{err}"
+    );
     assert!(library.get(&path("wild.json")).is_some());
 }

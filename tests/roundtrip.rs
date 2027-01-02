@@ -101,7 +101,7 @@ fn a_document_written_pretty_reads_back_as_the_same_document() {
 }
 
 #[test]
-fn a_reference_to_another_document_is_written_and_read_back() {
+fn a_reference_named_with_an_at_is_written_and_read_back() {
     let text = format!(
         r#"[{HEADER},{{"type":"sprite","name":"dot","pixels":["⬛"]}},
            {{"type":"composition","name":"scene","width":1,"height":1,
@@ -116,6 +116,9 @@ fn a_reference_to_another_document_is_written_and_read_back() {
     let utul::Item::Composition(scene) = &reread.items()[1] else {
         panic!("the second item is a composition")
     };
-    assert_eq!(scene.placements[0].item.name().local_name(), "dot");
-    assert_eq!(scene.placements[0].item.path().as_str(), "other.json");
+    assert_eq!(
+        scene.placements[0].item.name().local_name(),
+        "dot@other.json"
+    );
+    assert_eq!(scene.placements[0].item.path().as_str(), "a.json");
 }

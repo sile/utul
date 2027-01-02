@@ -307,20 +307,21 @@ mod tests {
     fn resolve_follows_an_alias_to_the_item_it_stands_for() {
         let mut library = Library::new();
         library
-            .add(document("pets.json", &sprite("cat")))
-            .expect("the document refers to nothing");
-        library
             .add(document(
                 "main.json",
-                r#"{"type":"alias","name":"puss","item":"cat@pets.json"}"#,
+                &format!(
+                    r#"{},
+                    {{"type":"alias","name":"puss","item":"cat"}}"#,
+                    sprite("cat")
+                ),
             ))
-            .expect("`pets.json` is there");
+            .expect("the alias names `cat`");
 
         let resolved = library
             .resolve(&reference("main.json", "puss"))
             .expect("`puss` stands for `cat`");
 
-        assert_eq!(resolved.name(), &item_name("pets.json", "cat"));
+        assert_eq!(resolved.name(), &item_name("main.json", "cat"));
     }
 
     #[test]

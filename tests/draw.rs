@@ -246,43 +246,33 @@ fn a_class_rule_without_the_tint_does_not_paint_a_sprite_inside_a_tint() {
 }
 
 #[test]
-fn a_picture_of_another_document_is_drawn_where_it_is_named() {
-    let library = library(&[
-        (
-            "pets.json",
-            r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"palette","name":"warm","colors":[{"ink":"#cc3333"}]}"##,
-        ),
-        (
-            "main.json",
-            r##"{"type":"composition","name":"scene","width":1,"height":1,
-                 "placements":[{"item":"cat@pets.json"}]},
-                {"type":"rendering","name":"main","item":"scene","palettes":["warm@pets.json"]}"##,
-        ),
-    ]);
+fn an_alias_rendering_draws_the_picture_it_stands_for() {
+    let library = library(&[(
+        "a.json",
+        r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
+            {"type":"palette","name":"warm","colors":[{"ink":"#cc3333"}]},
+            {"type":"composition","name":"scene","width":1,"height":1,
+                "placements":[{"item":"cat"}]},
+            {"type":"rendering","name":"main","item":"scene","palettes":["warm"]}"##,
+    )]);
 
-    let frame = draw(&library, "main.json", 0);
+    let frame = draw(&library, "a.json", 0);
 
     assert_eq!(pixel(&frame, 0, 0), rgba(0xcc, 0x33, 0x33, 0xff));
 }
 
 #[test]
-fn a_tint_of_another_document_marks_its_sprites() {
-    let library = library(&[
-        (
-            "pets.json",
-            r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"tint","name":"red","item":"cat"},
-                {"type":"palette","name":"warm","colors":[{"tint":"red","ink":"#cc3333"}]}"##,
-        ),
-        (
-            "main.json",
-            r##"{"type":"rendering","name":"main","item":"red@pets.json",
-                 "palettes":["warm@pets.json"]}"##,
-        ),
-    ]);
+fn a_rendering_of_a_tint_draws_the_sprites_it_marks() {
+    let library = library(&[(
+        "a.json",
+        r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
+            {"type":"tint","name":"red","item":"cat"},
+            {"type":"palette","name":"warm","colors":[{"tint":"red","ink":"#cc3333"}]},
+            {"type":"rendering","name":"main","item":"red",
+                "palettes":["warm"]}"##,
+    )]);
 
-    let frame = draw(&library, "main.json", 0);
+    let frame = draw(&library, "a.json", 0);
 
     assert_eq!(pixel(&frame, 0, 0), rgba(0xcc, 0x33, 0x33, 0xff));
 }

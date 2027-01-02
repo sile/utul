@@ -39,12 +39,12 @@ fn start_and_duration_may_be_written_out() {
 }
 
 #[test]
-fn a_frame_may_name_a_picture_of_another_document() {
+fn a_frame_naming_a_picture_with_an_at_names_it_in_this_document() {
     let timeline = timeline(r#""name": "walk", "frames": [{"item": "walk-1@common.json"}]"#);
     let item = &timeline.frames[0].item;
 
-    assert_eq!(item.name().local_name(), "walk-1");
-    assert_eq!(item.path().as_str(), "common.json");
+    assert_eq!(item.name().local_name(), "walk-1@common.json");
+    assert_eq!(item.path().as_str(), "a.json");
 }
 
 #[test]

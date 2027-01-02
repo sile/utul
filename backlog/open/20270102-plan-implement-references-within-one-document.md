@@ -13,10 +13,15 @@ reads another document. `SPEC.md`'s *Other documents* section is gone.
 
 - [x] `ItemName`: a name may contain `@` (`ItemName::new` can no longer fail,
 and the test that refuses one goes). Read back a name written with `@`.
-- [ ] `ItemRef`: parsing no longer splits at `@`; a reference is a name in
+- [x] `ItemRef`: parsing no longer splits at `@`; a reference is a name in
   the document it is written in. Writing it is its local name.
 - [ ] `DocumentPath`: `join` and `relative_to` go, with their tests; then
   the type goes in the `Library` step below.
+- [ ] `ItemName` holds the name alone: the path it carries goes, since a
+  name is in the document that reads it and no other document is named.
+  `DocumentPath` may go altogether with it -- if nothing else needs a
+  path, the type is removed in the `Library` step; if something does, only
+  the path on a name goes.
 - [ ] `SPEC.md`: remove *Other documents*, and the mentions of `name@path`
   in the item sections.
 - [ ] `Library` goes, and what it held moves to `Document`:

@@ -108,24 +108,14 @@ impl ItemRef {
 
     /// Reads the reference written in the document at `path`.
     ///
-    /// A reference written as `red` is a name in `path` itself; one written
-    /// as `red@shared.json` names `red` in the document joined to `path`.
+    /// The reference is a bare name in `path`; `@` is an ordinary character
+    /// of a name, not a separator between a name and a path.
     pub(crate) fn from_json_value(
         path: &DocumentPath,
         value: nojson::RawJsonValue<'_, '_>,
     ) -> Result<Self, nojson::JsonParseError> {
         let text = value.to_unquoted_string_str()?;
-        let (local_name, at) = match text.split_once('@') {
-            None => (text.as_ref(), path.clone()),
-            Some((name, written)) => {
-                let written = DocumentPath::new(written).ok_or_else(|| {
-                    value.invalid("a path must be relative, and must not use `.` or `..`")
-                })?;
-                (name, path.join(&written))
-            }
-        };
-        let name = ItemName::new(at, local_name);
-        Ok(Self::new(name))
+        Ok(Self::new(ItemName::new(path.clone(), text.as_ref())))
     }
 
     /// Reads the reference written as the `member` of the object `value`,
@@ -140,23 +130,14 @@ impl ItemRef {
 
     /// Writes the reference as it is written in the document at `path`.
     ///
-    /// A reference in the document at `path` is written as its local name;
-    /// one in another document is written as `name@path`, with the path made
-    /// relative to the directory of `path`. The document is expected to be
-    /// written at a path the reference can be read back from: a reference
-    /// whose document is not under the directory of `path` fails to be
-    /// written.
+    /// A reference is written as its local name: with no other document to
+    /// name, the name is all there is to write.
     pub(crate) fn fmt_json_value(
         &self,
-        path: &DocumentPath,
+        _path: &DocumentPath,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> core::fmt::Result {
-        let name = self.name().local_name();
-        if self.path() == path {
-            return f.value(name);
-        }
-        let relative = self.path().relative_to(path).ok_or(core::fmt::Error)?;
-        f.value(format!("{name}@{relative}"))
+        f.value(self.name().local_name())
     }
 
     /// Writes the reference as the `member` of an object, as it is written
@@ -180,7 +161,7 @@ impl core::fmt::Display for ItemRef {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use alloc::string::{String, ToString};
+    use alloc::string::ToString;
 
     fn parse(text: &str) -> nojson::RawJsonOwned {
         nojson::RawJsonOwned::parse(text).expect("the test text is valid JSON")
@@ -198,40 +179,28 @@ mod tests {
     }
 
     #[test]
-    fn a_reference_with_at_is_joined_to_the_writing_document() {
+    fn a_reference_with_at_is_a_name_in_the_writing_document() {
         let json = parse(r#""red@shared.json""#);
         let at = DocumentPath::new("d/e/bar.json").unwrap();
 
         let item = ItemRef::from_json_value(&at, json.value()).expect("the reference is valid");
 
-        assert_eq!(item.path().as_str(), "d/e/shared.json");
-        assert_eq!(item.name().local_name(), "red");
+        assert_eq!(item.path(), &at);
+        assert_eq!(item.name().local_name(), "red@shared.json");
     }
 
     #[test]
-    fn a_reference_with_at_at_the_root_is_joined_as_it_is() {
-        let json = parse(r#""red@shared.json""#);
-        let at = DocumentPath::new("bar.json").unwrap();
-
-        let item = ItemRef::from_json_value(&at, json.value()).expect("the reference is valid");
-
-        assert_eq!(item.path().as_str(), "shared.json");
-        assert_eq!(item.name().local_name(), "red");
-    }
-
-    #[test]
-    fn a_reference_is_split_at_the_first_at() {
+    fn a_reference_is_not_split_at_at() {
         let json = parse(r#""cat@a/b@c.json""#);
         let at = DocumentPath::new("bar.json").unwrap();
 
         let item = ItemRef::from_json_value(&at, json.value()).expect("the reference is valid");
 
-        assert_eq!(item.path().as_str(), "a/b@c.json");
-        assert_eq!(item.name().local_name(), "cat");
+        assert_eq!(item.name().local_name(), "cat@a/b@c.json");
     }
 
     #[test]
-    fn a_reference_to_a_path_that_steps_out_is_refused() {
+    fn any_text_is_a_reference_name() {
         let at = DocumentPath::new("bar.json").unwrap();
         for text in [
             r#""cat@/common.json""#,
@@ -242,29 +211,19 @@ mod tests {
             r#""cat@""#,
         ] {
             let json = parse(text);
-            ItemRef::from_json_value(&at, json.value()).expect_err("the path is refused");
+            let item = ItemRef::from_json_value(&at, json.value()).expect("the name is a name");
+            assert_eq!(item.path(), &at);
         }
     }
 
     #[test]
-    fn a_reference_in_the_same_document_is_written_as_its_local_name() {
+    fn a_reference_is_written_as_its_local_name() {
         let at = DocumentPath::new("d/e/bar.json").unwrap();
         let item = ItemRef::new(ItemName::new(at.clone(), "red"));
 
         let text = nojson::json(|f| item.fmt_json_value(&at, f)).to_string();
 
         assert_eq!(text, "\"red\"");
-    }
-
-    #[test]
-    fn a_reference_in_another_document_is_written_as_its_relative_path() {
-        let at = DocumentPath::new("d/e/bar.json").unwrap();
-        let shared = DocumentPath::new("d/e/shared.json").unwrap();
-        let item = ItemRef::new(ItemName::new(shared, "red"));
-
-        let text = nojson::json(|f| item.fmt_json_value(&at, f)).to_string();
-
-        assert_eq!(text, "\"red@shared.json\"");
     }
 
     #[test]
@@ -283,27 +242,11 @@ mod tests {
 
     #[test]
     fn a_reference_prints_like_the_name_it_names() {
-        let shared = DocumentPath::new("d/e/shared.json").unwrap();
-        let name = ItemName::new(shared, "red");
+        let at = DocumentPath::new("d/e/bar.json").unwrap();
+        let name = ItemName::new(at, "red");
         let item = ItemRef::new(name.clone());
 
-        assert_eq!(item.to_string(), "red@d/e/shared.json");
         assert_eq!(item.to_string(), name.to_string());
-    }
-
-    #[test]
-    fn a_reference_in_a_document_outside_the_directory_fails_to_be_written() {
-        let at = DocumentPath::new("d/e/bar.json").unwrap();
-        let root = DocumentPath::new("shared.json").unwrap();
-        let item = ItemRef::new(ItemName::new(root, "red"));
-
-        let mut out = String::new();
-        let result = core::fmt::write(
-            &mut out,
-            format_args!("{}", nojson::json(|f| item.fmt_json_value(&at, f))),
-        );
-
-        assert!(result.is_err());
     }
 
     #[test]

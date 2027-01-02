@@ -64,7 +64,7 @@ fn items_may_hold_different_names() {
 }
 
 #[test]
-fn a_document_lists_the_documents_it_refers_to() {
+fn a_reference_with_an_at_names_this_document_and_no_other() {
     let text = with_header(
         r#"{"type":"tint","name":"red","item":"cat@pets.json"},
         {"type":"effect","name":"cut","item":"dog@pets.json","ops":[]},
@@ -72,11 +72,7 @@ fn a_document_lists_the_documents_it_refers_to() {
     );
     let document = parse(&text).expect("the document is valid");
 
-    let paths: Vec<&str> = document
-        .external_paths()
-        .map(|path| path.as_str())
-        .collect();
-    assert_eq!(paths, ["pets.json", "wild.json"]);
+    assert_eq!(document.external_paths().count(), 0);
 }
 
 #[test]

@@ -27,12 +27,12 @@ fn a_tilemap_tiles_pictures_on_a_grid() {
 }
 
 #[test]
-fn a_tile_may_name_an_item_of_another_document() {
+fn a_tile_with_an_at_is_a_name_in_this_document() {
     let tilemap = tilemap(r#""name": "field", "tiles": [["grass@common.json"]]"#);
     let tile = &tilemap.tiles.lines()[0].tiles()[0];
 
-    assert_eq!(tile.name().local_name(), "grass");
-    assert_eq!(tile.path().as_str(), "common.json");
+    assert_eq!(tile.name().local_name(), "grass@common.json");
+    assert_eq!(tile.path().as_str(), "a.json");
 }
 
 #[test]

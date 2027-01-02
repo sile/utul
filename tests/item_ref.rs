@@ -44,7 +44,7 @@ fn a_reference_without_at_names_the_same_document_as_the_one_it_is_written_in() 
 }
 
 #[test]
-fn a_reference_with_at_is_joined_to_the_writing_document() {
+fn a_reference_with_at_names_it_in_the_writing_document() {
     let document = utul::Document::parse(
         path("d/e/bar.json"),
         r#"[{"utul":"0.1"},{"type":"alias","name":"a","item":"cat@shared.json"}]"#,
@@ -55,12 +55,12 @@ fn a_reference_with_at_is_joined_to_the_writing_document() {
         _ => panic!("the item is an alias"),
     };
 
-    assert_eq!(item.path().as_str(), "d/e/shared.json");
-    assert_eq!(item.name().local_name(), "cat");
+    assert_eq!(item.path().as_str(), "d/e/bar.json");
+    assert_eq!(item.name().local_name(), "cat@shared.json");
 }
 
 #[test]
-fn a_reference_is_split_at_the_first_at() {
+fn a_reference_is_not_split_at_at() {
     let document = utul::Document::parse(
         path("bar.json"),
         r#"[{"utul":"0.1"},{"type":"alias","name":"a","item":"cat@a/b@c.json"}]"#,
@@ -71,32 +71,28 @@ fn a_reference_is_split_at_the_first_at() {
         _ => panic!("the item is an alias"),
     };
 
-    assert_eq!(item.path().as_str(), "a/b@c.json");
-    assert_eq!(item.name().local_name(), "cat");
+    assert_eq!(item.path().as_str(), "bar.json");
+    assert_eq!(item.name().local_name(), "cat@a/b@c.json");
 }
 
 #[test]
-fn an_absolute_path_is_refused() {
-    let text = r#"[{"utul":"0.1"},{"type":"alias","name":"a","item":"cat@/common.json"}]"#;
-    let err = utul::Document::parse(path("bar.json"), text).expect_err("the path is absolute");
-    assert!(err.to_string().contains("relative"), "{err}");
-}
-
-#[test]
-fn a_path_may_not_step_out() {
-    for written in ["./a.json", "../a.json", "a/../b.json"] {
+fn any_text_after_at_is_a_name() {
+    for written in [
+        "/common.json",
+        "./a.json",
+        "../a.json",
+        "",
+        "a//b.json",
+        "a/",
+    ] {
         let text =
             format!(r#"[{{"utul":"0.1"}},{{"type":"alias","name":"a","item":"cat@{written}"}}]"#);
-        utul::Document::parse(path("bar.json"), &text).expect_err("the path steps out");
-    }
-}
-
-#[test]
-fn a_path_with_an_empty_part_is_refused() {
-    for written in ["", "a//b.json", "a/"] {
-        let text =
-            format!(r#"[{{"utul":"0.1"}},{{"type":"alias","name":"a","item":"cat@{written}"}}]"#);
-        utul::Document::parse(path("bar.json"), &text).expect_err("the path has an empty part");
+        let document = utul::Document::parse(path("bar.json"), &text)
+            .expect("`@` is an ordinary character of a name");
+        let utul::Item::Alias(alias) = &document.items()[0] else {
+            panic!("the item is an alias");
+        };
+        assert_eq!(alias.item.name().local_name(), format!("cat@{written}"));
     }
 }
 

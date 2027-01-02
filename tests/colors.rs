@@ -95,21 +95,16 @@ fn a_sprite_no_rule_matches_keeps_the_colors_a_painting_starts_from() {
 }
 
 #[test]
-fn a_tint_in_another_document_matches_by_the_item_it_reaches() {
-    let library = library(&[
-        (
-            "shared.json",
-            r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"tint","name":"red","item":"cat"}"##,
-        ),
-        (
-            "main.json",
-            r##"{"type":"palette","name":"p","colors":[{"tint":"red@shared.json","ink":"#ff0000"}]}"##,
-        ),
-    ]);
-    let p = palette(&library, &name("main.json", "p"));
-    let cat = sprite(&library, &name("shared.json", "cat"));
-    let red_tint = name("shared.json", "red");
+fn a_tint_matches_by_the_item_it_reaches() {
+    let library = library(&[(
+        "a.json",
+        r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
+            {"type":"tint","name":"red","item":"cat"},
+            {"type":"palette","name":"p","colors":[{"tint":"red","ink":"#ff0000"}]}"##,
+    )]);
+    let p = palette(&library, &name("a.json", "p"));
+    let cat = sprite(&library, &name("a.json", "cat"));
+    let red_tint = name("a.json", "red");
 
     let colors = cat.decide_colors(&library, &[p], &[&red_tint]);
 
@@ -117,48 +112,18 @@ fn a_tint_in_another_document_matches_by_the_item_it_reaches() {
 }
 
 #[test]
-fn a_tint_written_in_another_document_matches_the_tint_it_names() {
-    let library = library(&[
-        (
-            "shared.json",
-            r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"tint","name":"red","item":"cat"}"##,
-        ),
-        (
-            "main.json",
-            r##"{"type":"palette","name":"p","colors":[{"tint":"red@shared.json","ink":"#0000ff"}]}"##,
-        ),
-    ]);
-    let p = palette(&library, &name("main.json", "p"));
-    let cat = sprite(&library, &name("shared.json", "cat"));
-    let red_tint = name("shared.json", "red");
-
-    // The palette's rule names `red@shared.json`, and the tint outside
-    // is `red`, in `shared.json` itself. The same item, so it matches.
-    assert_eq!(
-        cat.decide_colors(&library, &[p], &[&red_tint]).ink,
-        rgb(0, 0, 255, 255)
-    );
-}
-
-#[test]
 fn a_tint_through_an_alias_matches_the_tint_it_resolves_to() {
-    let library = library(&[
-        (
-            "shared.json",
-            r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"tint","name":"red","item":"cat"},
-                {"type":"alias","name":"crimson","item":"red"}"##,
-        ),
-        (
-            "main.json",
-            r##"{"type":"palette","name":"p",
-                "colors":[{"tint":"crimson@shared.json","ink":"#0000ff"}]}"##,
-        ),
-    ]);
-    let p = palette(&library, &name("main.json", "p"));
-    let cat = sprite(&library, &name("shared.json", "cat"));
-    let red_tint = name("shared.json", "red");
+    let library = library(&[(
+        "a.json",
+        r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
+            {"type":"tint","name":"red","item":"cat"},
+            {"type":"alias","name":"crimson","item":"red"},
+            {"type":"palette","name":"p",
+                "colors":[{"tint":"crimson","ink":"#0000ff"}]}"##,
+    )]);
+    let p = palette(&library, &name("a.json", "p"));
+    let cat = sprite(&library, &name("a.json", "cat"));
+    let red_tint = name("a.json", "red");
 
     assert_eq!(
         cat.decide_colors(&library, &[p], &[&red_tint]).ink,
