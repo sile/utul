@@ -96,25 +96,6 @@ fn a_tint_matches_by_the_item_it_reaches() {
 }
 
 #[test]
-fn a_tint_through_an_alias_matches_the_tint_it_resolves_to() {
-    let document = load(
-        r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
-            {"type":"tint","name":"red","item":"cat"},
-            {"type":"alias","name":"crimson","item":"red"},
-            {"type":"palette","name":"p",
-        "colors":[{"tint":"crimson","ink":"#0000ff"}]}"##,
-    );
-    let p = palette(&document, &name("p"));
-    let cat = sprite(&document, &name("cat"));
-    let red_tint = name("red");
-
-    assert_eq!(
-        cat.decide_colors(&document, &[p], &[&red_tint]).ink,
-        rgb(0, 0, 255, 255)
-    );
-}
-
-#[test]
 fn a_sprite_inside_two_tints_is_painted_by_both_rules_in_order() {
     let document = load(
         r##"{"type":"sprite","name":"cat","pixels":["⬛"]},

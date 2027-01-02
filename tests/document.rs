@@ -43,7 +43,7 @@ fn a_name_is_the_name_of_only_one_item() {
 #[test]
 fn items_of_different_kinds_may_not_share_a_name() {
     let text = with_header(&format!(
-        r#"{},{{"type":"alias","name":"cat","item":"cat"}}"#,
+        r#"{},{{"type":"tint","name":"cat","item":"cat"}}"#,
         sprite("cat")
     ));
     let err = parse(&text).expect_err("`cat` is written twice");

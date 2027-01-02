@@ -27,6 +27,14 @@ fn an_unknown_type_is_an_error() {
 }
 
 #[test]
+fn alias_is_not_an_item_type() {
+    let text = r#"[{"utul":"0.1"},{"type":"alias","name":"g","item":"grass"}]"#;
+    let err = utul::Document::parse(text).expect_err("`alias` is not an item type");
+
+    assert!(err.to_string().contains("alias"), "{err}");
+}
+
+#[test]
 fn an_item_without_a_type_is_an_error() {
     let text = r#"[{"utul":"0.1"},{"name": "cat", "pixels": ["⬛"]}]"#;
     let err = utul::Document::parse(text).expect_err("an item has a type");

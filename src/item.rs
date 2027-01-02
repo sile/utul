@@ -3,8 +3,7 @@
 use alloc::{format, vec, vec::Vec};
 
 use crate::{
-    Alias, Composition, Effect, ItemName, ItemRef, Palette, Rendering, Sprite, Tilemap, Timeline,
-    Tint,
+    Composition, Effect, ItemName, ItemRef, Palette, Rendering, Sprite, Tilemap, Timeline, Tint,
 };
 
 /// What a drawing walks with: the document references resolve in, the
@@ -98,8 +97,6 @@ pub enum Item {
     Tilemap(Tilemap),
     /// `timeline`: pictures shown one after another in time.
     Timeline(Timeline),
-    /// `alias`: a second name for an item.
-    Alias(Alias),
     /// `palette`: the colors the two kinds of cell take.
     Palette(Palette),
     /// `tint`: marks the pictures under it as part of a color space.
@@ -125,8 +122,6 @@ pub enum ItemKind {
     Tilemap,
     /// `timeline`.
     Timeline,
-    /// `alias`.
-    Alias,
     /// `palette`.
     Palette,
     /// `tint`.
@@ -143,7 +138,6 @@ impl core::fmt::Display for ItemKind {
             Self::Effect => "effect",
             Self::Tilemap => "tilemap",
             Self::Timeline => "timeline",
-            Self::Alias => "alias",
             Self::Palette => "palette",
             Self::Tint => "tint",
             Self::Rendering => "rendering",
@@ -223,7 +217,6 @@ impl Item {
                 .iter()
                 .map(|frame| (&frame.item, ReferentKind::Picture))
                 .collect(),
-            Self::Alias(alias) => vec![(&alias.item, ReferentKind::Any)],
             Self::Palette(palette) => palette
                 .colors
                 .iter()
@@ -261,10 +254,9 @@ impl Item {
             Self::Sprite(sprite) => Some(sprite.draw(ctx)),
             Self::Composition(composition) => Some(composition.draw(ctx)),
             Self::Tint(tint) => {
-                // The tint adds its own name before it draws what it holds.
-                // The name is the tint's, not the reference's: a reference
-                // through an alias resolves to the tint itself, which is
-                // what a palette rule's `tint` is compared against.
+                // The tint adds its own name before it draws what it holds:
+                // the name is the tint's, which is what a palette rule's
+                // `tint` is compared against.
                 let inside = ctx
                     .document()
                     .resolve(&tint.item)
@@ -287,9 +279,6 @@ impl Item {
             }
             Self::Effect(effect) => effect.draw(ctx),
             Self::Tilemap(tilemap) => Some(tilemap.draw(ctx)),
-            // An `alias` is followed before `draw` is reached: the document
-            // resolves a reference to the item at the end of the chain.
-            Self::Alias(_) => unreachable!("an alias is resolved before it is drawn"),
             // A `palette` and a `rendering` are not pictures and are never
             // placed as one: the check refuses a reference that names one.
             Self::Palette(_) | Self::Rendering(_) => {
@@ -306,7 +295,6 @@ impl Item {
             Self::Effect(_) => ItemKind::Effect,
             Self::Tilemap(_) => ItemKind::Tilemap,
             Self::Timeline(_) => ItemKind::Timeline,
-            Self::Alias(_) => ItemKind::Alias,
             Self::Palette(_) => ItemKind::Palette,
             Self::Tint(_) => ItemKind::Tint,
             Self::Rendering(_) => ItemKind::Rendering,
@@ -353,14 +341,6 @@ impl Item {
         }
     }
 
-    /// The item as an `alias`, or `None` when it is another kind.
-    pub fn as_alias(&self) -> Option<&Alias> {
-        match self {
-            Self::Alias(alias) => Some(alias),
-            _ => None,
-        }
-    }
-
     /// The item as a `palette`, or `None` when it is another kind.
     pub fn as_palette(&self) -> Option<&Palette> {
         match self {
@@ -396,7 +376,6 @@ impl Item {
             Self::Effect(effect) => &effect.name,
             Self::Tilemap(tilemap) => &tilemap.name,
             Self::Timeline(timeline) => &timeline.name,
-            Self::Alias(alias) => &alias.name,
             Self::Palette(palette) => &palette.name,
             Self::Tint(tint) => &tint.name,
             Self::Rendering(rendering) => &rendering.name,
@@ -417,7 +396,6 @@ impl Item {
             "effect" => Ok(Self::Effect(Effect::from_json_value(value)?)),
             "tilemap" => Ok(Self::Tilemap(Tilemap::from_json_value(value)?)),
             "timeline" => Ok(Self::Timeline(Timeline::from_json_value(value)?)),
-            "alias" => Ok(Self::Alias(Alias::from_json_value(value)?)),
             "palette" => Ok(Self::Palette(Palette::from_json_value(value)?)),
             "tint" => Ok(Self::Tint(Tint::from_json_value(value)?)),
             "rendering" => Ok(Self::Rendering(Rendering::from_json_value(value)?)),
@@ -450,10 +428,6 @@ impl Item {
             Self::Timeline(timeline) => {
                 f.member("type", "timeline")?;
                 timeline.fmt_json_members(f)
-            }
-            Self::Alias(alias) => {
-                f.member("type", "alias")?;
-                alias.fmt_json_members(f)
             }
             Self::Palette(palette) => {
                 f.member("type", "palette")?;

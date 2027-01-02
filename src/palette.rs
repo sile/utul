@@ -29,9 +29,8 @@ impl PaletteColor {
     /// Whether this rule paints `sprite`, which sits inside `tints`.
     ///
     /// The rule's `tint`, if it has one, is resolved through `document`
-    /// before it is compared, so an alias of a tint matches the tint it
-    /// stands for. A rule with neither `tint` nor `class` matches every
-    /// sprite; a rule with both needs both.
+    /// before it is compared. A rule with neither `tint` nor `class` matches
+    /// every sprite; a rule with both needs both.
     ///
     /// Every reference is taken to have been checked by `document`:
     /// `Document::check` refuses a palette whose `tint` is not a tint, so a
@@ -334,39 +333,6 @@ mod tests {
         assert_eq!(cat.decide_colors(&library, &[p], &[&night]).ink, red());
         assert_eq!(
             cat.decide_colors(&library, &[p], &[&other]),
-            Colors::default()
-        );
-    }
-
-    #[test]
-    fn a_tint_named_through_an_alias_matches_the_same_tint() {
-        let library = load(
-            r##"{
-                "type":"sprite","name":"cat","pixels":["⬛"]
-                },
-                {
-                "type":"tint","name":"red","item":"cat"
-                },
-                {
-                "type":"alias","name":"crimson","item":"red"
-                },
-                {
-                "type":"palette","name":"p",
-                "colors":[{"tint":"crimson","ink":"#0000ff"}]
-                }"##,
-        );
-        let p = palette(&library, &name("a.json", "p"));
-        let cat = sprite(&library, &name("a.json", "cat"));
-        // `tints` holds the item a tint resolves to, so the alias is the
-        // tint `crimson` resolves to, which is `red`.
-        let red_tint = name("a.json", "red");
-
-        assert_eq!(cat.decide_colors(&library, &[p], &[&red_tint]).ink, blue());
-        // `crimson` is not a tint of its own: put in by mistake, it matches
-        // nothing, since the rule resolves to `red`.
-        let alias = name("a.json", "crimson");
-        assert_eq!(
-            cat.decide_colors(&library, &[p], &[&alias]),
             Colors::default()
         );
     }

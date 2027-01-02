@@ -17,7 +17,6 @@ const EVERYTHING: &str = r##"[
    "placements":[{"item":"body"},{"item":"tail","x":-1,"y":2}]},
   {"type":"effect","name":"cut","item":"cat",
    "ops":[{"op":"clip","x":1,"y":0,"width":2,"height":1}]},
-  {"type":"alias","name":"kitty","item":"cat"},
   {"type":"tilemap","name":"field","tiles":[["tail","tail"],["tail","tail"]]},
   {"type":"timeline","name":"walk","frames":[
     {"item":"body","duration":2},
@@ -26,7 +25,7 @@ const EVERYTHING: &str = r##"[
     {"tint":"red","ink":"#cc3333"},
     {"class":"body","ink":"#ff8800","blank":"#ffffff00"},
     {"ink":"#000000"}]},
-  {"type":"tint","name":"red","item":"kitty"},
+  {"type":"tint","name":"red","item":"cat"},
   {"type":"rendering","name":"main","item":"walk","palettes":["p"],"timescale":12}
 ]"##;
 
@@ -56,7 +55,6 @@ fn the_written_document_holds_every_item_and_operation() {
             (utul::ItemKind::Sprite, "tail"),
             (utul::ItemKind::Composition, "cat"),
             (utul::ItemKind::Effect, "cut"),
-            (utul::ItemKind::Alias, "kitty"),
             (utul::ItemKind::Tilemap, "field"),
             (utul::ItemKind::Timeline, "walk"),
             (utul::ItemKind::Palette, "p"),

@@ -190,52 +190,25 @@ impl Document {
     }
 
     /// The item written under `name`, if the document has one.
-    ///
-    /// The name is looked up as it is given: an `alias` is not followed.
-    /// [`Document::resolve_item`] follows every alias from a name to the
-    /// item at its end.
     pub fn get_item(&self, name: &ItemName) -> Option<&Item> {
         self.items.iter().find(|item| item.name() == name)
     }
 
-    /// The item `name` names, with every `alias` followed.
+    /// The item `name` names, or `None` when the document has none under
+    /// that name.
     ///
-    /// The name is looked up as it is written and the chain is followed to
-    /// the item at its end. `None` when a name along the way is not in the
-    /// document, or when the chain comes back to a name it has already
-    /// followed: `Document::check` refuses such a cycle, and a chain that
-    /// does cycle ends at no item.
-    ///
-    /// [`Document::get_item`] looks a name up as it is given and does not
-    /// follow an alias; this follows every alias from `name` to the item at
-    /// its end.
+    /// Every item is known by the one name it is defined with, so this reads
+    /// the same as [`Document::get_item`].
     pub fn resolve_item(&self, name: &ItemName) -> Option<&Item> {
-        let mut name = name;
-        let mut followed = alloc::collections::BTreeSet::new();
-        loop {
-            if !followed.insert(name.clone()) {
-                return None;
-            }
-            match self.get_item(name)? {
-                Item::Alias(alias) => name = alias.item.name(),
-                item => return Some(item),
-            }
-        }
+        self.get_item(name)
     }
 
-    /// The item `reference` resolves to, with every `alias` followed, or
-    /// `None` when a name along the way is not in the document.
+    /// The item `reference` resolves to, or `None` when the document has
+    /// none under the name it writes.
     ///
-    /// The document is the one place a written reference becomes the item
-    /// it names: the answer is looked up each time it is asked, with no
-    /// index kept from a name to its target. A chain that goes back to a
-    /// name already followed is not followed again: `Document::check`
-    /// refuses such a cycle. A chain that does cycle ends at no item, so it
-    /// gets `None`.
-    ///
-    /// [`Document::get_item`] looks a name up as it is given and does not
-    /// follow an alias; this follows every alias from a reference as it is
-    /// written to the item at its end.
+    /// The document is the one place a written reference becomes the item it
+    /// names: the answer is looked up each time it is asked, with no index
+    /// kept from a name to its target.
     pub(crate) fn resolve<'a>(&'a self, reference: &ItemRef) -> Option<&'a Item> {
         self.resolve_item(reference.name())
     }
@@ -305,16 +278,11 @@ impl Document {
     }
 
     /// The size of the picture `name` names and how long one turn of it
-    /// takes, with every `alias` followed, or `None` if there is no such
-    /// picture.
+    /// takes, or `None` if there is no such picture.
     ///
     /// There is no picture when the document has no item under the name,
     /// and when the item is a `palette` or a `rendering`, which are not
     /// pictures.
-    ///
-    /// The name is looked up as `get_item` does; what it names is measured
-    /// after any alias is followed to it: an alias that ends at a picture
-    /// gives that picture's answer.
     pub fn resolve_picture_info(&self, name: &ItemName) -> Option<crate::PictureInfo> {
         let item = self.resolve_item(name)?;
         Document::measure_item(item, self).ok().flatten()
@@ -344,57 +312,31 @@ impl Document {
         true
     }
 
-    /// The item a reference points at, with `alias`es followed, or the error
-    /// that says why none is reached.
+    /// The item a reference points at, or the error that says the name is
+    /// not in the document.
     ///
-    /// The document is the one place a written reference becomes the item it
-    /// names: [`Document::resolve`](Self::resolve) follows every alias. Only
-    /// when it finds nothing does the walk below run, to say which name was
-    /// missing or where a cycle starts.
-    ///
-    /// An alias whose chain comes back to a name it has already followed is
-    /// a [`ReferenceCycle`](DocumentError::ReferenceCycle).
+    /// The reference is looked up as it is written; there is no second name
+    /// for an item. A reference that comes back to the item it is written in
+    /// is a [`ReferenceCycle`](DocumentError::ReferenceCycle), and it is
+    /// reported by [`check_cycles`](Self::check_cycles).
     pub(crate) fn find<'a>(
         item: &ItemName,
         reference: &ItemRef,
         document: &'a Document,
     ) -> Result<&'a Item, DocumentError> {
-        if let Some(item) = document.resolve(reference) {
-            return Ok(item);
-        }
-        // An error names the reference as it is written, so the walk moves a
-        // cursor of its own and leaves `reference` alone.
-        let mut cursor = reference.name().clone();
-        let mut followed: Vec<ItemRef> = Vec::new();
-        loop {
-            // A chain that comes back to a name it has followed is a cycle:
-            // the references from where it comes back are the cycle, and the
-            // first of them is the one written on `item`.
-            if let Some(start) = followed.iter().position(|seen| seen.name() == &cursor) {
-                return Err(DocumentError::ReferenceCycle {
-                    item: item.clone(),
-                    references: followed.split_off(start),
-                });
-            }
-            followed.push(ItemRef::new(cursor.clone()));
-            let found = document.get_item(&cursor);
-            let found = found.ok_or_else(|| DocumentError::UnresolvedReference {
+        document
+            .resolve(reference)
+            .ok_or_else(|| DocumentError::UnresolvedReference {
                 item: item.clone(),
                 reference: reference.clone(),
-            })?;
-            match found {
-                Item::Alias(alias) => cursor = alias.item.name().clone(),
-                _ => return Ok(found),
-            }
-        }
+            })
     }
 
     /// Checks this document on its own.
     ///
     /// Every reference must find an item in the document, and the item it
-    /// finds must be of a kind the reference may point at; an `alias` is
-    /// followed to what it stands for. A reference that leads back to its
-    /// own item is an error.
+    /// finds must be of a kind the reference may point at. A reference that
+    /// leads back to its own item is an error.
     ///
     /// The pictures put together must fit: a `tilemap`'s tiles must be one
     /// size, a `timeline`'s frames must be one size, a frame must begin
@@ -436,10 +378,8 @@ impl Document {
     /// The size of the picture `item` names and how long one turn of it
     /// takes, or `None` if it names no picture.
     ///
-    /// The item is asked for as its name is given, without following an
-    /// alias, because an alias is not a picture: where an alias may stand
-    /// for one, the reference is resolved first. A `tint` is asked for its
-    /// `item` the same way, since a `tint` is a picture of its own.
+    /// A `tint` is asked for its `item` by its name, since a `tint` is a
+    /// picture of its own.
     fn measure_name(
         item: &ItemName,
         document: &Document,
@@ -550,11 +490,6 @@ impl Document {
                 }
             }
             Item::Tint(tint) => return Self::measure_name(tint.item.name(), document),
-            // An `alias` is not a picture: it is resolved where a reference is
-            // written, and what it names is measured there. Only a caller that
-            // asked for the alias itself reaches this, and it has no picture
-            // to give.
-            Item::Alias(_) => return Ok(None),
             Item::Palette(_) | Item::Rendering(_) => return Ok(None),
         };
         Ok(Some(info))
@@ -575,9 +510,7 @@ impl Document {
             // A `palette` and a `rendering` are not pictures: there is no
             // length to work out. Every other item has one, and a length that
             // does not fit is the only `Err` left once the references
-            // resolve and make no cycle. An item that names no picture at all
-            // is an `alias` of a `rendering`, which is allowed to name one,
-            // and has no length of its own.
+            // resolve and make no cycle.
             Self::measure_item(item, self)?;
         }
         Ok(())
@@ -652,17 +585,10 @@ impl Document {
 
     /// Walks from `item` through every reference it makes, and reports a
     /// walk that comes back to it.
-    ///
-    /// An `alias` is followed by [`find`](Self::find), so a cycle of
-    /// `alias`es is reported there; this walks the references of the items
-    /// that are not aliases, which place, hold, or mark other items, and
-    /// which a reference may come back to.
     fn check_cycles(&self, item: &Item) -> Result<(), DocumentError> {
-        // The items reached so far, by their resolved name. An item seen
-        // again is its own cycle elsewhere, and walking it again would only
-        // repeat that walk. Resolved, because two references that reach one
-        // item by different names -- through an alias, or from another
-        // document -- are the same item.
+        // The items reached so far, by their name. An item seen again is its
+        // own cycle elsewhere, and walking it again would only repeat that
+        // walk.
         let mut seen = alloc::collections::BTreeSet::new();
         let mut stack = vec![(item, Vec::new())];
         while let Some((current, walked)) = stack.pop() {
@@ -761,54 +687,10 @@ mod tests {
     }
 
     #[test]
-    fn resolve_follows_an_alias_to_the_item_it_stands_for() {
-        let document = parse(&format!(
-            r#"{},
-                {{"type":"alias","name":"puss","item":"cat"}}"#,
-            sprite("cat")
-        ));
-
-        let resolved = document
-            .resolve(&reference("puss"))
-            .expect("`puss` stands for `cat`");
-
-        assert_eq!(resolved.name(), &item_name("cat"));
-    }
-
-    #[test]
-    fn resolve_follows_a_chain_of_aliases_to_its_end() {
-        let document = parse(
-            r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"alias","name":"puss","item":"cat"},
-                {"type":"alias","name":"kitty","item":"puss"}"#,
-        );
-
-        let resolved = document
-            .resolve(&reference("kitty"))
-            .expect("`kitty` stands for `cat`");
-
-        assert_eq!(resolved.name(), &item_name("cat"));
-    }
-
-    #[test]
     fn resolve_answers_none_for_a_name_the_document_does_not_hold() {
         let document = parse(&sprite("cat"));
 
         assert_eq!(document.resolve(&reference("dog")), None);
-    }
-
-    #[test]
-    fn resolve_picture_info_follows_an_alias() {
-        let document = parse(
-            r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"alias","name":"puss","item":"cat"}"#,
-        );
-
-        assert!(document.resolve_picture_info(&item_name("cat")).is_some());
-        assert_eq!(
-            document.resolve_picture_info(&item_name("puss")),
-            document.resolve_picture_info(&item_name("cat"))
-        );
     }
 
     #[test]
@@ -823,21 +705,6 @@ mod tests {
     }
 
     #[test]
-    fn resolve_item_follows_a_chain_of_aliases_to_its_end() {
-        let document = parse(
-            r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"alias","name":"puss","item":"cat"},
-                {"type":"alias","name":"kitty","item":"puss"}"#,
-        );
-
-        let resolved = document
-            .resolve_item(&item_name("kitty"))
-            .expect("`kitty` stands for `cat`");
-
-        assert_eq!(resolved.name(), &item_name("cat"));
-    }
-
-    #[test]
     fn resolve_item_answers_none_for_a_name_the_document_does_not_hold() {
         let document = parse(&sprite("cat"));
 
@@ -845,42 +712,10 @@ mod tests {
     }
 
     #[test]
-    fn get_item_does_not_follow_an_alias() {
-        let document = parse(
-            r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"alias","name":"puss","item":"cat"}"#,
-        );
-
-        assert_eq!(
-            document
-                .get_item(&item_name("puss"))
-                .map(|item| item.kind()),
-            Some(crate::ItemKind::Alias)
-        );
-    }
-
-    #[test]
-    fn resolve_item_follows_an_alias_to_a_rendering() {
-        let document = parse(
-            r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"rendering","name":"alt","item":"cat"},
-                {"type":"alias","name":"main","item":"alt"}"#,
-        );
-
-        let rendering = document
-            .resolve_item(&item_name("main"))
-            .and_then(|item| item.as_rendering())
-            .expect("`main` names the rendering `alt`");
-
-        assert_eq!(rendering.name.as_str(), "alt");
-    }
-
-    #[test]
     fn as_rendering_answers_none_for_anything_that_is_not_a_rendering() {
         let document = parse(
             r#"{"type":"sprite","name":"cat","pixels":["⬛"]},
-                {"type":"rendering","name":"main","item":"cat"},
-                {"type":"alias","name":"also","item":"main"}"#,
+                {"type":"rendering","name":"main","item":"cat"}"#,
         );
 
         let rendering = |name: &str| {
@@ -889,7 +724,6 @@ mod tests {
                 .and_then(|item| item.as_rendering())
         };
         assert!(rendering("main").is_some());
-        assert!(rendering("also").is_some());
         assert_eq!(rendering("cat"), None);
         assert_eq!(rendering("dog"), None);
     }

@@ -131,7 +131,7 @@ Rules:
   nothing.
 - The same picture may be placed any number of times.
 - `item` may refer to a `sprite`, a `composition`, an `effect`, a
-  `tilemap`, a `timeline`, a `tint`, or an alias of one. A composition that
+  `tilemap`, a `timeline`, or a `tint`. A composition that
   (directly or indirectly) refers to itself is an error.
 - An element may be a picture longer than 1 tick (a `timeline`, or a
   composition built from one); `x` and `y` still apply, and the composition is
@@ -165,7 +165,7 @@ Members:
 Rules:
 
 - `item` may refer to a `sprite`, a `composition`, an `effect`, a
-  `tilemap`, a `timeline`, a `tint`, or to an alias of one. An effect that
+  `tilemap`, a `timeline`, or a `tint`. An effect that
   (directly or indirectly) refers to itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
   a key the operation does not define is an error, as for items.
@@ -198,35 +198,6 @@ Rules:
   negative corner is the same by the other side.
 
 
-## `alias`
-
-Another name for an item.
-
-```json
-{"type": "alias", "name": "g", "item": "grass"}
-```
-
-Members:
-
-- `name` (required) — the new name.
-- `item` (required) — what it stands for.
-
-Rules:
-
-- An alias refers to any item at all: a `sprite`, a `composition`, an
-  `effect`, a `tilemap`, a `timeline`, a `tint`, a `palette`, a
-  `rendering`, or another `alias`. Wherever an item may be referred to by
-  name, an alias of it may be used instead.
-- An alias does not change what the item is. A `rendering` is still not a
-  picture, so an alias of one may not be placed in a `composition`, used as
-  a `tile` or a `frame`, or drawn as the `item` of a `rendering`.
-- The original name keeps working; the alias adds a second name.
-- A cycle of aliases (`a` to `b` to `a`) is an error.
-- An alias has no `classes`.
-- The alias name shares the one namespace: it must not clash with any other
-  item's name.
-
-
 ## `tilemap`
 
 A picture built by tiling pictures on a grid.
@@ -248,7 +219,7 @@ Members:
 Rules:
 
 - Every cell names a picture: a `sprite`, a `composition`, an `effect`,
-  a `timeline`, a `tint`, or an alias of one. There is no empty cell: every
+  a `timeline`, or a `tint`. There is no empty cell: every
   cell must name a picture.
 - **All pictures used as tiles have the same size**, and that size is the cell
   size. If the pictures differ in size, it is an error.
@@ -339,7 +310,7 @@ Each element of `frames` is an object:
 
 - `item` (required) — the name of the picture to show. It may refer to a
   `sprite`, a `composition`, an `effect`, a `tilemap`, a `tint`,
-  another `timeline`, or an alias of one, 1 tick long or longer.
+  or another `timeline`, 1 tick long or longer.
 - `start` (optional, default 0) — where in the referred picture playback
   begins, in units. It may not be negative, and it may not be as long as or
   longer than the referred picture, which is an error. A picture 1 tick long
@@ -452,7 +423,7 @@ Rules:
 - `name` lives in the same namespace as every other item, so a tint can be
   referred to like any other item and two of one name are an error.
 - `item` may refer to a `sprite`, `composition`, `effect`, `tilemap`,
-  `timeline`, or an alias of one.
+  or `timeline`.
 - Every sprite the picture is built from, however deeply, is inside this
   tint. A `sprite` itself has no tint; a `tint` item is the only thing that
   gives one.
@@ -508,10 +479,8 @@ Members:
 
 - `name` (required) — a string; how the rendering is referred to.
 - `item` (required) — the picture to draw. It may refer to a `sprite`, a
-  `composition`, an `effect`, a `tilemap`, a `timeline`, a `tint`,
-  or an alias of one.
-- `palettes` (optional) — the palettes to draw it with, in order. Each may
-  be an alias of a palette.
+  `composition`, an `effect`, a `tilemap`, a `timeline`, or a `tint`.
+- `palettes` (optional) — the palettes to draw it with, in order.
 - `timescale` (optional, default 8) — how many units make one second: one
   unit lasts `1 / timescale` seconds.
 
@@ -532,7 +501,5 @@ Rules:
   need not have a rendering called `main`, and one that has none is not an
   error.
 - The renderer may be told to draw a rendering of any name.
-- Because a rendering has a name like any item, an `alias` can give another
-  rendering the name `main` when needed.
 - Writing a rendered picture to a file is the tool's business, not the
   language's: a rendering says what may be drawn, not where it goes.

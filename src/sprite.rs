@@ -74,8 +74,8 @@ impl Sprite {
     /// from, [`Colors::default`].
     ///
     /// `tints` are the tints the sprite sits inside: every rule's `tint` is
-    /// resolved through `document` before it is compared, so an alias of a
-    /// tint matches the tint it stands for. A rule with no `tint` or
+    /// resolved through `document` before it is compared. A rule with no
+    /// `tint` or
     /// `class` matches every sprite; a rule with both matches only a sprite
     /// inside that tint and carrying that class.
     ///

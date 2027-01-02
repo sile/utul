@@ -227,7 +227,7 @@ fn a_class_rule_without_the_tint_does_not_paint_a_sprite_inside_a_tint() {
 }
 
 #[test]
-fn an_alias_rendering_draws_the_picture_it_stands_for() {
+fn a_rendering_of_a_composition_draws_it_with_its_palette() {
     let document = load(
         r##"{"type":"sprite","name":"cat","pixels":["⬛"]},
     {"type":"palette","name":"warm","colors":[{"ink":"#cc3333"}]},
@@ -254,20 +254,6 @@ fn a_rendering_of_a_tint_draws_the_sprites_it_marks() {
     let frame = draw(&document, 0);
 
     assert_eq!(pixel(&frame, 0, 0), rgba(0xcc, 0x33, 0x33, 0xff));
-}
-
-#[test]
-fn an_alias_is_drawn_as_the_picture_it_stands_for() {
-    let document = load(
-        r##"{"type":"sprite","name":"cat","classes":["body"],"pixels":["⬛"]},
-    {"type":"alias","name":"kitty","item":"cat"},
-    {"type":"palette","name":"p","colors":[{"class":"body","ink":"#ff0000"}]},
-    {"type":"rendering","name":"main","item":"kitty","palettes":["p"]}"##,
-    );
-
-    let frame = draw(&document, 0);
-
-    assert_eq!(pixel(&frame, 0, 0), rgba(0xff, 0, 0, 0xff));
 }
 
 #[test]

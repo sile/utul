@@ -8,10 +8,6 @@ fn sprite(name: &str) -> String {
     format!(r#"{{"type":"sprite","name":"{name}","pixels":["⬛⬜"]}}"#)
 }
 
-fn alias(name: &str, item: &str) -> String {
-    format!(r#"{{"type":"alias","name":"{name}","item":"{item}"}}"#)
-}
-
 fn tint(name: &str, item: &str) -> String {
     format!(r#"{{"type":"tint","name":"{name}","item":"{item}"}}"#)
 }
@@ -139,38 +135,6 @@ fn a_rendering_is_not_a_picture() {
 }
 
 #[test]
-fn an_alias_may_stand_for_a_rendering() {
-    let text = with_header(&format!(
-        "{},{},{}",
-        sprite("cat"),
-        rendering("main", "cat", &[]),
-        alias("top", "main")
-    ));
-    check(&text).expect("an alias may point at a rendering");
-}
-
-#[test]
-fn an_alias_at_a_rendering_is_not_a_picture_where_it_is_placed() {
-    let text = with_header(&format!(
-        "{},{},{},{}",
-        sprite("cat"),
-        rendering("main", "cat", &[]),
-        alias("top", "main"),
-        composition("scene", &["top"])
-    ));
-    let err = check(&text).expect_err("`top` ends at a rendering");
-
-    let utul::DocumentError::WrongReferentKind {
-        reference, actual, ..
-    } = &err
-    else {
-        panic!("`top` ends at a rendering which is placed: {err}")
-    };
-    assert_eq!(reference.name().as_str(), "top");
-    assert_eq!(*actual, utul::ItemKind::Rendering);
-}
-
-#[test]
 fn a_palette_among_palettes_is_checked() {
     let text = with_header(&format!(
         "{},{},{},{}",
@@ -186,51 +150,6 @@ fn a_palette_among_palettes_is_checked() {
     };
     assert_eq!(item.as_str(), "main");
     assert_eq!(reference.name().as_str(), "cold");
-}
-
-#[test]
-fn an_alias_is_followed_to_its_item() {
-    let text = with_header(&format!(
-        "{},{},{}",
-        sprite("cat"),
-        alias("kitty", "cat"),
-        composition("scene", &["kitty"])
-    ));
-    check(&text).expect("`kitty` stands for `cat`");
-}
-
-#[test]
-fn an_alias_chain_is_followed() {
-    let text = with_header(&format!(
-        "{},{},{},{}",
-        sprite("cat"),
-        alias("kitty", "cat"),
-        alias("puss", "kitty"),
-        composition("scene", &["puss"])
-    ));
-    check(&text).expect("`puss` stands for `kitty`, which stands for `cat`");
-}
-
-#[test]
-fn an_alias_at_what_may_not_be_a_picture_is_reported_where_it_ends() {
-    let text = with_header(&format!(
-        "{},{},{},{},{}",
-        sprite("cat"),
-        tint("red", "cat"),
-        palette("warm", "red"),
-        alias("hot", "warm"),
-        composition("scene", &["hot"])
-    ));
-    let err = check(&text).expect_err("`hot` ends at a palette");
-
-    let utul::DocumentError::WrongReferentKind {
-        reference, actual, ..
-    } = &err
-    else {
-        panic!("an alias to a palette is placed: {err}")
-    };
-    assert_eq!(reference.name().as_str(), "hot");
-    assert_eq!(*actual, utul::ItemKind::Palette);
 }
 
 #[test]
@@ -265,28 +184,6 @@ fn an_item_that_names_itself_is_a_cycle() {
         .map(|r| r.name().as_str().to_string())
         .collect();
     assert_eq!(references, ["scene"]);
-}
-
-#[test]
-fn a_cycle_of_aliases_is_a_cycle() {
-    let text = with_header(&format!(
-        "{},{},{},{}",
-        sprite("cat"),
-        alias("puss", "kitty"),
-        alias("kitty", "puss"),
-        composition("scene", &["puss"])
-    ));
-    let err = check(&text).expect_err("`puss` and `kitty` name each other");
-
-    let utul::DocumentError::ReferenceCycle { item, references } = &err else {
-        panic!("`puss` and `kitty` name each other: {err}")
-    };
-    assert_eq!(item.as_str(), "puss");
-    let references: Vec<String> = references
-        .iter()
-        .map(|r| r.name().as_str().to_string())
-        .collect();
-    assert_eq!(references, ["kitty", "puss"]);
 }
 
 #[test]

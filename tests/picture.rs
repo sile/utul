@@ -128,42 +128,16 @@ fn a_tint_is_the_picture_it_holds() {
 }
 
 #[test]
-fn an_alias_stands_for_the_picture_it_names_where_a_reference_resolves_it() {
-    let document = document(
-        r#"[{"utul":"0.1"},
-           {"type":"sprite","name":"dot","pixels":["⬛⬜"]},
-           {"type":"alias","name":"also-dot","item":"dot"},
-           {"type":"composition","name":"scene","width":2,"height":1,"placements":[{"item":"also-dot"}]}]"#,
-    );
-
-    assert_eq!(
-        info(&document, "scene"),
-        utul::PictureInfo {
-            size: size(2, 1),
-            duration: utul::Ticks::new(1),
-        }
-    );
-    assert_eq!(
-        info(&document, "also-dot"),
-        utul::PictureInfo {
-            size: size(2, 1),
-            duration: utul::Ticks::new(1),
-        },
-        "an alias stands for the picture it names"
-    );
-}
-
-#[test]
 fn a_palette_and_a_rendering_have_no_picture_info() {
     let document = document(
         r#"[{"utul":"0.1"},
            {"type":"sprite","name":"dot","pixels":["⬛"]},
            {"type":"palette","name":"cats","colors":[]},
-           {"type":"rendering","name":"main","item":"dot"},
-           {"type":"alias","name":"also-cats","item":"cats"}]"#,
+           {"type":"rendering","name":"main","item":"dot"}
+           ]"#,
     );
 
-    for item in ["cats", "main", "also-cats"] {
+    for item in ["cats", "main"] {
         assert_eq!(
             document.resolve_picture_info(&name(item)),
             None,

@@ -29,7 +29,6 @@ pub const FORMAT_VERSION: &str = "0.1";
 /// [`SPEC.md`]: https://github.com/sile/utul/blob/main/SPEC.md
 pub const SPEC: &str = include_str!("../SPEC.md");
 
-mod alias;
 mod composition;
 mod document;
 mod effect;
@@ -50,7 +49,6 @@ mod timeline;
 mod timescale;
 mod tint;
 
-pub use alias::Alias;
 pub use composition::{Composition, Placement};
 pub use document::{Document, DocumentError};
 pub use effect::{Clip, Effect, Op};
