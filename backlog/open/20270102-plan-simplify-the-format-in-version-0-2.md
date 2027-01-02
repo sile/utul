@@ -36,6 +36,10 @@ which is a change to the language as well: it decides `note`, the string a
 reader writes on an item.
 - [ ] Implement the changes of the seven RFCs on `main`, in the order above;
 after each, the crate builds and the tests pass.
+(The first one, dropping references to other documents, is implemented in
+`f2807ab` and the commits around it, and its plan
+[20270102-plan-implement-references-within-one-document](../closed/20270102-plan-implement-references-within-one-document.md)
+is closed.)
 - [ ] Consider dropping `Document::check`, and checking by the JSON parse
 instead: the document's own items are the only thing that is checked once
 references to other documents are gone, so the check may be read as part
