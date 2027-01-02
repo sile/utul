@@ -22,7 +22,8 @@ A document is a single JSON file: an array of items.
   is read.
 - Within a document there is **one namespace shared by all items**: every
   item has a name, and a name must be unique across the whole document.
-  Defining the same name twice is an error. A name never contains `@`.
+  Defining the same name twice is an error. A name may contain any character,
+  `@` included.
 - The one exception is the header, which has no name (see *Version*).
 
 
@@ -53,37 +54,6 @@ Rules:
   `1.0` on are read is still being decided (see `backlog/`).
 - The header has no name and is not part of the namespace; nothing can refer
   to it.
-
-
-## Other documents
-
-A reference may name an item in another document, by putting `@` and a path
-after the name:
-
-```json
-{"type": "composition", "name": "scene", "width": 16, "height": 16,
- "placements": [{"item": "grass@common.json"}]}
-```
-
-Rules:
-
-- In `name@path`, the name is everything before the **first** `@`, and the
-  path is everything after it. The path may itself contain `@`.
-- The path is relative to the document that writes the reference. An
-  absolute path, or a path starting with `./` or `../`, is an error.
-- Wherever an item may be referred to by name, `name@path` may be written
-  instead. An alias may give such an item a local name, but it is not
-  required.
-- The two documents have **separate namespaces**: a name in one does not
-  clash with a name in the other. A name reachable only through `@` is not
-  part of this document's namespace.
-- Every item of the other document is visible from outside; nothing is
-  hidden. Its items refer to each other by their bare names inside their own
-  namespace; those inner references are not visible from this document, but
-  they still count when the item is drawn.
-- The same document reached by two different references is the same document:
-  its items are not duplicated.
-- A document that (directly or indirectly) refers to itself is an error.
 
 
 ## `sprite`
@@ -194,9 +164,8 @@ Members:
 Rules:
 
 - `item` may refer to a `sprite`, a `composition`, an `effect`, a
-  `tilemap`, a `timeline`, a `tint`, or to an alias of one. A name may
-  carry `@path` (see *Other documents*). An effect that (directly or
-  indirectly) refers to itself is an error.
+  `tilemap`, a `timeline`, a `tint`, or to an alias of one. An effect that
+  (directly or indirectly) refers to itself is an error.
 - Each element of `ops` is an object whose `op` member names the operation;
   a key the operation does not define is an error, as for items.
 - The result is a picture like any other: it may be placed in a composition,
@@ -250,8 +219,6 @@ Rules:
 - An alias does not change what the item is. A `rendering` is still not a
   picture, so an alias of one may not be placed in a `composition`, used as
   a `tile` or a `frame`, or drawn as the `item` of a `rendering`.
-- `item` may name an item in another document as `name@path` (see *Other
-  documents*); this gives that item a name in the current document.
 - The original name keeps working; the alias adds a second name.
 - A cycle of aliases (`a` to `b` to `a`) is an error.
 - An alias has no `classes`.
@@ -422,8 +389,8 @@ Members:
 
 Each element of `colors` is an object:
 
-- `tint` (optional) — the name of a `tint` item, `name@path` included;
-  matches every sprite inside it (see `tint`).
+- `tint` (optional) — the name of a `tint` item; matches every sprite
+  inside it (see `tint`).
 - `class` (optional) — a class of a sprite to colour.
 - `ink` (optional) — the colour of an ink cell.
 - `blank` (optional) — the colour of a blank cell.
@@ -484,8 +451,7 @@ Rules:
 - `name` lives in the same namespace as every other item, so a tint can be
   referred to like any other item and two of one name are an error.
 - `item` may refer to a `sprite`, `composition`, `effect`, `tilemap`,
-  `timeline`, or an alias of one, and may carry `@path` (see *Other
-  documents*).
+  `timeline`, or an alias of one.
 - Every sprite the picture is built from, however deeply, is inside this
   tint. A `sprite` itself has no tint; a `tint` item is the only thing that
   gives one.
@@ -542,9 +508,9 @@ Members:
 - `name` (required) — a string; how the rendering is referred to.
 - `item` (required) — the picture to draw. It may refer to a `sprite`, a
   `composition`, an `effect`, a `tilemap`, a `timeline`, a `tint`,
-  or an alias of one, and may carry `@path` (see *Other documents*).
+  or an alias of one.
 - `palettes` (optional) — the palettes to draw it with, in order. Each may
-  carry `@path`, and each may be an alias of a palette.
+  be an alias of a palette.
 - `timescale` (optional, default 8) — how many units make one second: one
   unit lasts `1 / timescale` seconds.
 
@@ -569,5 +535,3 @@ Rules:
   rendering the name `main` when needed.
 - Writing a rendered picture to a file is the tool's business, not the
   language's: a rendering says what may be drawn, not where it goes.
-- Another document's renderings, reached by `name@path`, are just items of
-  that document: they say nothing about this one.

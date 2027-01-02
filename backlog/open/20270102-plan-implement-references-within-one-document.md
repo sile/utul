@@ -22,7 +22,7 @@ and the test that refuses one goes). Read back a name written with `@`.
   `DocumentPath` may go altogether with it -- if nothing else needs a
   path, the type is removed in the `Library` step; if something does, only
   the path on a name goes.
-- [ ] `SPEC.md`: remove *Other documents*, and the mentions of `name@path`
+- [x] `SPEC.md`: remove *Other documents*, and the mentions of `name@path`
   in the item sections.
 - [ ] `Library` goes, and what it held moves to `Document`:
   - `src/library.rs` is deleted and `Library` is no longer exported;
