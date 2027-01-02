@@ -166,7 +166,7 @@ mod tests {
     }
 
     fn name(at: &str, local_name: &str) -> ItemName {
-        ItemName::new(path(at), local_name).expect("the test name is a name")
+        ItemName::new(path(at), local_name)
     }
 
     fn draw_at(

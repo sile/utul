@@ -43,9 +43,12 @@ fn name_and_item_are_required() {
 }
 
 #[test]
-fn an_alias_name_may_not_hold_an_at() {
+fn an_alias_name_may_hold_an_at() {
     let text = r#"[{"utul":"0.1"},{"type":"alias","name": "g@a.json", "item": "grass"}]"#;
-    utul::Document::parse(path("a.json"), text).expect_err("an item name never holds `@`");
+    let document = utul::Document::parse(path("a.json"), text)
+        .expect("`@` is an ordinary character of a name");
+
+    assert_eq!(document.items()[0].name().local_name(), "g@a.json");
 }
 
 #[test]

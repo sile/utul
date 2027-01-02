@@ -282,7 +282,7 @@ mod tests {
     }
 
     fn item_name(at: &str, local_name: &str) -> ItemName {
-        ItemName::new(path(at), local_name).expect("the test name has no `@`")
+        ItemName::new(path(at), local_name)
     }
 
     fn reference(at: &str, local_name: &str) -> ItemRef {

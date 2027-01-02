@@ -31,7 +31,7 @@ let document = Document::parse(path.clone(), text).expect("the document is valid
 let mut library = Library::new();
 library.add(document).expect("the document is checked");
 
-let name = ItemName::new(path, "main").expect("the name has no `@`");
+let name = ItemName::new(path, "main");
 let rendering = library
     .resolve_item(&name)
     .and_then(|item| item.as_rendering())

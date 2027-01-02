@@ -15,7 +15,7 @@ fn library(at: &str, text: &str) -> utul::Library {
 }
 
 fn name(at: &str, text: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), text).expect("the test name is a name")
+    utul::ItemName::new(path(at), text)
 }
 
 fn info(library: &utul::Library, item: &str) -> utul::PictureInfo {

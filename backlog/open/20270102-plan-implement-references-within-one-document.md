@@ -11,7 +11,7 @@ reads another document. `SPEC.md`'s *Other documents* section is gone.
 
 ## Steps
 
-- [ ] `ItemName`: a name may contain `@` (`ItemName::new` can no longer fail,
+- [x] `ItemName`: a name may contain `@` (`ItemName::new` can no longer fail,
 and the test that refuses one goes). Read back a name written with `@`.
 - [ ] `ItemRef`: parsing no longer splits at `@`; a reference is a name in
   the document it is written in. Writing it is its local name.

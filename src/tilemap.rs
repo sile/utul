@@ -234,7 +234,7 @@ mod tests {
     }
 
     fn name(local_name: &str) -> ItemName {
-        ItemName::new(path("a.json"), local_name).expect("the test name is a name")
+        ItemName::new(path("a.json"), local_name)
     }
 
     fn palette<'a>(library: &'a Library, local_name: &str) -> &'a Palette {

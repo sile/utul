@@ -7,8 +7,8 @@ use crate::DocumentPath;
 
 /// The name an item is written under, in the document it is written in.
 ///
-/// A name does not contain `@`; `@` separates a reference from the document
-/// it points into, and an item is never defined with one.
+/// A name may contain `@`; with no other document to refer to, `@` is an
+/// ordinary character of a name, not a separator between a name and a path.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ItemName {
     path: DocumentPath,
@@ -16,17 +16,14 @@ pub struct ItemName {
 }
 
 impl ItemName {
-    /// Makes a name in the document at `path`, or returns `None` if
-    /// `local_name` contains `@`.
-    pub fn new<S>(path: DocumentPath, local_name: S) -> Option<Self>
+    /// Makes a name in the document at `path`.
+    pub fn new<S>(path: DocumentPath, local_name: S) -> Self
     where
         S: Into<String>,
     {
-        let local_name = local_name.into();
-        if local_name.contains('@') {
-            None
-        } else {
-            Some(Self { path, local_name })
+        Self {
+            path,
+            local_name: local_name.into(),
         }
     }
 
@@ -39,8 +36,7 @@ impl ItemName {
             .to_member("name")?
             .required()?
             .to_unquoted_string_str()?;
-        Self::new(path.clone(), text.as_ref())
-            .ok_or_else(|| value.invalid("an item name must not contain `@`"))
+        Ok(Self::new(path.clone(), text.as_ref()))
     }
 
     /// Writes the name as the `name` member of an item.
@@ -122,25 +118,26 @@ mod tests {
     #[test]
     fn name_keeps_its_document_and_local_name() {
         let path = DocumentPath::new("shared.json").unwrap();
-        let name = ItemName::new(path.clone(), "red").unwrap();
+        let name = ItemName::new(path.clone(), "red");
         assert_eq!(name.path(), &path);
         assert_eq!(name.local_name(), "red");
     }
 
     #[test]
-    fn a_local_name_with_at_is_refused() {
+    fn a_local_name_may_contain_at() {
         let path = DocumentPath::new("a.json").unwrap();
-        assert_eq!(ItemName::new(path, "red@shared.json"), None);
+        let name = ItemName::new(path, "red@shared.json");
+        assert_eq!(name.local_name(), "red@shared.json");
     }
 
     #[test]
     fn names_are_equal_when_their_document_and_local_name_are() {
         let shared = DocumentPath::new("shared.json").unwrap();
         let other = DocumentPath::new("other.json").unwrap();
-        let red = ItemName::new(shared.clone(), "red").unwrap();
-        assert_eq!(red, ItemName::new(shared.clone(), "red").unwrap());
-        assert_ne!(red, ItemName::new(shared.clone(), "blue").unwrap());
-        assert_ne!(red, ItemName::new(other, "red").unwrap());
+        let red = ItemName::new(shared.clone(), "red");
+        assert_eq!(red, ItemName::new(shared.clone(), "red"));
+        assert_ne!(red, ItemName::new(shared.clone(), "blue"));
+        assert_ne!(red, ItemName::new(other, "red"));
     }
 
     #[test]
@@ -148,21 +145,21 @@ mod tests {
         let json = parse(r#"{"name": "cat"}"#);
         let at = DocumentPath::new("d/e/cat.json").unwrap();
 
-        let name = ItemName::from_json_member(&at, json.value()).expect("`cat` has no `@`");
+        let name = ItemName::from_json_member(&at, json.value()).expect("`cat` is a name");
 
         assert_eq!(name.path(), &at);
         assert_eq!(name.local_name(), "cat");
     }
 
     #[test]
-    fn a_name_written_with_at_is_not_read() {
+    fn a_name_written_with_at_is_read() {
         let json = parse(r#"{"name": "cat@other.json"}"#);
         let at = DocumentPath::new("cat.json").unwrap();
 
-        let err =
-            ItemName::from_json_member(&at, json.value()).expect_err("`cat@other.json` has an `@`");
+        let name = ItemName::from_json_member(&at, json.value())
+            .expect("`@` is an ordinary character of a name");
 
-        assert!(err.to_string().contains('@'), "{err}");
+        assert_eq!(name.local_name(), "cat@other.json");
     }
 
     #[test]
@@ -176,7 +173,7 @@ mod tests {
     #[test]
     fn a_name_is_written_as_the_name_member() {
         let path = DocumentPath::new("d/e/cat.json").unwrap();
-        let name = ItemName::new(path, "cat").unwrap();
+        let name = ItemName::new(path, "cat");
 
         let text = nojson::object(|f| name.fmt_json_member(f)).to_string();
 
@@ -186,7 +183,7 @@ mod tests {
     #[test]
     fn a_name_prints_its_document_too() {
         let path = DocumentPath::new("d/e/cat.json").unwrap();
-        let name = ItemName::new(path, "cat").unwrap();
+        let name = ItemName::new(path, "cat");
 
         assert_eq!(name.to_string(), "cat@d/e/cat.json");
     }

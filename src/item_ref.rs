@@ -124,8 +124,7 @@ impl ItemRef {
                 (name, path.join(&written))
             }
         };
-        let name = ItemName::new(at, local_name)
-            .ok_or_else(|| value.invalid("an item name must not contain `@`"))?;
+        let name = ItemName::new(at, local_name);
         Ok(Self::new(name))
     }
 
@@ -250,7 +249,7 @@ mod tests {
     #[test]
     fn a_reference_in_the_same_document_is_written_as_its_local_name() {
         let at = DocumentPath::new("d/e/bar.json").unwrap();
-        let item = ItemRef::new(ItemName::new(at.clone(), "red").unwrap());
+        let item = ItemRef::new(ItemName::new(at.clone(), "red"));
 
         let text = nojson::json(|f| item.fmt_json_value(&at, f)).to_string();
 
@@ -261,7 +260,7 @@ mod tests {
     fn a_reference_in_another_document_is_written_as_its_relative_path() {
         let at = DocumentPath::new("d/e/bar.json").unwrap();
         let shared = DocumentPath::new("d/e/shared.json").unwrap();
-        let item = ItemRef::new(ItemName::new(shared, "red").unwrap());
+        let item = ItemRef::new(ItemName::new(shared, "red"));
 
         let text = nojson::json(|f| item.fmt_json_value(&at, f)).to_string();
 
@@ -285,7 +284,7 @@ mod tests {
     #[test]
     fn a_reference_prints_like_the_name_it_names() {
         let shared = DocumentPath::new("d/e/shared.json").unwrap();
-        let name = ItemName::new(shared, "red").unwrap();
+        let name = ItemName::new(shared, "red");
         let item = ItemRef::new(name.clone());
 
         assert_eq!(item.to_string(), "red@d/e/shared.json");
@@ -296,7 +295,7 @@ mod tests {
     fn a_reference_in_a_document_outside_the_directory_fails_to_be_written() {
         let at = DocumentPath::new("d/e/bar.json").unwrap();
         let root = DocumentPath::new("shared.json").unwrap();
-        let item = ItemRef::new(ItemName::new(root, "red").unwrap());
+        let item = ItemRef::new(ItemName::new(root, "red"));
 
         let mut out = String::new();
         let result = core::fmt::write(

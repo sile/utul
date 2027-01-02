@@ -225,7 +225,7 @@ mod tests {
     }
 
     fn name(document: &str, local_name: &str) -> ItemName {
-        ItemName::new(path(document), local_name).expect("the test name has no `@`")
+        ItemName::new(path(document), local_name)
     }
 
     fn red() -> Rgba {

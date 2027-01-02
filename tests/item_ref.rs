@@ -3,7 +3,7 @@ fn path(text: &str) -> utul::DocumentPath {
 }
 
 fn item_name(at: &str, local_name: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), local_name).expect("the test name has no `@`")
+    utul::ItemName::new(path(at), local_name)
 }
 
 #[test]

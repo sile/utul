@@ -8,7 +8,7 @@ fn document(at: &str, items: &str) -> utul::Document {
 }
 
 fn name(at: &str, local_name: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), local_name).expect("the test name has no `@`")
+    utul::ItemName::new(path(at), local_name)
 }
 
 fn library(documents: &[(&str, &str)]) -> utul::Library {

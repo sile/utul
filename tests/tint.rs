@@ -22,7 +22,7 @@ fn a_tint_holds_a_name_and_the_picture_it_marks() {
     assert_eq!(tint.name.local_name(), "night");
     assert_eq!(
         tint.item,
-        utul::ItemRef::new(utul::ItemName::new(path("a.json"), "cat").expect("no `@`"))
+        utul::ItemRef::new(utul::ItemName::new(path("a.json"), "cat"))
     );
 }
 

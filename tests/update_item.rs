@@ -30,7 +30,7 @@ fn sprite(name: &str, pixels: &[&str]) -> utul::Sprite {
         })
         .collect();
     utul::Sprite {
-        name: utul::ItemName::new(path("a.json"), name).expect("the name is valid"),
+        name: utul::ItemName::new(path("a.json"), name),
         classes: Default::default(),
         pixels: utul::SpritePixels::new(lines).expect("the rows are the same length"),
     }
@@ -53,7 +53,7 @@ fn update_item_replaces_the_item_of_the_same_name() {
 
     assert!(updated);
     let cat = document
-        .get_item(&utul::ItemName::new(path("a.json"), "cat").unwrap())
+        .get_item(&utul::ItemName::new(path("a.json"), "cat"))
         .unwrap();
     let utul::Item::Sprite(cat) = cat else {
         panic!("the item is a sprite")

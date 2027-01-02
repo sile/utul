@@ -30,7 +30,7 @@ fn library(documents: &[(&str, &str)]) -> utul::Library {
 }
 
 fn name(at: &str, local_name: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), local_name).expect("the test name has no `@`")
+    utul::ItemName::new(path(at), local_name)
 }
 
 /// Draws the rendering called `main` of the document at `at` at `tick`.

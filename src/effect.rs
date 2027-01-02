@@ -226,7 +226,7 @@ mod tests {
     }
 
     fn name(local_name: &str) -> ItemName {
-        ItemName::new(path("a.json"), local_name).expect("the test name is a name")
+        ItemName::new(path("a.json"), local_name)
     }
 
     fn draw_at(library: &Library, local_name: &str, tick: u32) -> Option<crate::Frame> {

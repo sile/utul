@@ -8,7 +8,7 @@ fn path(text: &str) -> utul::DocumentPath {
 }
 
 fn item_name(at: &str, local_name: &str) -> utul::ItemName {
-    utul::ItemName::new(path(at), local_name).expect("the test name has no `@`")
+    utul::ItemName::new(path(at), local_name)
 }
 
 #[test]
@@ -20,8 +20,9 @@ fn a_name_is_in_the_document_it_is_written_in() {
 }
 
 #[test]
-fn an_item_name_with_an_at_is_refused() {
-    assert_eq!(utul::ItemName::new(path("a.json"), "cat@other"), None);
+fn an_item_name_with_an_at_is_a_name() {
+    let name = utul::ItemName::new(path("a.json"), "cat@other");
+    assert_eq!(name.local_name(), "cat@other");
 }
 
 #[test]
@@ -38,14 +39,14 @@ fn a_name_is_read_as_the_name_of_the_document_it_is_written_in() {
 }
 
 #[test]
-fn an_item_name_with_an_at_is_refused_in_a_document() {
-    let err = utul::Document::parse(
+fn an_item_name_with_an_at_is_read_in_a_document() {
+    let document = utul::Document::parse(
         path("cat.json"),
         r#"[{"utul":"0.1"},{"type":"sprite","name":"cat@other.json","pixels":[]}]"#,
     )
-    .expect_err("`cat@other.json` has an `@`");
+    .expect("`@` is an ordinary character of a name");
 
-    assert!(err.to_string().contains('@'), "{err}");
+    assert_eq!(document.items()[0].name().local_name(), "cat@other.json");
 }
 
 #[test]
