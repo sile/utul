@@ -70,7 +70,7 @@ fn update_item_keeps_the_order_of_the_items() {
     let names: Vec<&str> = document
         .items()
         .iter()
-        .map(|item| item.name().local_name())
+        .map(|item| item.name().as_str())
         .collect();
     assert_eq!(names, ["cat", "dog"]);
 }
@@ -84,7 +84,7 @@ fn update_item_answers_false_for_a_name_the_document_does_not_hold() {
 
     assert!(!updated);
     assert_eq!(document.items().len(), 1);
-    assert_eq!(document.items()[0].name().local_name(), "cat");
+    assert_eq!(document.items()[0].name().as_str(), "cat");
 }
 
 #[test]

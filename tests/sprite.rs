@@ -15,7 +15,7 @@ fn sprite(text: &str) -> utul::Sprite {
 fn a_sprite_is_read_from_its_grid() {
     let sprite = sprite(r#""name": "cat", "pixels": ["⬛⬜", "⬜⬛"]"#);
 
-    assert_eq!(sprite.name.local_name(), "cat");
+    assert_eq!(sprite.name.as_str(), "cat");
     assert_eq!(sprite.pixels.size(), utul::Size::new(2, 2));
     assert_eq!(
         sprite.pixels.lines()[0].pixels(),

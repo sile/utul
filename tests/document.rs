@@ -21,7 +21,7 @@ fn a_document_is_read_into_its_items() {
     let utul::Item::Sprite(cat) = &document.items()[0] else {
         panic!("the item is a sprite")
     };
-    assert_eq!(cat.name.local_name(), "cat");
+    assert_eq!(cat.name.as_str(), "cat");
 }
 
 #[test]

@@ -17,8 +17,8 @@ fn load(items: &str) -> utul::Document {
     document
 }
 
-fn name(local_name: &str) -> utul::ItemName {
-    utul::ItemName::new(local_name)
+fn name(text: &str) -> utul::ItemName {
+    utul::ItemName::new(text)
 }
 
 /// Draws the rendering called `main` at `tick`.

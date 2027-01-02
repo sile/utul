@@ -92,8 +92,8 @@ fn a_name_no_item_has_is_unresolved() {
     let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
         panic!("`dog` is unresolved: {err}")
     };
-    assert_eq!(item.local_name(), "scene");
-    assert_eq!(reference.name().local_name(), "dog");
+    assert_eq!(item.as_str(), "scene");
+    assert_eq!(reference.name().as_str(), "dog");
 }
 
 #[test]
@@ -116,8 +116,8 @@ fn a_reference_to_a_palette_as_a_picture_is_of_the_wrong_kind() {
     else {
         panic!("a palette is placed: {err}")
     };
-    assert_eq!(item.local_name(), "scene");
-    assert_eq!(reference.name().local_name(), "warm");
+    assert_eq!(item.as_str(), "scene");
+    assert_eq!(reference.name().as_str(), "warm");
     assert_eq!(*expected, utul::ReferentKind::Picture);
     assert_eq!(*actual, utul::ItemKind::Palette);
 }
@@ -166,7 +166,7 @@ fn an_alias_at_a_rendering_is_not_a_picture_where_it_is_placed() {
     else {
         panic!("`top` ends at a rendering which is placed: {err}")
     };
-    assert_eq!(reference.name().local_name(), "top");
+    assert_eq!(reference.name().as_str(), "top");
     assert_eq!(*actual, utul::ItemKind::Rendering);
 }
 
@@ -184,8 +184,8 @@ fn a_palette_among_palettes_is_checked() {
     let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
         panic!("`cold` is unresolved: {err}")
     };
-    assert_eq!(item.local_name(), "main");
-    assert_eq!(reference.name().local_name(), "cold");
+    assert_eq!(item.as_str(), "main");
+    assert_eq!(reference.name().as_str(), "cold");
 }
 
 #[test]
@@ -229,7 +229,7 @@ fn an_alias_at_what_may_not_be_a_picture_is_reported_where_it_ends() {
     else {
         panic!("an alias to a palette is placed: {err}")
     };
-    assert_eq!(reference.name().local_name(), "hot");
+    assert_eq!(reference.name().as_str(), "hot");
     assert_eq!(*actual, utul::ItemKind::Palette);
 }
 
@@ -244,7 +244,7 @@ fn a_reference_with_an_at_is_a_name_which_no_item_has() {
     let utul::DocumentError::UnresolvedReference { reference, .. } = &err else {
         panic!("`cat@pets.json` is not defined: {err}")
     };
-    assert_eq!(reference.name().local_name(), "cat@pets.json");
+    assert_eq!(reference.name().as_str(), "cat@pets.json");
 }
 
 #[test]
@@ -259,10 +259,10 @@ fn an_item_that_names_itself_is_a_cycle() {
     let utul::DocumentError::ReferenceCycle { item, references } = &err else {
         panic!("`scene` names itself: {err}")
     };
-    assert_eq!(item.local_name(), "scene");
+    assert_eq!(item.as_str(), "scene");
     let references: Vec<String> = references
         .iter()
-        .map(|r| r.name().local_name().to_string())
+        .map(|r| r.name().as_str().to_string())
         .collect();
     assert_eq!(references, ["scene"]);
 }
@@ -281,10 +281,10 @@ fn a_cycle_of_aliases_is_a_cycle() {
     let utul::DocumentError::ReferenceCycle { item, references } = &err else {
         panic!("`puss` and `kitty` name each other: {err}")
     };
-    assert_eq!(item.local_name(), "puss");
+    assert_eq!(item.as_str(), "puss");
     let references: Vec<String> = references
         .iter()
-        .map(|r| r.name().local_name().to_string())
+        .map(|r| r.name().as_str().to_string())
         .collect();
     assert_eq!(references, ["kitty", "puss"]);
 }
@@ -319,8 +319,8 @@ fn a_tilemap_of_pictures_of_different_sizes_is_an_error() {
     else {
         panic!("the tiles are not the same size: {err}")
     };
-    assert_eq!(item.local_name(), "field");
-    assert_eq!(reference.name().local_name(), "tall");
+    assert_eq!(item.as_str(), "field");
+    assert_eq!(reference.name().as_str(), "tall");
     assert_eq!(*expected, utul::Size::new(2, 1));
     assert_eq!(*actual, utul::Size::new(1, 2));
 }
@@ -351,8 +351,8 @@ fn a_timeline_of_pictures_of_different_sizes_is_an_error() {
     else {
         panic!("the frames are not the same size: {err}")
     };
-    assert_eq!(item.local_name(), "walk");
-    assert_eq!(reference.name().local_name(), "tall");
+    assert_eq!(item.as_str(), "walk");
+    assert_eq!(reference.name().as_str(), "tall");
 }
 
 #[test]
@@ -385,8 +385,8 @@ fn a_frame_that_begins_at_the_end_of_its_picture_is_an_error() {
     else {
         panic!("`start` is as long as the picture: {err}")
     };
-    assert_eq!(item.local_name(), "walk");
-    assert_eq!(reference.name().local_name(), "long");
+    assert_eq!(item.as_str(), "walk");
+    assert_eq!(reference.name().as_str(), "long");
     assert_eq!(start.get(), 3);
     assert_eq!(duration.get(), 3);
 }
@@ -419,8 +419,8 @@ fn a_palette_that_names_a_tint_no_item_has_is_unresolved() {
     let utul::DocumentError::UnresolvedReference { item, reference } = &err else {
         panic!("`red` is unresolved: {err}")
     };
-    assert_eq!(item.local_name(), "warm");
-    assert_eq!(reference.name().local_name(), "red");
+    assert_eq!(item.as_str(), "warm");
+    assert_eq!(reference.name().as_str(), "red");
 }
 
 #[test]
@@ -443,8 +443,8 @@ fn a_palette_whose_tint_is_not_a_tint_is_of_the_wrong_kind() {
     else {
         panic!("`red` is a timeline: {err}")
     };
-    assert_eq!(item.local_name(), "warm");
-    assert_eq!(reference.name().local_name(), "red");
+    assert_eq!(item.as_str(), "warm");
+    assert_eq!(reference.name().as_str(), "red");
     assert_eq!(*expected, utul::ReferentKind::Tint);
     assert_eq!(*actual, utul::ItemKind::Timeline);
 }
@@ -461,7 +461,7 @@ fn a_palette_naming_a_tint_with_an_at_names_it_in_this_document() {
     let utul::DocumentError::UnresolvedReference { reference, .. } = &err else {
         panic!("`red@shared.json` is a name in this document: {err}")
     };
-    assert_eq!(reference.name().local_name(), "red@shared.json");
+    assert_eq!(reference.name().as_str(), "red@shared.json");
 }
 
 #[test]
@@ -494,10 +494,10 @@ fn two_compositions_that_place_each_other_are_a_cycle() {
     let utul::DocumentError::ReferenceCycle { item, references } = &err else {
         panic!("`a` and `b` place each other: {err}")
     };
-    assert_eq!(item.local_name(), "a");
+    assert_eq!(item.as_str(), "a");
     let references: Vec<String> = references
         .iter()
-        .map(|r| r.name().local_name().to_string())
+        .map(|r| r.name().as_str().to_string())
         .collect();
     assert_eq!(references, ["b", "a"]);
 }
@@ -553,6 +553,6 @@ fn a_tilemap_at_the_limit_is_checked() {
     let utul::DocumentError::SizeOverLimit { item, size } = &err else {
         panic!("the tilemap is over the limit: {err}")
     };
-    assert_eq!(item.local_name(), "past");
+    assert_eq!(item.as_str(), "past");
     assert_eq!(*size, utul::Size::new(33 * 32, 32));
 }

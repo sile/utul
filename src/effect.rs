@@ -211,13 +211,13 @@ mod tests {
         document
     }
 
-    fn name(local_name: &str) -> ItemName {
-        ItemName::new(local_name)
+    fn name(text: &str) -> ItemName {
+        ItemName::new(text)
     }
 
-    fn draw_at(library: &Document, local_name: &str, tick: u32) -> Option<crate::Frame> {
+    fn draw_at(library: &Document, text: &str, tick: u32) -> Option<crate::Frame> {
         let item = library
-            .resolve(&ItemRef::new(name(local_name)))
+            .resolve(&ItemRef::new(name(text)))
             .expect("the item is there");
         let mut ctx = DrawContext::new(library, Ticks::new(tick), &[]);
         item.draw(&mut ctx)

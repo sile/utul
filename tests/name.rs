@@ -4,16 +4,16 @@ fn key() -> nojson::RawJsonOwned {
 }
 
 #[test]
-fn a_name_keeps_its_local_name() {
+fn a_name_keeps_its_name() {
     let name = utul::ItemName::new("red");
 
-    assert_eq!(name.local_name(), "red");
+    assert_eq!(name.as_str(), "red");
 }
 
 #[test]
 fn an_item_name_with_an_at_is_a_name() {
     let name = utul::ItemName::new("cat@other");
-    assert_eq!(name.local_name(), "cat@other");
+    assert_eq!(name.as_str(), "cat@other");
 }
 
 #[test]
@@ -23,7 +23,7 @@ fn a_name_is_read_as_the_name_of_the_item() {
             .expect("the document is valid");
 
     let name = document.items()[0].name();
-    assert_eq!(name.local_name(), "cat");
+    assert_eq!(name.as_str(), "cat");
 }
 
 #[test]
@@ -33,7 +33,7 @@ fn an_item_name_with_an_at_is_read_in_a_document() {
     )
     .expect("`@` is an ordinary character of a name");
 
-    assert_eq!(document.items()[0].name().local_name(), "cat@other.json");
+    assert_eq!(document.items()[0].name().as_str(), "cat@other.json");
 }
 
 #[test]

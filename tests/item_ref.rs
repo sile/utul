@@ -25,7 +25,7 @@ fn an_item_reference_is_read_as_a_name() {
         _ => panic!("the item is an alias"),
     };
 
-    assert_eq!(item.name().local_name(), "cat");
+    assert_eq!(item.name().as_str(), "cat");
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn a_reference_with_at_is_a_name_containing_at() {
         _ => panic!("the item is an alias"),
     };
 
-    assert_eq!(item.name().local_name(), "cat@shared.json");
+    assert_eq!(item.name().as_str(), "cat@shared.json");
 }
 
 #[test]
@@ -53,7 +53,7 @@ fn a_reference_is_not_split_at_at() {
         _ => panic!("the item is an alias"),
     };
 
-    assert_eq!(item.name().local_name(), "cat@a/b@c.json");
+    assert_eq!(item.name().as_str(), "cat@a/b@c.json");
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn any_text_after_at_is_a_name() {
         let utul::Item::Alias(alias) = &document.items()[0] else {
             panic!("the item is an alias");
         };
-        assert_eq!(alias.item.name().local_name(), format!("cat@{written}"));
+        assert_eq!(alias.item.name().as_str(), format!("cat@{written}"));
     }
 }
 

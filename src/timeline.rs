@@ -158,20 +158,20 @@ mod tests {
         document
     }
 
-    fn name(local_name: &str) -> ItemName {
-        ItemName::new(local_name)
+    fn name(text: &str) -> ItemName {
+        ItemName::new(text)
     }
 
-    fn palette<'a>(library: &'a Document, local_name: &str) -> &'a crate::Palette {
-        match library.get_item(&name(local_name)) {
+    fn palette<'a>(library: &'a Document, text: &str) -> &'a crate::Palette {
+        match library.get_item(&name(text)) {
             Some(Item::Palette(palette)) => palette,
-            item => panic!("`{local_name}` is not a palette: {item:?}"),
+            item => panic!("`{text}` is not a palette: {item:?}"),
         }
     }
 
-    fn draw_at(library: &Document, local_name: &str, tick: u32) -> Option<crate::Frame> {
+    fn draw_at(library: &Document, text: &str, tick: u32) -> Option<crate::Frame> {
         let item = library
-            .resolve(&ItemRef::new(name(local_name)))
+            .resolve(&ItemRef::new(name(text)))
             .expect("the item is there");
         let mut ctx = DrawContext::new(library, Ticks::new(tick), &[]);
         item.draw(&mut ctx)
@@ -189,10 +189,10 @@ mod tests {
     const RED_BLUE_PALETTE: &str = r##"{"type":"palette","name":"p","colors":[
         {"class":"red","ink":"#ff0000"},{"class":"blue","ink":"#0000ff"}]}"##;
 
-    fn draw_with_palette(library: &Document, local_name: &str, tick: u32) -> Option<crate::Frame> {
+    fn draw_with_palette(library: &Document, text: &str, tick: u32) -> Option<crate::Frame> {
         let p = palette(library, "p");
         let item = library
-            .resolve(&ItemRef::new(name(local_name)))
+            .resolve(&ItemRef::new(name(text)))
             .expect("the item is there");
         let palettes = [p];
         let mut ctx = DrawContext::new(library, Ticks::new(tick), &palettes);

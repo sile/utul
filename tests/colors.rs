@@ -5,8 +5,8 @@ fn load(items: &str) -> utul::Document {
     document
 }
 
-fn name(local_name: &str) -> utul::ItemName {
-    utul::ItemName::new(local_name)
+fn name(text: &str) -> utul::ItemName {
+    utul::ItemName::new(text)
 }
 
 fn sprite(document: &utul::Document, id: &utul::ItemName) -> utul::Sprite {

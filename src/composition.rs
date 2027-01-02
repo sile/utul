@@ -151,8 +151,8 @@ mod tests {
         document
     }
 
-    fn name(_at: &str, local_name: &str) -> ItemName {
-        ItemName::new(local_name)
+    fn name(_at: &str, text: &str) -> ItemName {
+        ItemName::new(text)
     }
 
     fn draw_at(
@@ -169,10 +169,10 @@ mod tests {
         item.draw(&mut ctx)
     }
 
-    fn palette<'a>(library: &'a Document, at: &str, local_name: &str) -> &'a Palette {
-        match library.get_item(&name(at, local_name)) {
+    fn palette<'a>(library: &'a Document, at: &str, text: &str) -> &'a Palette {
+        match library.get_item(&name(at, text)) {
             Some(Item::Palette(palette)) => palette,
-            item => panic!("`{local_name}` is not a palette: {item:?}"),
+            item => panic!("`{text}` is not a palette: {item:?}"),
         }
     }
 

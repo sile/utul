@@ -21,7 +21,7 @@ fn a_palette_lists_the_colors_it_paints() {
         r##""name": "warm", "colors": [{"tint": "red", "ink": "#cc3333"}, {"class": "body", "ink": "#ff8800", "blank": "#ffffff00"}]"##,
     );
 
-    assert_eq!(palette.name.local_name(), "warm");
+    assert_eq!(palette.name.as_str(), "warm");
     assert_eq!(palette.colors.len(), 2);
     assert_eq!(
         palette.colors[0]
@@ -29,7 +29,7 @@ fn a_palette_lists_the_colors_it_paints() {
             .as_ref()
             .expect("it has a tint")
             .name()
-            .local_name(),
+            .as_str(),
         "red"
     );
     assert!(palette.colors[0].class.is_none());
@@ -52,7 +52,7 @@ fn a_tint_with_an_at_is_a_name_in_this_document() {
     let palette = palette(r#""name": "p", "colors": [{"tint": "red@other.json"}]"#);
     let tint = palette.colors[0].tint.as_ref().expect("it has a tint");
 
-    assert_eq!(tint.name().local_name(), "red@other.json");
+    assert_eq!(tint.name().as_str(), "red@other.json");
 }
 
 #[test]

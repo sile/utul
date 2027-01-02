@@ -17,9 +17,9 @@ fn a_timeline_shows_pictures_one_after_another() {
         r#""name": "walk", "frames": [{"item": "walk-1", "duration": 2}, {"item": "walk-2"}]"#,
     );
 
-    assert_eq!(timeline.name.local_name(), "walk");
+    assert_eq!(timeline.name.as_str(), "walk");
     assert_eq!(timeline.frames.len(), 2);
-    assert_eq!(timeline.frames[0].item.name().local_name(), "walk-1");
+    assert_eq!(timeline.frames[0].item.name().as_str(), "walk-1");
     assert_eq!(timeline.frames[0].start, utul::Ticks::new(0));
     assert_eq!(timeline.frames[0].duration, utul::Ticks::new(2));
     assert_eq!(timeline.frames[1].duration, utul::Ticks::new(1));
@@ -39,7 +39,7 @@ fn a_frame_naming_a_picture_with_an_at_names_it_in_this_document() {
     let timeline = timeline(r#""name": "walk", "frames": [{"item": "walk-1@common.json"}]"#);
     let item = &timeline.frames[0].item;
 
-    assert_eq!(item.name().local_name(), "walk-1@common.json");
+    assert_eq!(item.name().as_str(), "walk-1@common.json");
 }
 
 #[test]

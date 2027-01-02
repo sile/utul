@@ -177,7 +177,7 @@ impl Document {
             if !names.insert(item.name()) {
                 return Err(json.value().invalid(format!(
                     "`{}` is the name of two items",
-                    item.name().local_name()
+                    item.name().as_str()
                 )));
             }
         }
@@ -739,12 +739,12 @@ mod tests {
         Document::parse(&format!("[{HEADER},{items}]")).expect("the document is valid")
     }
 
-    fn item_name(local_name: &str) -> ItemName {
-        ItemName::new(local_name)
+    fn item_name(text: &str) -> ItemName {
+        ItemName::new(text)
     }
 
-    fn reference(local_name: &str) -> ItemRef {
-        ItemRef::new(item_name(local_name))
+    fn reference(name: &str) -> ItemRef {
+        ItemRef::new(item_name(name))
     }
 
     fn sprite(name: &str) -> String {
@@ -872,7 +872,7 @@ mod tests {
             .and_then(|item| item.as_rendering())
             .expect("`main` names the rendering `alt`");
 
-        assert_eq!(rendering.name.local_name(), "alt");
+        assert_eq!(rendering.name.as_str(), "alt");
     }
 
     #[test]
@@ -906,7 +906,7 @@ mod tests {
             .and_then(|item| item.as_rendering())
             .expect("the rendering is there");
 
-        assert_eq!(rendering.name.local_name(), "main");
+        assert_eq!(rendering.name.as_str(), "main");
     }
 
     #[test]

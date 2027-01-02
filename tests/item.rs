@@ -15,7 +15,7 @@ fn a_sprite_is_read_as_an_item() {
     let utul::Item::Sprite(sprite) = item else {
         panic!("the item is a sprite")
     };
-    assert_eq!(sprite.name.local_name(), "cat");
+    assert_eq!(sprite.name.as_str(), "cat");
 }
 
 #[test]

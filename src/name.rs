@@ -9,18 +9,16 @@ use alloc::string::String;
 /// ordinary character of a name, not a separator between a name and a path.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ItemName {
-    local_name: String,
+    name: String,
 }
 
 impl ItemName {
-    /// Makes a name from `local_name`.
-    pub fn new<S>(local_name: S) -> Self
+    /// Makes a name from `name`.
+    pub fn new<S>(name: S) -> Self
     where
         S: Into<String>,
     {
-        Self {
-            local_name: local_name.into(),
-        }
+        Self { name: name.into() }
     }
 
     /// Reads the name written as `name` of an item.
@@ -39,18 +37,18 @@ impl ItemName {
         &self,
         f: &mut nojson::JsonObjectFormatter<'_, '_, '_>,
     ) -> core::fmt::Result {
-        f.member("name", self.local_name())
+        f.member("name", self.as_str())
     }
 
-    /// The name the item is written under, in its document.
-    pub fn local_name(&self) -> &str {
-        &self.local_name
+    /// The name as written.
+    pub fn as_str(&self) -> &str {
+        &self.name
     }
 }
 
 impl core::fmt::Display for ItemName {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.write_str(&self.local_name)
+        f.write_str(self.as_str())
     }
 }
 
@@ -106,19 +104,19 @@ mod tests {
     }
 
     #[test]
-    fn name_keeps_its_local_name() {
+    fn a_name_keeps_its_str() {
         let name = ItemName::new("red");
-        assert_eq!(name.local_name(), "red");
+        assert_eq!(name.as_str(), "red");
     }
 
     #[test]
-    fn a_local_name_may_contain_at() {
+    fn a_name_may_contain_at() {
         let name = ItemName::new("red@shared.json");
-        assert_eq!(name.local_name(), "red@shared.json");
+        assert_eq!(name.as_str(), "red@shared.json");
     }
 
     #[test]
-    fn names_are_equal_when_their_local_name_is() {
+    fn names_are_equal_when_their_str_is() {
         let red = ItemName::new("red");
         assert_eq!(red, ItemName::new("red"));
         assert_ne!(red, ItemName::new("blue"));
@@ -130,7 +128,7 @@ mod tests {
 
         let name = ItemName::from_json_member(json.value()).expect("`cat` is a name");
 
-        assert_eq!(name.local_name(), "cat");
+        assert_eq!(name.as_str(), "cat");
     }
 
     #[test]
@@ -140,7 +138,7 @@ mod tests {
         let name = ItemName::from_json_member(json.value())
             .expect("`@` is an ordinary character of a name");
 
-        assert_eq!(name.local_name(), "cat@other.json");
+        assert_eq!(name.as_str(), "cat@other.json");
     }
 
     #[test]
@@ -160,7 +158,7 @@ mod tests {
     }
 
     #[test]
-    fn a_name_prints_its_local_name() {
+    fn a_name_prints_its_str() {
         let name = ItemName::new("cat");
 
         assert_eq!(name.to_string(), "cat");

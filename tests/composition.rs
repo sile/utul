@@ -17,7 +17,7 @@ fn a_composition_places_pictures() {
         r#""name": "cat", "width": 16, "height": 8, "placements": [{"item": "body"}, {"item": "tail", "x": -2, "y": 3}]"#,
     );
 
-    assert_eq!(composition.name.local_name(), "cat");
+    assert_eq!(composition.name.as_str(), "cat");
     assert_eq!(composition.size, utul::Size::new(16, 8));
     assert_eq!(composition.placements.len(), 2);
     assert_eq!(composition.placements[0].position.x, 0);

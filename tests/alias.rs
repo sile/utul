@@ -15,15 +15,15 @@ fn alias(text: &str) -> utul::Alias {
 fn an_alias_names_an_item() {
     let alias = alias(r#""name": "g", "item": "grass""#);
 
-    assert_eq!(alias.name.local_name(), "g");
-    assert_eq!(alias.item.name().local_name(), "grass");
+    assert_eq!(alias.name.as_str(), "g");
+    assert_eq!(alias.item.name().as_str(), "grass");
 }
 
 #[test]
 fn an_alias_item_with_an_at_is_a_name_containing_at() {
     let alias = alias(r#""name": "g", "item": "grass@common.json""#);
 
-    assert_eq!(alias.item.name().local_name(), "grass@common.json");
+    assert_eq!(alias.item.name().as_str(), "grass@common.json");
 }
 
 #[test]
@@ -41,7 +41,7 @@ fn an_alias_name_may_hold_an_at() {
     let text = r#"[{"utul":"0.1"},{"type":"alias","name": "g@a.json", "item": "grass"}]"#;
     let document = utul::Document::parse(text).expect("`@` is an ordinary character of a name");
 
-    assert_eq!(document.items()[0].name().local_name(), "g@a.json");
+    assert_eq!(document.items()[0].name().as_str(), "g@a.json");
 }
 
 #[test]

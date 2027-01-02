@@ -15,7 +15,7 @@ fn tint(text: &str) -> utul::Tint {
 fn a_tint_holds_a_name_and_the_picture_it_marks() {
     let tint = tint(r#""name": "night", "item": "cat""#);
 
-    assert_eq!(tint.name.local_name(), "night");
+    assert_eq!(tint.name.as_str(), "night");
     assert_eq!(tint.item, utul::ItemRef::new(utul::ItemName::new("cat")));
 }
 
@@ -23,7 +23,7 @@ fn a_tint_holds_a_name_and_the_picture_it_marks() {
 fn a_tint_naming_a_picture_with_an_at_names_it_in_this_document() {
     let tint = tint(r#""name": "night", "item": "cat@pets.json""#);
 
-    assert_eq!(tint.item.name().local_name(), "cat@pets.json");
+    assert_eq!(tint.item.name().as_str(), "cat@pets.json");
 }
 
 #[test]
@@ -65,7 +65,7 @@ fn a_tint_is_read_as_an_item() {
         panic!("the item is a tint")
     };
 
-    assert_eq!(tint.name.local_name(), "night");
+    assert_eq!(tint.name.as_str(), "night");
 }
 
 #[test]

@@ -46,7 +46,7 @@ fn the_written_document_holds_every_item_and_operation() {
     let names: Vec<(utul::ItemKind, &str)> = document
         .items()
         .iter()
-        .map(|item| (item.kind(), item.name().local_name()))
+        .map(|item| (item.kind(), item.name().as_str()))
         .collect();
 
     assert_eq!(
@@ -106,8 +106,5 @@ fn a_reference_named_with_an_at_is_written_and_read_back() {
     let utul::Item::Composition(scene) = &reread.items()[1] else {
         panic!("the second item is a composition")
     };
-    assert_eq!(
-        scene.placements[0].item.name().local_name(),
-        "dot@other.json"
-    );
+    assert_eq!(scene.placements[0].item.name().as_str(), "dot@other.json");
 }

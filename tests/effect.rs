@@ -17,8 +17,8 @@ fn an_effect_clips_its_picture() {
         r#""name": "tail", "item": "cat-tail", "ops": [{"op": "clip", "x": 1, "y": 2, "width": 3, "height": 4}]"#,
     );
 
-    assert_eq!(effect.name.local_name(), "tail");
-    assert_eq!(effect.item.name().local_name(), "cat-tail");
+    assert_eq!(effect.name.as_str(), "tail");
+    assert_eq!(effect.item.name().as_str(), "cat-tail");
     assert_eq!(
         effect.ops,
         [utul::Op::Clip(utul::Clip {

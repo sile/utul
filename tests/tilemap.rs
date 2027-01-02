@@ -15,10 +15,10 @@ fn tilemap(text: &str) -> utul::Tilemap {
 fn a_tilemap_tiles_pictures_on_a_grid() {
     let tilemap = tilemap(r#""name": "field", "tiles": [["grass", "road"], ["road", "grass"]]"#);
 
-    assert_eq!(tilemap.name.local_name(), "field");
+    assert_eq!(tilemap.name.as_str(), "field");
     assert_eq!(tilemap.tiles.size(), utul::Size::new(2, 2));
     let first = &tilemap.tiles.lines()[0];
-    assert_eq!(first.tiles()[0].name().local_name(), "grass");
+    assert_eq!(first.tiles()[0].name().as_str(), "grass");
 }
 
 #[test]
@@ -26,7 +26,7 @@ fn a_tile_with_an_at_is_a_name_in_this_document() {
     let tilemap = tilemap(r#""name": "field", "tiles": [["grass@common.json"]]"#);
     let tile = &tilemap.tiles.lines()[0].tiles()[0];
 
-    assert_eq!(tile.name().local_name(), "grass@common.json");
+    assert_eq!(tile.name().as_str(), "grass@common.json");
 }
 
 #[test]

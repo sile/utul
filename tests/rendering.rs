@@ -20,7 +20,7 @@ fn a_rendering_holds_a_picture_and_how_to_draw_it() {
     let rendering =
         rendering(r#""name": "main", "item": "scene", "palettes": ["warm"], "timescale": 12"#);
 
-    assert_eq!(rendering.name.local_name(), "main");
+    assert_eq!(rendering.name.as_str(), "main");
     assert_eq!(rendering.item, utul::ItemRef::new(name("scene")));
     assert_eq!(rendering.palettes, [utul::ItemRef::new(name("warm"))]);
     assert_eq!(rendering.timescale.get(), 12);
@@ -39,8 +39,8 @@ fn a_rendering_names_its_picture_and_palettes_in_its_own_document() {
     let rendering =
         rendering(r#""name": "main", "item": "scene@room.json", "palettes": ["warm@light.json"]"#);
 
-    assert_eq!(rendering.item.name().local_name(), "scene@room.json");
-    assert_eq!(rendering.palettes[0].name().local_name(), "warm@light.json");
+    assert_eq!(rendering.item.name().as_str(), "scene@room.json");
+    assert_eq!(rendering.palettes[0].name().as_str(), "warm@light.json");
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn a_rendering_is_read_as_an_item() {
         panic!("the item is a rendering")
     };
 
-    assert_eq!(rendering.name.local_name(), "main");
+    assert_eq!(rendering.name.as_str(), "main");
 }
 
 #[test]

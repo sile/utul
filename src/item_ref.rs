@@ -37,15 +37,15 @@ impl ItemRef {
         Self::from_json_value(value.to_member(member)?.required()?)
     }
 
-    /// Writes the reference as its local name.
+    /// Writes the reference as its name.
     ///
-    /// A reference is written as its local name: with no other document to
-    /// name, the name is all there is to write.
+    /// A reference is written as the name it holds: with no other document
+    /// to name, the name is all there is to write.
     pub(crate) fn fmt_json_value(
         &self,
         f: &mut nojson::JsonFormatter<'_, '_>,
     ) -> core::fmt::Result {
-        f.value(self.name().local_name())
+        f.value(self.name().as_str())
     }
 
     /// Writes the reference as the `member` of an object.
@@ -79,7 +79,7 @@ mod tests {
 
         let item = ItemRef::from_json_value(json.value()).expect("`red` is a name");
 
-        assert_eq!(item.name().local_name(), "red");
+        assert_eq!(item.name().as_str(), "red");
     }
 
     #[test]
@@ -88,7 +88,7 @@ mod tests {
 
         let item = ItemRef::from_json_value(json.value()).expect("the reference is valid");
 
-        assert_eq!(item.name().local_name(), "cat@a/b@c.json");
+        assert_eq!(item.name().as_str(), "cat@a/b@c.json");
     }
 
     #[test]
@@ -103,12 +103,12 @@ mod tests {
         ] {
             let json = parse(text);
             let item = ItemRef::from_json_value(json.value()).expect("the name is a name");
-            assert_eq!(item.name().local_name(), &text[1..text.len() - 1]);
+            assert_eq!(item.name().as_str(), &text[1..text.len() - 1]);
         }
     }
 
     #[test]
-    fn a_reference_is_written_as_its_local_name() {
+    fn a_reference_is_written_as_its_name() {
         let item = ItemRef::new(ItemName::new("red"));
 
         let text = nojson::json(|f| item.fmt_json_value(f)).to_string();

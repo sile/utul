@@ -209,8 +209,8 @@ mod tests {
         }
     }
 
-    fn name(_document: &str, local_name: &str) -> ItemName {
-        ItemName::new(local_name)
+    fn name(_document: &str, text: &str) -> ItemName {
+        ItemName::new(text)
     }
 
     fn red() -> Rgba {
