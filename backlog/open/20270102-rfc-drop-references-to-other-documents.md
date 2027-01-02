@@ -103,3 +103,31 @@ the reuse with no binding at all.
   that is not defined.
 
 ## Outcome
+
+Done, in the order of
+[20270102-plan-implement-references-within-one-document](20270102-plan-implement-references-within-one-document.md):
+
+- `b0ce74a` — `ItemName::new` no longer fails on `@`; a name may contain
+  any character, and one with `@` is read and written back as it is.
+- `ae72d29` — `ItemRef` parses a reference as a bare name (no split at
+  `@`) and writes it as its local name.
+- `07a12fc` — `DocumentPath::join` and `relative_to` go.
+- `f2807ab` — a name holds the name alone: `ItemName` loses the path it
+  carried, `DocumentPath` and `ItemRef::path` go, `Document::path` and the
+  path argument of `Document::parse` go, `Document::external_paths`,
+  `Document::missing_external_paths`, `DocumentError::{Missing,
+  DuplicatePath, NotFound}` and `Item::add_paths` go, and every
+  `from_json_value`/`fmt_json_*` loses its path argument.
+- `596cff8` — `SPEC.md` loses *Other documents* and the `name@path`
+  descriptions.
+- `f2e9aa7` — `Library` is deleted and what it held moves to `Document`:
+  `get_item`, `resolve_item` (follows every alias), `resolve` (internal,
+  from an `ItemRef`), `resolve_picture_info` and `draw`, the last
+  re-resolving the rendering it is given against its own document.
+  `Document::check` takes no argument and checks the document on its own.
+- `758db1d` — the tests that still took a document's path or called it a
+  library are rewritten for names in one document.
+- the last commit of this plan — `SPEC.md`'s *A document* says names are
+  resolved only within the document, and the wording of
+  `DocumentError::UnresolvedReference` no longer speaks of other
+  documents.

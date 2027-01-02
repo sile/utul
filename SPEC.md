@@ -19,7 +19,8 @@ A document is a single JSON file: an array of items.
 - A key an item does not define is an **error**, never silently ignored.
 - References do **not** depend on definition order: an item may refer to an
   item defined later in the file. Every name is resolved after the whole file
-  is read.
+  is read, and only within that document: nothing in a document reads
+  another file.
 - Within a document there is **one namespace shared by all items**: every
   item has a name, and a name must be unique across the whole document.
   Defining the same name twice is an error. A name may contain any character,

@@ -12,7 +12,7 @@ use crate::ItemRef;
 /// here with the rest of the check.
 #[derive(Debug)]
 pub enum DocumentError {
-    /// A reference names an item no document defines.
+    /// A reference names an item the document does not define.
     UnresolvedReference {
         /// The item that makes the reference.
         item: ItemName,
@@ -88,7 +88,7 @@ impl core::fmt::Display for DocumentError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::UnresolvedReference { item, reference } => {
-                write!(f, "`{item}` names {reference}, which no document has")
+                write!(f, "`{item}` names {reference}, which no item has")
             }
             Self::ReferenceCycle { item, references } => {
                 write!(f, "`{item}` names")?;

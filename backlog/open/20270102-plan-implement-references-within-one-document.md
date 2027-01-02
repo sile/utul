@@ -54,11 +54,17 @@ and the test that refuses one goes). Read back a name written with `@`.
   `document(at, ...)` -- lost it, locals named `library` became `document`,
   and the test names that said a name with `@` is "in this document" say
   what the test holds: `@` is an ordinary character of a name).
-- [ ] `README.md` is rewritten for a `Document` without a path, and its
-  doctest passes.
-- [ ] `SPEC.md`'s *A document* and the item sections are checked against
+- [x] `README.md` is rewritten for a `Document` without a path, and its
+  doctest passes (the doctest was rewritten in the `Library` step since
+  the suite runs it; nothing else in the README named a path or a
+  library).
+- [x] `SPEC.md`'s *A document* and the item sections are checked against
   the code (a name may contain `@`; nothing says another document is
-  read; a document has no path).
+  read; a document has no path). One line is added to *A document*: every
+  name is resolved "only within that document: nothing in a document
+  reads another file". `DocumentError::UnresolvedReference` said "which
+  no document has" and its doc "an item no document defines"; they now
+  say the item is not in the document.
 - [ ] Close the RFC.
 
 ## Notes
