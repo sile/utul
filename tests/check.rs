@@ -45,17 +45,12 @@ fn rendering(name: &str, item: &str, palettes: &[&str]) -> String {
     )
 }
 
-fn parse_in(_name: &str, text: &str) -> utul::Document {
+fn parse(text: &str) -> utul::Document {
     utul::Document::parse(text).expect("the document is read")
 }
 
-fn unresolved_in(text: &str) -> Result<(), utul::DocumentError> {
-    let document = parse_in("doc.json", text);
-    document.check()
-}
-
 fn check(text: &str) -> Result<(), utul::DocumentError> {
-    let document = parse_in("doc.json", text);
+    let document = parse(text);
     document.check()
 }
 
@@ -239,12 +234,12 @@ fn an_alias_at_what_may_not_be_a_picture_is_reported_where_it_ends() {
 }
 
 #[test]
-fn a_reference_with_an_at_is_a_name_in_this_document() {
+fn a_reference_with_an_at_is_a_name_which_no_item_has() {
     let text = with_header(
         r#"{"type":"tint","name":"red","item":"cat@pets.json"},
         {"type":"tint","name":"blue","item":"dog@wild.json"}"#,
     );
-    let err = unresolved_in(&text).expect_err("neither name is defined here");
+    let err = check(&text).expect_err("neither name is defined in this document");
 
     let utul::DocumentError::UnresolvedReference { reference, .. } = &err else {
         panic!("`cat@pets.json` is not defined: {err}")

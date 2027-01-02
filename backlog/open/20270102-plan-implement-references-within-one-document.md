@@ -48,8 +48,12 @@ and the test that refuses one goes). Read back a name written with `@`.
   The README doctest went along here, since the suite runs it and it
   could not be left calling `Library`; the rest of `README.md` is
   re-read in the step below.
-- [ ] `tests/check.rs`, `tests/document.rs` and the other tests that write
-  `name@path` are rewritten for names in one document.
+- [x] `tests/check.rs`, `tests/document.rs` and the other tests that write
+  `name@path` are rewritten for names in one document (the helpers that
+  took a document's path -- `parse_in`, `unresolved_in`, `load(at, ...)`,
+  `document(at, ...)` -- lost it, locals named `library` became `document`,
+  and the test names that said a name with `@` is "in this document" say
+  what the test holds: `@` is an ordinary character of a name).
 - [ ] `README.md` is rewritten for a `Document` without a path, and its
   doctest passes.
 - [ ] `SPEC.md`'s *A document* and the item sections are checked against

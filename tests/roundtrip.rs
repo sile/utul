@@ -67,7 +67,7 @@ fn the_written_document_holds_every_item_and_operation() {
 }
 
 #[test]
-fn the_written_document_is_checked_as_a_library() {
+fn the_written_document_is_checked() {
     let document = utul::Document::parse(EVERYTHING).expect("the document is valid");
 
     document
