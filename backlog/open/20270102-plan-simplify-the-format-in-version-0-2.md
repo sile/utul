@@ -36,6 +36,13 @@ which is a change to the language as well: it decides `note`, the string a
 reader writes on an item.
 - [ ] Implement the changes of the seven RFCs on `main`, in the order above;
 after each, the crate builds and the tests pass.
+- [ ] Consider dropping `Document::check`, and checking by the JSON parse
+instead: the document's own items are the only thing that is checked once
+references to other documents are gone, so the check may be read as part
+of the parse. Decide whether it is a change of `0.2` or of a later
+version, and write the RFC if it is. (Left out of the steps above on
+purpose: it moves less than the removals, and it is not yet decided, so
+it is looked at once the rest lands.)
 - [ ] Bump the format version: `FORMAT_VERSION` and the header of every
 example become `0.2`, and `SPEC.md`'s *Version* says `0.2`.
 - [ ] Record what `0.2` holds against `0.1`: the RFCs are the record -- the
@@ -63,6 +70,13 @@ RFCs already open in `backlog/open/` -- the extra transformations, the tempo
 op, the `note` member and the reading of versions after `1.0`. The tempo op
 in particular touches time and `timescale`, and the version step touches
 *Version* as well. Read those RFCs before writing the RFC that overlaps them.
+
+One change is a question rather than a settled step: whether `Document::check`
+stays a method of its own or the check becomes part of the JSON parse.
+After the removals there is one document and nothing outside it to check
+against, so the reason the check was separate -- a document checked
+against the others -- is gone. Adding it here as context first is the step
+above; it is decided after the rest lands, not in this plan.
 
 Where the diff lives: this file is a backlog item and is not published. The
 record of what `0.2` holds against `0.1` is the overview RFC and the seven

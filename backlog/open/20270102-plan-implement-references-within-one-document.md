@@ -15,44 +15,63 @@ reads another document. `SPEC.md`'s *Other documents* section is gone.
 and the test that refuses one goes). Read back a name written with `@`.
 - [ ] `ItemRef`: parsing no longer splits at `@`; a reference is a name in
   the document it is written in. Writing it is its local name.
-- [ ] `DocumentPath`: `join` and `relative_to` go, with their tests.
+- [ ] `DocumentPath`: `join` and `relative_to` go, with their tests; then
+  the type goes in the `Library` step below.
 - [ ] `SPEC.md`: remove *Other documents*, and the mentions of `name@path`
   in the item sections.
-- [ ] `Library` and `Document`:
-  - `missing_external_paths` and `DocumentError::Missing` go;
-  - `Library::update` no longer checks documents that reach the path,
-    and `reaches` goes;
-  - `Document::check` drops the missing-document step, resolves names in
-    its own document only (`library.get_item` no longer takes a path from
-    the name), and says in its doc comment that it checks a document on its
-    own;
-  - the tests in `src/library.rs` and `tests/library.rs` that depend on
-    other-document references go or are rewritten.
+- [ ] `Library` goes, and what it held moves to `Document`:
+  - `src/library.rs` is deleted and `Library` is no longer exported;
+  - `Document` takes the lookups: `get_item`, `resolve_item` (follows
+    every `alias`), `resolve` (internal, from an `ItemRef`), and
+    `resolve_picture_info`;
+  - `Document::draw(&Rendering, Ticks)` takes `Library::draw`, and the
+    same re-check is done against its own document;
+  - `Document::check` takes no argument, drops the missing-document step,
+    resolves names in its own document only, and says in its doc comment
+    that it checks the document on its own;
+  - `DocumentPath`, `Document::path`, the path argument of
+    `Document::parse`, `Document::external_paths`,
+    `Document::missing_external_paths`, `DocumentError::Missing`,
+    `DuplicatePath` and `NotFound` go with it;
+  - the tests in `src/library.rs` and `tests/library.rs` move to
+    `Document` (those about a name, drawing and `resolve_picture_info`) or
+    go (those about several documents).
 - [ ] `tests/check.rs`, `tests/document.rs` and the other tests that write
   `name@path` are rewritten for names in one document.
+- [ ] `README.md` is rewritten for a `Document` without a path, and its
+  doctest passes.
 - [ ] `SPEC.md`'s *A document* and the item sections are checked against
   the code (a name may contain `@`; nothing says another document is
-  read).
+  read; a document has no path).
 - [ ] Close the RFC.
 
 ## Notes
 
 The RFC is one item, and this plan is the order to do it in rather than
-six changes; the two places that shift are `Library` (no longer loads
-another document, and `update` no longer rechecks the documents that
-reached a path) and the timing of the document's check (a document is
-checked against nothing outside it, so `Document::check` is a check of its
-own).
+six changes; the two places that shift are `Document` (its check now has
+nothing outside it, and `Library`'s lookups and drawing are its own) and
+`DocumentPath` (it was there for a name to carry, and a name no longer
+carries one).
 
-What the format still holds outside a document is `Library::draw(
-&rendering)`: a `rendering` names a picture in its document, and the
-caller hands it in. That is a separate change (the `0.2` plan's `rendering`
-step), and nothing here removes it.
+`Library` goes with the references to other documents: with no other
+document to draw from, a dictionary of documents has nothing to hold, and
+its `get_item`, `resolve_item`, `resolve`, `resolve_picture_info` and
+draw are asked of the one `Document`. What `Library::draw` did to a
+rendering handed in -- resolving it afresh, since a copy the caller
+changed may name what no document has -- `Document::draw` does against
+its own document.
+
+`Document::check` is kept, now a check of the document on its own. Dropping
+it, and validating during a parse instead, is a larger change and is left
+to a step after this plan (see the `0.2` plan); nothing here narrows what
+it checks beyond the references that go.
 
 The items to read before writing the code: `src/item_ref.rs` (the parse of
-`@`), `src/name.rs` (the refusal of `@`), `src/library.rs` (`add`,
-`update`, `reaches`), `src/document.rs` (`Missing`, `check`, `find`, and
-the walk in `check_cycles`), and `tests/library.rs` (most of it is about
-`name@path` and has to be rewritten rather than deleted).
+`@`), `src/name.rs` (the refusal of `@`, and the path a name carries),
+`src/library.rs` (`add`, `update`, `reaches`, `draw`, the lookups),
+`src/document.rs` (`Missing`, `check`, `find`, `measure_item`, the walk in
+`check_cycles`, and the path the document holds), `src/rendering.rs`,
+`tests/library.rs` (most of it is about `name@path` and several documents,
+and is rewritten or moved rather than deleted).
 
 ## Outcome

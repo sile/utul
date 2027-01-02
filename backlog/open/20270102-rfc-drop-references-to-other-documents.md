@@ -75,8 +75,10 @@ more.
   this document.
 - `SPEC.md`'s *Other documents* section is removed, and the mentions of
   `name@path` in the item sections go with it.
-- A `Library` holds documents for its own reasons -- drawing many pictures
-  side by side -- and one document never reads another through a reference.
+- `Library` goes with the other documents: a dictionary of documents held
+  nothing once a document stopped naming another. Its lookups, its
+  `resolve_picture_info` and its draw move to `Document`. `DocumentPath`
+  goes too, and so does the path a `Document::parse` took.
 
 ## Alternatives
 
