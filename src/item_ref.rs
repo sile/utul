@@ -1,7 +1,5 @@
 //! A reference to an item, and the path to the document it names.
 
-use alloc::format;
-
 use alloc::string::String;
 
 use crate::ItemName;
@@ -32,32 +30,6 @@ impl DocumentPath {
             return None;
         }
         Some(Self(path))
-    }
-
-    /// Reads `other` as written in the document at `self`.
-    ///
-    /// The path is joined to the directory of `self`: `other` written in
-    /// `d/e/bar.json` as `baz.json` names `d/e/baz.json`.
-    pub fn join(&self, other: &DocumentPath) -> DocumentPath {
-        let joined = match self.0.rsplit_once('/') {
-            None => other.0.clone(),
-            Some((dir, _)) => format!("{dir}/{}", other.0),
-        };
-        Self::new(joined).expect("joining two paths stays a path")
-    }
-
-    /// Reads `self` as written in the document at `dir_of`.
-    ///
-    /// This is the inverse of [`join`](Self::join): the path is made relative
-    /// to the directory of `dir_of`. Returns `None` when `self` is not under
-    /// that directory, so that no relative path without `..` names it.
-    pub fn relative_to(&self, dir_of: &DocumentPath) -> Option<DocumentPath> {
-        let dir = match dir_of.0.rsplit_once('/') {
-            None => return Self::new(self.0.clone()),
-            Some((dir, _)) => format!("{dir}/"),
-        };
-        let rest = self.0.strip_prefix(&dir)?;
-        Self::new(rest)
     }
 
     /// The path as written.
@@ -249,27 +221,4 @@ mod tests {
         assert_eq!(item.to_string(), name.to_string());
     }
 
-    #[test]
-    fn a_path_is_joined_to_the_directory_of_the_document_that_writes_it() {
-        let bar = DocumentPath::new("d/e/bar.json").unwrap();
-        let written = DocumentPath::new("baz.json").unwrap();
-
-        assert_eq!(bar.join(&written).as_str(), "d/e/baz.json");
-    }
-
-    #[test]
-    fn a_path_under_the_same_directory_is_its_file_name() {
-        let bar = DocumentPath::new("d/e/bar.json").unwrap();
-        let baz = DocumentPath::new("d/e/baz.json").unwrap();
-
-        assert_eq!(baz.relative_to(&bar).unwrap().as_str(), "baz.json");
-    }
-
-    #[test]
-    fn a_path_outside_the_directory_has_no_relative_path() {
-        let bar = DocumentPath::new("d/e/bar.json").unwrap();
-        let root = DocumentPath::new("shared.json").unwrap();
-
-        assert_eq!(root.relative_to(&bar), None);
-    }
 }

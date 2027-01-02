@@ -15,7 +15,7 @@ reads another document. `SPEC.md`'s *Other documents* section is gone.
 and the test that refuses one goes). Read back a name written with `@`.
 - [x] `ItemRef`: parsing no longer splits at `@`; a reference is a name in
   the document it is written in. Writing it is its local name.
-- [ ] `DocumentPath`: `join` and `relative_to` go, with their tests; then
+- [x] `DocumentPath`: `join` and `relative_to` go, with their tests; then
   the type goes in the `Library` step below.
 - [ ] `ItemName` holds the name alone: the path it carries goes, since a
   name is in the document that reads it and no other document is named.
